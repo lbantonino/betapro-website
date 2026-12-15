@@ -1,0 +1,91 @@
+import Link from 'next/link'
+import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
+import { TEXTES } from '@/content/textes'
+import { LANGUES, LOCALE } from '@/lib/i18n'
+import { alternatives, chemin } from '@/lib/routes'
+import type { ContextePage } from './liens'
+
+const NOM_LANGUE = { fr: 'Français', nl: 'Nederlands' } as const
+
+/* Le pied de page : logo, contact, entreprise, liens légaux et l'autre langue. */
+export function PiedDePage({ langue, page, metier }: ContextePage) {
+  const t = TEXTES[langue].piedDePage
+  const tel = lienTelephone()
+  const emailConnu = !ENTREPRISE.email.includes('[')
+  const autre = LANGUES.find((l) => l !== langue)!
+  return (
+    <footer className="marges border-t border-bordure pt-[72px] pb-10">
+      <div className="conteneur">
+        <div className="flex flex-wrap justify-between gap-14">
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
+          <img
+            src="/logo/logo-complet.webp"
+            alt="BetaPro, construction et rénovation"
+            width={146}
+            height={140}
+            className="h-[120px] w-auto md:h-[140px]"
+          />
+          <div className="flex flex-wrap gap-x-[72px] gap-y-10 text-[15px] leading-[1.9]">
+            <div>
+              <h2 className="mb-2 text-[15px] font-semibold text-white">{t.contact}</h2>
+              <p className="m-0">
+                {tel ? (
+                  <a href={tel} className="hover:text-white">
+                    {ENTREPRISE.telephoneAffiche}
+                  </a>
+                ) : (
+                  ENTREPRISE.telephoneAffiche
+                )}
+              </p>
+              <p className="m-0">
+                {emailConnu ? (
+                  <a href={`mailto:${ENTREPRISE.email}`} className="hover:text-white">
+                    {ENTREPRISE.email}
+                  </a>
+                ) : (
+                  ENTREPRISE.email
+                )}
+              </p>
+              <p className="m-0">
+                {ENTREPRISE.adresse}, {ENTREPRISE.commune}
+              </p>
+            </div>
+            <div>
+              <h2 className="mb-2 text-[15px] font-semibold text-white">{t.entreprise}</h2>
+              <p className="m-0">{ENTREPRISE.nom}</p>
+              <p className="m-0">{ENTREPRISE.bce}</p>
+              <p className="m-0">{t.zone}</p>
+            </div>
+          </div>
+        </div>
+        <div className="mt-16 flex flex-wrap justify-between gap-4 border-t border-bordure pt-6 text-sm text-texte-2">
+          <span>
+            © {new Date().getFullYear()} {ENTREPRISE.nom}
+          </span>
+          <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0">
+            <li>
+              <Link href={chemin('mentions', langue)} className="text-texte hover:text-white">
+                {t.mentions}
+              </Link>
+            </li>
+            <li>
+              <Link href={chemin('confidentialite', langue)} className="text-texte hover:text-white">
+                {t.confidentialite}
+              </Link>
+            </li>
+            <li>
+              <a
+                href={alternatives(page, metier)[autre]}
+                hrefLang={LOCALE[autre]}
+                lang={LOCALE[autre]}
+                className="text-texte hover:text-white"
+              >
+                {NOM_LANGUE[autre]}
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+  )
+}

@@ -31,3 +31,22 @@ body {
   outline: 2px solid #ffffff;
   outline-offset: 3px;
 }
+
+/* Le conteneur des sections : 1328 px au plus, marges qui suivent l'écran. */
+@utility conteneur {
+  width: 100%;
+  max-width: 1328px;
+  margin-inline: auto;
+}
+
+@utility marges {
+  padding-inline: clamp(16px, 4vw, 56px);
+}
+
+/* Les titres : Barlow Condensed 600, en majuscules, en blanc. */
+@utility titre {
+  font-family: var(--font-titre);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #ffffff;
+}
