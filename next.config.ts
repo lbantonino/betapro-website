@@ -1,17 +1,66 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next'
+
+const developpement = process.env.NODE_ENV !== 'production'
+
+/* La politique de sécurité du contenu, source par source. Cloudflare
+   Turnstile (anti-spam des formulaires) charge un script et un cadre ;
+   les photos viennent de Cloudinary ; les photos d'un devis partent du
+   navigateur vers l'API de Cloudinary. Rien d'autre n'est autorisé. */
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${developpement ? " 'unsafe-eval'" : ''} https://challenges.cloudflare.com`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://res.cloudinary.com",
+  "font-src 'self'",
+  "connect-src 'self' https://api.cloudinary.com",
+  'frame-src https://challenges.cloudflare.com',
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join('; ')
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  poweredByHeader: false,
+
+  /* Les photos sont déjà optimisées par Cloudinary (f_auto, q_auto) :
+     l'optimiseur de Next, payant chez Netlify, n'est pas utilisé. */
+  images: { unoptimized: true },
+
+  /* Deux layouts racine, (fr) et (nl) : la page 404 des adresses inconnues
+     est composée à part, dans src/app/global-not-found.tsx. */
+  experimental: { globalNotFound: true },
+
+  /* Les fichiers CSS passent par Tailwind sous Turbopack. */
   turbopack: {
     rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
+      '*.css': {
+        loaders: ['@tailwindcss/turbopack'],
+        as: '*.css',
       },
     },
   },
-};
 
-export default nextConfig;
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Content-Security-Policy', value: CSP },
+        ],
+      },
+    ]
+  },
+
+  /* En ligne, Netlify envoie la racine vers /nl ou /fr selon la langue du
+     navigateur (netlify.toml). Cette règle couvre le serveur local. */
+  async redirects() {
+    return [{ source: '/', destination: '/fr', permanent: false }]
+  },
+}
+
+export default nextConfig

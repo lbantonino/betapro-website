@@ -1,0 +1,40 @@
+# Déploiement sur Netlify (offre gratuite). Netlify reconnaît Next.js et
+# installe son adaptateur tout seul : ne pas l'épingler ici.
+#
+# Les variables d'environnement (voir .env.example) se saisissent dans
+# Netlify > Project configuration > Environment variables, jamais ici.
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+  # Pas de construction quand seuls la documentation et les .md changent
+  # (chaque mise en production coûte des crédits).
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)docs' ':(exclude)*.md'"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+
+# La racine mène à la version néerlandaise si le navigateur la préfère,
+# sinon à la version française. L'ordre compte.
+[[redirects]]
+  from = "/"
+  to = "/nl"
+  status = 302
+  force = true
+  conditions = {Language = ["nl"]}
+
+[[redirects]]
+  from = "/"
+  to = "/fr"
+  status = 302
+  force = true
+
+# Les fichiers de /_next/static partent du CDN sans passer par Next.
+[[headers]]
+  for = "/_next/static/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
