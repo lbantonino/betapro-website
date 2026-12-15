@@ -90,6 +90,8 @@ export type Textes = {
     tuileRouge: string
     tuileRougeSuite: string
   }
+  services: { titre: string; intro: string; voir: string }
+  metier: { compris: string; photos: string; questions: string }
 }
 
 export const TEXTES: Record<Langue, Textes> = {
@@ -187,6 +189,17 @@ export const TEXTES: Record<Langue, Textes> = {
       tuileRouge: 'Votre chantier mélange plusieurs métiers ?',
       tuileRougeSuite: "C'est notre quotidien.",
     },
+    services: {
+      titre: 'Nos services',
+      intro:
+        'Tous les corps de métier du bâtiment, des fondations à la finition. Une seule équipe coordonne votre chantier, partout en Belgique.',
+      voir: 'Voir le détail',
+    },
+    metier: {
+      compris: 'Ce qui est compris',
+      photos: 'Nos chantiers',
+      questions: 'Questions fréquentes',
+    },
   },
   nl: {
     lienEvitement: 'Naar de inhoud',
@@ -281,6 +294,17 @@ export const TEXTES: Record<Langue, Textes> = {
       metiersIntro: 'Eén offerte, één ploeg, één nummer. BetaPro coördineert elke stap van uw werf.',
       tuileRouge: 'Combineert uw werf meerdere vakken?',
       tuileRougeSuite: 'Dat is ons dagelijks werk.',
+    },
+    services: {
+      titre: 'Onze diensten',
+      intro:
+        'Alle bouwvakken, van fundering tot afwerking. Eén ploeg coördineert uw werf, overal in België.',
+      voir: 'Meer details',
+    },
+    metier: {
+      compris: 'Wat inbegrepen is',
+      photos: 'Onze werven',
+      questions: 'Veelgestelde vragen',
     },
   },
 }

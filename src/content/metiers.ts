@@ -538,6 +538,11 @@ export function metierParId(id: MetierId): Metier {
   return metier
 }
 
+/** Le métier d'une adresse /services/<slug>, dans la langue de cette adresse. */
+export function metierDepuisSlug(slug: string, langue: Langue): MetierId | null {
+  return METIERS.find((m) => m.slug[langue] === slug)?.id ?? null
+}
+
 export function estMetier(valeur: unknown): valeur is MetierId {
   return METIERS.some((m) => m.id === valeur)
 }
