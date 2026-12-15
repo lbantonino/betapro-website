@@ -21,7 +21,7 @@ export function VueAPropos({ langue }: { langue: Langue }) {
           <div className="grid max-w-[640px] gap-5 text-[18px] leading-[1.65]">
             {a.equipe.map((paragraphe) => (
               <p key={paragraphe} className="m-0">
-                {paragraphe.replace('{annees}', ENTREPRISE.annees)}
+                {paragraphe.replace('{depuis}', ENTREPRISE.depuis)}
               </p>
             ))}
           </div>

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
+import { adressePostale, ENTREPRISE, lienTelephone } from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import { LANGUES, LOCALE } from '@/lib/i18n'
 import { alternatives, chemin } from '@/lib/routes'
@@ -47,7 +47,7 @@ export function PiedDePage({ langue, page, metier }: ContextePage) {
                 )}
               </p>
               <p className="m-0">
-                {ENTREPRISE.adresse}, {ENTREPRISE.commune}
+                {adressePostale()}
               </p>
             </div>
             <div>

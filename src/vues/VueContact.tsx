@@ -3,7 +3,7 @@ import { BandeauPage } from '@/components/BandeauPage'
 import { FormulaireDevis } from '@/components/FormulaireDevis'
 import { FormulaireRappel } from '@/components/FormulaireRappel'
 import { IconeWhatsApp } from '@/components/Icones'
-import { ENTREPRISE, lienEmail, lienItineraire, lienTelephone, lienWhatsApp } from '@/content/entreprise'
+import { adressePostale, connue, ENTREPRISE, lienEmail, lienItineraire, lienTelephone, lienWhatsApp } from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 
@@ -28,6 +28,7 @@ export function VueContact({ langue }: { langue: Langue }) {
   const tel = lienTelephone()
   const email = lienEmail()
   const whatsapp = lienWhatsApp()
+  const itineraire = lienItineraire()
   const lienTexte = 'text-white underline decoration-rouge decoration-2 underline-offset-[5px]'
   return (
     <>
@@ -75,17 +76,23 @@ export function VueContact({ langue }: { langue: Langue }) {
               <div>
                 <dt className="text-[14px] text-texte-2">{c.adresse}</dt>
                 <dd className="m-0 mt-1">
-                  {ENTREPRISE.adresse}, {ENTREPRISE.codePostal} {ENTREPRISE.commune}
-                  <br />
-                  <LienSiConnu href={lienItineraire()} className={`mt-2 inline-block font-semibold ${lienTexte}`}>
-                    {t.boutons.itineraire}
-                  </LienSiConnu>
+                  {adressePostale()}
+                  {itineraire && (
+                    <>
+                      <br />
+                      <a href={itineraire} className={`mt-2 inline-block font-semibold ${lienTexte}`}>
+                        {t.boutons.itineraire}
+                      </a>
+                    </>
+                  )}
                 </dd>
               </div>
-              <div>
-                <dt className="text-[14px] text-texte-2">{c.horaires}</dt>
-                <dd className="m-0 mt-1">{ENTREPRISE.horaires[langue]}</dd>
-              </div>
+              {connue(ENTREPRISE.horaires[langue]) && (
+                <div>
+                  <dt className="text-[14px] text-texte-2">{c.horaires}</dt>
+                  <dd className="m-0 mt-1">{ENTREPRISE.horaires[langue]}</dd>
+                </div>
+              )}
               <div>
                 <dt className="text-[14px] text-texte-2">{c.numeroEntreprise}</dt>
                 <dd className="m-0 mt-1">{ENTREPRISE.bce}</dd>

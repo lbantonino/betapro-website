@@ -55,14 +55,14 @@ describe('PageSite', () => {
     expect(burger).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('désactive les liens de la barre mobile tant que le numéro est inconnu', () => {
+  it('relie la barre mobile au téléphone et au WhatsApp de Salvatore', () => {
     render(
       <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false}>
         <p>x</p>
       </PageSite>,
     )
-    expect(screen.getByText('Appeler').closest('a')).not.toHaveAttribute('href')
-    expect(screen.getByText('WhatsApp').closest('a')).not.toHaveAttribute('href')
+    expect(screen.getByText('Appeler').closest('a')).toHaveAttribute('href', 'tel:+32477492422')
+    expect(screen.getByText('WhatsApp').closest('a')?.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/32477492422/)
     expect(screen.getByRole('link', { name: 'Être rappelé' })).toHaveAttribute('href', '/fr/contact#rappel')
   })
 

@@ -1,25 +1,33 @@
 import type { Langue } from '@/lib/i18n'
 
-/* Les données de l'entreprise. Les valeurs entre crochets sont encore
-   inconnues : elles s'affichent telles quelles, et les liens qui en
-   dépendent (appel, WhatsApp, itinéraire) restent désactivés. */
+/* Les données de l'entreprise. Une valeur vide ou entre crochets est
+   encore inconnue : le site la cache, comme le lien qui en dépend
+   (l'itinéraire sans la rue, par exemple). */
 export const ENTREPRISE = {
   nom: 'Betapro SRL',
   marque: 'BetaPro',
   bce: 'BE0734.976.621',
   codePostal: '1700',
   commune: 'Dilbeek',
-  telephoneAffiche: '[TÉLÉPHONE]',
-  telephoneE164: null as string | null,
-  whatsappE164: null as string | null,
-  email: '[E-MAIL]',
-  adresse: '[ADRESSE]',
-  annees: '[ANNÉES]',
+  telephoneAffiche: '+32 477 49 24 22',
+  telephoneE164: '+32477492422' as string | null,
+  whatsappE164: '+32477492422' as string | null,
+  email: 'betaprosrl@hotmail.com',
+  /** La rue et le numéro du siège, pas encore donnés. */
+  adresse: '',
+  /** L'année où Salvatore a commencé. */
+  depuis: '2019',
   horaires: { fr: '[HORAIRES]', nl: '[HORAIRES]' } as Record<Langue, string>,
 }
 
-function connue(valeur: string): boolean {
-  return !valeur.includes('[')
+export function connue(valeur: string): boolean {
+  return valeur.trim() !== '' && !valeur.includes('[')
+}
+
+/** « rue, 1700 Dilbeek », ou « 1700 Dilbeek » tant que la rue manque. */
+export function adressePostale(): string {
+  const commune = `${ENTREPRISE.codePostal} ${ENTREPRISE.commune}`
+  return connue(ENTREPRISE.adresse) ? `${ENTREPRISE.adresse}, ${commune}` : commune
 }
 
 export function lienTelephone(): string | null {
@@ -38,6 +46,6 @@ export function lienWhatsApp(texte?: string): string | null {
 
 export function lienItineraire(): string | null {
   if (!connue(ENTREPRISE.adresse)) return null
-  const destination = `${ENTREPRISE.adresse}, ${ENTREPRISE.codePostal} ${ENTREPRISE.commune}, Belgique`
+  const destination = `${adressePostale()}, Belgique`
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`
 }

@@ -126,7 +126,7 @@ export type Textes = {
   aPropos: {
     intro: string
     equipeTitre: string
-    /** {annees} est remplacé par le nombre d'années de métier. */
+    /** {depuis} est remplacé par l'année où Salvatore a commencé. */
     equipe: string[]
     etapesTitre: string
     etapes: { titre: string; texte: string }[]
@@ -284,7 +284,7 @@ export const TEXTES: Record<Langue, Textes> = {
       intro: "Une entreprise générale du bâtiment, dirigée par Salvatore depuis Dilbeek.",
       equipeTitre: 'Salvatore et son équipe',
       equipe: [
-        "Salvatore dirige BetaPro avec {annees} ans de métier. Avec son équipe, il prend en charge les chantiers de construction et de rénovation, du gros œuvre à la finition.",
+        "Salvatore dirige BetaPro depuis {depuis}. Avec son équipe, il prend en charge les chantiers de construction et de rénovation, du gros œuvre à la finition.",
         "Vous gardez le même interlocuteur du premier appel à la réception des travaux : c'est lui qui vous rappelle, visite le chantier et suit chaque étape.",
       ],
       etapesTitre: 'Comment se passe un chantier',
@@ -446,7 +446,7 @@ export const TEXTES: Record<Langue, Textes> = {
       intro: 'Een algemene bouwonderneming, geleid door Salvatore vanuit Dilbeek.',
       equipeTitre: 'Salvatore en zijn ploeg',
       equipe: [
-        'Salvatore leidt BetaPro met {annees} jaar ervaring. Met zijn ploeg neemt hij bouw- en renovatiewerven op zich, van ruwbouw tot afwerking.',
+        'Salvatore leidt BetaPro sinds {depuis}. Met zijn ploeg neemt hij bouw- en renovatiewerven op zich, van ruwbouw tot afwerking.',
         'U houdt dezelfde contactpersoon van het eerste telefoontje tot de oplevering: hij belt u terug, bezoekt de werf en volgt elke stap op.',
       ],
       etapesTitre: 'Zo verloopt een werf',

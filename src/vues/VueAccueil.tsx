@@ -3,7 +3,7 @@ import { MosaiqueRealisations } from '@/components/accueil/MosaiqueRealisations'
 import { RenovationComplete } from '@/components/accueil/RenovationComplete'
 import { SectionRappel } from '@/components/accueil/SectionRappel'
 import { TuilesMetiers } from '@/components/accueil/TuilesMetiers'
-import { ENTREPRISE } from '@/content/entreprise'
+import { connue, ENTREPRISE } from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import { galerieVisible } from '@/lib/photos/selection'
@@ -14,7 +14,6 @@ import { urlSite } from '@/lib/site'
 /* La fiche de l'entreprise pour les moteurs de recherche. Le téléphone
    et l'e-mail n'y entrent qu'une fois connus. */
 function donneesStructurees(langue: Langue) {
-  const connue = (v: string) => !v.includes('[')
   return {
     '@context': 'https://schema.org',
     '@type': 'GeneralContractor',

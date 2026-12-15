@@ -1,10 +1,10 @@
 import type { Langue } from '@/lib/i18n'
-import { ENTREPRISE } from './entreprise'
+import { adressePostale, ENTREPRISE } from './entreprise'
 
 export type PageLegale = 'mentions' | 'confidentialite'
 export type SectionLegale = { titre: string; paragraphes: string[] }
 
-const siege = `${ENTREPRISE.adresse}, ${ENTREPRISE.codePostal} ${ENTREPRISE.commune}`
+const siege = adressePostale()
 
 /* Les pages légales, partie d'un modèle rempli avec les données de
    l'entreprise. À faire relire avant la mise en ligne : l'avertissement en

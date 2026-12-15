@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LANGUES } from '@/lib/i18n'
-import { ENTREPRISE, lienItineraire, lienTelephone, lienWhatsApp } from './entreprise'
+import { adressePostale, ENTREPRISE, lienEmail, lienItineraire, lienTelephone, lienWhatsApp } from './entreprise'
 import { IMAGES } from './images'
 import { METIERS, METIERS_TUILES, metierParId } from './metiers'
 import { TEXTES } from './textes'
@@ -75,9 +75,14 @@ describe('entreprise', () => {
     expect(ENTREPRISE.commune).toBe('Dilbeek')
   })
 
-  it("ne donne aucun lien tant que le numéro et l'adresse sont inconnus", () => {
-    expect(lienTelephone()).toBeNull()
+  it('donne les liens du téléphone, de WhatsApp et de l’e-mail de Salvatore', () => {
+    expect(lienTelephone()).toBe('tel:+32477492422')
+    expect(lienWhatsApp()).toBe('https://wa.me/32477492422')
+    expect(lienEmail()).toBe('mailto:betaprosrl@hotmail.com')
+  })
+
+  it('montre la commune seule et aucun itinéraire tant que la rue n’est pas donnée', () => {
+    expect(adressePostale()).toBe('1700 Dilbeek')
     expect(lienItineraire()).toBeNull()
-    expect(lienWhatsApp()).toBeNull()
   })
 })

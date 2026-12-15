@@ -13,8 +13,17 @@ describe('VueContact', () => {
     expect(document.getElementById('devis')).not.toBeNull()
     expect(screen.getByLabelText('Message')).toBeVisible()
     expect(screen.getByText('BE0734.976.621')).toBeVisible()
-    expect(screen.getByText('Itinéraire').closest('a')).not.toHaveAttribute('href')
-    expect(screen.getByText('WhatsApp').closest('a')).not.toHaveAttribute('href')
+    expect(screen.getByRole('link', { name: '+32 477 49 24 22' })).toHaveAttribute('href', 'tel:+32477492422')
+    expect(screen.getByRole('link', { name: 'betaprosrl@hotmail.com' })).toHaveAttribute('href', 'mailto:betaprosrl@hotmail.com')
+    expect(screen.getByText('WhatsApp').closest('a')).toHaveAttribute('href', 'https://wa.me/32477492422')
+    expect(screen.getByText('1700 Dilbeek')).toBeVisible()
+  })
+
+  it('cache l’itinéraire et les horaires tant qu’ils sont inconnus', () => {
+    render(<VueContact langue="fr" />)
+    expect(screen.queryByText('Itinéraire')).toBeNull()
+    expect(screen.queryByText('Horaires')).toBeNull()
+    expect(document.body.textContent).not.toContain('[')
   })
 })
 
@@ -25,5 +34,6 @@ describe('VueAPropos', () => {
     expect(etapes).toEqual(expect.arrayContaining([expect.stringContaining('De oplevering')]))
     expect(etapes.filter((e) => /Wij bellen u terug|Bezoek en offerte|De werf|De oplevering/.test(e ?? ''))).toHaveLength(4)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Over ons')
+    expect(document.body.textContent).toContain('Salvatore leidt BetaPro sinds 2019.')
   })
 })
