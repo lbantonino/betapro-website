@@ -26,6 +26,10 @@ export function lienTelephone(): string | null {
   return ENTREPRISE.telephoneE164 ? `tel:${ENTREPRISE.telephoneE164}` : null
 }
 
+export function lienEmail(): string | null {
+  return connue(ENTREPRISE.email) ? `mailto:${ENTREPRISE.email}` : null
+}
+
 export function lienWhatsApp(texte?: string): string | null {
   if (!ENTREPRISE.whatsappE164) return null
   const base = `https://wa.me/${ENTREPRISE.whatsappE164.replace(/\D/g, '')}`

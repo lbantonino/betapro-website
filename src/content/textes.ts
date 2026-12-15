@@ -103,6 +103,25 @@ export type Textes = {
     suivante: string
     fermer: string
   }
+  aPropos: {
+    intro: string
+    equipeTitre: string
+    /** {annees} est remplacé par le nombre d'années de métier. */
+    equipe: string[]
+    etapesTitre: string
+    etapes: { titre: string; texte: string }[]
+    zoneTitre: string
+    zone: string
+  }
+  contact: {
+    intro: string
+    coordonnees: string
+    telephone: string
+    email: string
+    adresse: string
+    horaires: string
+    numeroEntreprise: string
+  }
 }
 
 export const TEXTES: Record<Langue, Textes> = {
@@ -222,6 +241,32 @@ export const TEXTES: Record<Langue, Textes> = {
       suivante: 'Suivante',
       fermer: 'Fermer',
     },
+    aPropos: {
+      intro: "Une entreprise générale du bâtiment, dirigée par Salvatore depuis Dilbeek.",
+      equipeTitre: 'Salvatore et son équipe',
+      equipe: [
+        "Salvatore dirige BetaPro avec {annees} ans de métier. Avec son équipe, il prend en charge les chantiers de construction et de rénovation, du gros œuvre à la finition.",
+        "Vous gardez le même interlocuteur du premier appel à la réception des travaux : c'est lui qui vous rappelle, visite le chantier et suit chaque étape.",
+      ],
+      etapesTitre: 'Comment se passe un chantier',
+      etapes: [
+        { titre: 'On vous rappelle', texte: 'Vous choisissez le jour et le moment. Salvatore vous appelle pour comprendre votre projet.' },
+        { titre: 'Visite et devis', texte: 'Il passe voir les lieux, prend les mesures et vous remet un devis détaillé.' },
+        { titre: 'Le chantier', texte: "Une seule équipe coordonne tous les métiers, dans l'ordre où ils doivent intervenir." },
+        { titre: 'La réception', texte: 'Vous faites le tour des travaux avec Salvatore avant la réception.' },
+      ],
+      zoneTitre: 'Partout en Belgique, depuis Dilbeek',
+      zone: "BetaPro intervient dans tout le pays. Indiquez la commune du chantier quand vous demandez un rappel ou un devis.",
+    },
+    contact: {
+      intro: 'Choisissez quand Salvatore vous rappelle, ou décrivez votre projet pour recevoir un devis.',
+      coordonnees: 'Nos coordonnées',
+      telephone: 'Téléphone',
+      email: 'E-mail',
+      adresse: 'Adresse',
+      horaires: 'Horaires',
+      numeroEntreprise: "Numéro d'entreprise",
+    },
   },
   nl: {
     lienEvitement: 'Naar de inhoud',
@@ -338,6 +383,32 @@ export const TEXTES: Record<Langue, Textes> = {
       precedente: 'Vorige',
       suivante: 'Volgende',
       fermer: 'Sluiten',
+    },
+    aPropos: {
+      intro: 'Een algemene bouwonderneming, geleid door Salvatore vanuit Dilbeek.',
+      equipeTitre: 'Salvatore en zijn ploeg',
+      equipe: [
+        'Salvatore leidt BetaPro met {annees} jaar ervaring. Met zijn ploeg neemt hij bouw- en renovatiewerven op zich, van ruwbouw tot afwerking.',
+        'U houdt dezelfde contactpersoon van het eerste telefoontje tot de oplevering: hij belt u terug, bezoekt de werf en volgt elke stap op.',
+      ],
+      etapesTitre: 'Zo verloopt een werf',
+      etapes: [
+        { titre: 'Wij bellen u terug', texte: 'U kiest de dag en het moment. Salvatore belt u om uw project te begrijpen.' },
+        { titre: 'Bezoek en offerte', texte: 'Hij komt ter plaatse, neemt de maten en bezorgt u een gedetailleerde offerte.' },
+        { titre: 'De werf', texte: 'Eén ploeg coördineert alle vakken, in de volgorde waarin ze moeten tussenkomen.' },
+        { titre: 'De oplevering', texte: 'U overloopt de werken samen met Salvatore vóór de oplevering.' },
+      ],
+      zoneTitre: 'Overal in België, vanuit Dilbeek',
+      zone: 'BetaPro werkt in het hele land. Vermeld de gemeente van de werf wanneer u een terugbelverzoek of een offerte aanvraagt.',
+    },
+    contact: {
+      intro: 'Kies wanneer Salvatore u terugbelt, of beschrijf uw project om een offerte te krijgen.',
+      coordonnees: 'Onze gegevens',
+      telephone: 'Telefoon',
+      email: 'E-mail',
+      adresse: 'Adres',
+      horaires: 'Openingsuren',
+      numeroEntreprise: 'Ondernemingsnummer',
     },
   },
 }
