@@ -1,0 +1,20 @@
+import { BandeauPage } from '@/components/BandeauPage'
+import { Galerie } from '@/components/Galerie'
+import { TEXTES } from '@/content/textes'
+import type { Langue } from '@/lib/i18n'
+import type { Photo } from '@/lib/photos/types'
+
+/* Les réalisations : un titre sur fond noir, puis la galerie filtrable. */
+export function VueRealisations({ langue, photos }: { langue: Langue; photos: Photo[] }) {
+  const t = TEXTES[langue]
+  return (
+    <>
+      <BandeauPage langue={langue} titre={t.menu.realisations} intro={t.galerie.intro} />
+      <div className="marges pb-20 md:pb-28">
+        <div className="conteneur">
+          <Galerie langue={langue} photos={photos} />
+        </div>
+      </div>
+    </>
+  )
+}

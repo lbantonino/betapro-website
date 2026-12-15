@@ -1,0 +1,122 @@
+'use client'
+
+import { useRef, useState, useSyncExternalStore } from 'react'
+import { METIERS, metierDepuisSlug, metierParId, type MetierId } from '@/content/metiers'
+import { TEXTES } from '@/content/textes'
+import type { Langue } from '@/lib/i18n'
+import type { Photo as PhotoSite } from '@/lib/photos/types'
+import { Photo } from './Photo'
+import { Visionneuse } from './Visionneuse'
+
+/* Le filtre vit dans l'adresse (?metier=<slug>) : un lien vers les
+   réalisations d'un métier se partage tel quel. */
+const CHANGEMENT_FILTRE = 'betapro:filtre'
+
+function sAbonner(rappel: () => void) {
+  window.addEventListener('popstate', rappel)
+  window.addEventListener(CHANGEMENT_FILTRE, rappel)
+  return () => {
+    window.removeEventListener('popstate', rappel)
+    window.removeEventListener(CHANGEMENT_FILTRE, rappel)
+  }
+}
+
+const slugDeLAdresse = () => new URLSearchParams(window.location.search).get('metier')
+const aucunSlug = () => null
+
+export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[] }) {
+  const t = TEXTES[langue].galerie
+  const slug = useSyncExternalStore(sAbonner, slugDeLAdresse, aucunSlug)
+  const filtre = slug ? metierDepuisSlug(slug, langue) : null
+  const [ouverte, setOuverte] = useState<number | null>(null)
+  const declencheur = useRef<HTMLButtonElement | null>(null)
+
+  const metiers = METIERS.filter((m) => photos.some((photo) => photo.metier === m.id))
+  const affichees = filtre ? photos.filter((photo) => photo.metier === filtre) : photos
+
+  function choisir(metier: MetierId | null) {
+    const url = new URL(window.location.href)
+    if (metier) url.searchParams.set('metier', metierParId(metier).slug[langue])
+    else url.searchParams.delete('metier')
+    window.history.replaceState(null, '', url)
+    window.dispatchEvent(new Event(CHANGEMENT_FILTRE))
+  }
+
+  function fermer() {
+    setOuverte(null)
+    declencheur.current?.focus()
+  }
+
+  const classeFiltre = (actif: boolean) =>
+    `min-h-11 border px-4 text-[15px] font-semibold transition-colors ${
+      actif ? 'border-rouge bg-rouge text-white' : 'border-bordure text-texte-2 hover:border-white hover:text-white'
+    }`
+
+  return (
+    <>
+      <div role="group" aria-label={t.filtres} className="mb-10 flex flex-wrap gap-2 md:mb-12">
+        <button type="button" aria-pressed={!filtre} onClick={() => choisir(null)} className={classeFiltre(!filtre)}>
+          {t.tout}
+        </button>
+        {metiers.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            aria-pressed={filtre === m.id}
+            onClick={() => choisir(m.id)}
+            className={classeFiltre(filtre === m.id)}
+          >
+            {m.nom[langue]}
+          </button>
+        ))}
+      </div>
+
+      {affichees.length === 0 ? (
+        <div className="border border-bordure p-8 md:p-12">
+          <p role="status" className="m-0 max-w-[560px] text-[17px] leading-[1.6]">
+            {t.aucune}
+          </p>
+          <button
+            type="button"
+            onClick={() => choisir(null)}
+            className="mt-6 text-base font-semibold text-white underline decoration-rouge decoration-2 underline-offset-[6px]"
+          >
+            {t.voirTout}
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+          {affichees.map((photo, i) => (
+            <figure key={photo.publicId} className="relative m-0 aspect-[4/3] overflow-hidden">
+              <button
+                type="button"
+                aria-label={`${t.agrandir} ${photo.titre[langue]}`}
+                onClick={(e) => {
+                  declencheur.current = e.currentTarget
+                  setOuverte(i)
+                }}
+                className="group absolute inset-0 block h-full w-full cursor-zoom-in"
+              >
+                <Photo
+                  publicId={photo.publicId}
+                  alt=""
+                  ratio={4 / 3}
+                  largeurs={[400, 640, 960]}
+                  sizes="(min-width: 1024px) 33vw, 50vw"
+                  className="h-full w-full object-cover transition-[transform,filter] duration-[600ms] ease-out [filter:grayscale(.15)] group-hover:[filter:grayscale(0)] motion-safe:group-hover:scale-[1.03]"
+                />
+              </button>
+              <figcaption className="titre pointer-events-none absolute bottom-0 left-0 max-w-full bg-noir px-4 py-2.5 text-[16px] leading-tight md:text-[20px]">
+                {photo.titre[langue]}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+
+      {ouverte !== null && (
+        <Visionneuse photos={affichees} indexDepart={ouverte} langue={langue} surFermer={fermer} />
+      )}
+    </>
+  )
+}

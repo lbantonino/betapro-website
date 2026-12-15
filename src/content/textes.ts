@@ -92,6 +92,17 @@ export type Textes = {
   }
   services: { titre: string; intro: string; voir: string }
   metier: { compris: string; photos: string; questions: string }
+  galerie: {
+    intro: string
+    filtres: string
+    tout: string
+    agrandir: string
+    aucune: string
+    voirTout: string
+    precedente: string
+    suivante: string
+    fermer: string
+  }
 }
 
 export const TEXTES: Record<Langue, Textes> = {
@@ -200,6 +211,17 @@ export const TEXTES: Record<Langue, Textes> = {
       photos: 'Nos chantiers',
       questions: 'Questions fréquentes',
     },
+    galerie: {
+      intro: 'Quelques chantiers menés par BetaPro, du gros œuvre à la finition.',
+      filtres: 'Filtrer par métier',
+      tout: 'Tout',
+      agrandir: 'Agrandir',
+      aucune: "Pas encore de photo pour ce métier. Les chantiers arrivent au fil des travaux.",
+      voirTout: 'Voir toutes les réalisations',
+      precedente: 'Précédente',
+      suivante: 'Suivante',
+      fermer: 'Fermer',
+    },
   },
   nl: {
     lienEvitement: 'Naar de inhoud',
@@ -305,6 +327,17 @@ export const TEXTES: Record<Langue, Textes> = {
       compris: 'Wat inbegrepen is',
       photos: 'Onze werven',
       questions: 'Veelgestelde vragen',
+    },
+    galerie: {
+      intro: 'Enkele werven van BetaPro, van ruwbouw tot afwerking.',
+      filtres: 'Filteren op vakgebied',
+      tout: 'Alles',
+      agrandir: 'Vergroten',
+      aucune: 'Nog geen foto voor dit vakgebied. De werven volgen naarmate de werken vorderen.',
+      voirTout: 'Alle realisaties bekijken',
+      precedente: 'Vorige',
+      suivante: 'Volgende',
+      fermer: 'Sluiten',
     },
   },
 }
