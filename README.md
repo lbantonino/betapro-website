@@ -97,10 +97,11 @@ npm test             # tests unitaires et de composants (Vitest)
 npx tsc --noEmit     # types
 npm run lint         # ESLint
 npm run build        # construction, nécessaire avant les parcours
+npx playwright install chromium   # une seule fois : le navigateur des parcours
 npm run test:e2e     # parcours réels (Playwright, ordinateur et téléphone)
 ```
 
-Les parcours démarrent le site construit sur le port 3100, vident `.data/` et utilisent les clés de test de Turnstile.
+Les parcours démarrent le site construit sur le port 3100, vident `.data/` et utilisent les clés de test de Turnstile. Ils ont besoin d'Internet : le widget Turnstile se charge depuis Cloudflare.
 
 ## Déploiement (Netlify)
 

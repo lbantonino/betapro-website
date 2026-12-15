@@ -98,13 +98,18 @@ const PAGES = [
 ]
 
 test('aucune page ne déclenche la politique de sécurité du contenu', async ({ page }) => {
+  test.setTimeout(120_000)
   const violations: string[] = []
   page.on('console', (m) => {
     if (m.text().includes('Content Security Policy')) violations.push(`${page.url()} : ${m.text()}`)
   })
   for (const adresse of PAGES) {
-    await page.goto(adresse)
-    await page.waitForLoadState('networkidle')
+    await page.goto(adresse, { waitUntil: 'load' })
+    /* Turnstile garde une requête ouverte : « networkidle » n'arrive jamais.
+       On attend plutôt son jeton, preuve que ses scripts ont pu se charger. */
+    for (const jeton of await page.locator('input[name="cf-turnstile-response"]').all()) {
+      await expect(jeton).not.toHaveValue('', { timeout: 20_000 })
+    }
   }
   expect(violations).toEqual([])
 })
