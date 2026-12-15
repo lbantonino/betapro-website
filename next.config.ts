@@ -23,6 +23,10 @@ const CSP = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
 
+  /* Le nom du compte Cloudinary est public (il figure dans chaque adresse
+     d'image) : il est aussi fourni aux composants du navigateur. */
+  env: { CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME ?? '' },
+
   /* Les photos sont déjà optimisées par Cloudinary (f_auto, q_auto) :
      l'optimiseur de Next, payant chez Netlify, n'est pas utilisé. */
   images: { unoptimized: true },

@@ -1,0 +1,29 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { srcSetImage, urlImage } from './url'
+
+beforeEach(() => vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'demo'))
+
+describe('urlImage', () => {
+  it('demande une image recadrée, au bon format et à la bonne qualité', () => {
+    expect(urlImage('betapro/site/plans', { largeur: 800, hauteur: 600 })).toBe(
+      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,w_800,h_600/betapro/site/plans',
+    )
+    expect(urlImage('x', { largeur: 480 })).toBe(
+      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,w_480/x',
+    )
+  })
+})
+
+describe('srcSetImage', () => {
+  it('liste une adresse par largeur', () => {
+    expect(srcSetImage('x', [480, 800])).toBe(
+      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,w_480/x 480w, https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,w_800/x 800w',
+    )
+  })
+
+  it('garde un rapport largeur sur hauteur', () => {
+    expect(srcSetImage('x', [400], 2)).toBe(
+      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,w_400,h_200/x 400w',
+    )
+  })
+})
