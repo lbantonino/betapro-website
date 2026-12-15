@@ -11,7 +11,8 @@ Site vitrine de **Betapro SRL**, entreprise générale du bâtiment basée à Di
 - **Demande de devis** : coordonnées, commune, types de travaux, description et jusqu'à 5 photos, envoyées directement du navigateur vers Cloudinary.
 - **À propos, Contact, mentions légales, confidentialité**, page 404 bilingue.
 - **Chaque demande** est enregistrée, puis envoyée par e-mail au gérant (avec boutons « Appeler » et « WhatsApp »), et un accusé de réception part au client s'il a donné son e-mail.
-- **Entretien mensuel** : les demandes de plus de 12 mois sont effacées avec leurs photos, et un point mensuel part par e-mail.
+- **Entretien mensuel** : les demandes de plus de 12 mois sont effacées avec leurs photos, comme les photos d'un devis jamais envoyé, et un point mensuel part par e-mail.
+- **Relance des e-mails** : si l'e-mail d'une demande ne part pas (Brevo en panne), il est renvoyé à Salvatore toutes les heures jusqu'à ce qu'il parte.
 - **Référencement** : titre et description par page, `hreflang` fr-BE / nl-BE, plan du site, données structurées `GeneralContractor`.
 
 ## Pile technique
@@ -21,7 +22,7 @@ Site vitrine de **Betapro SRL**, entreprise générale du bâtiment basée à Di
 | Site | Next.js 16 (App Router), React 19, TypeScript |
 | Style | Tailwind CSS 4, polices Barlow et Barlow Condensed |
 | Validation | Zod 4 |
-| Hébergement, stockage des demandes, tâche planifiée | Netlify, Netlify Blobs, fonction planifiée |
+| Hébergement, stockage des demandes, tâches planifiées | Netlify, Netlify Blobs, fonctions planifiées |
 | Photos | Cloudinary |
 | E-mails | Brevo (API transactionnelle) |
 | Anti-spam | Cloudflare Turnstile, piège à robots, limite par adresse IP |
@@ -65,7 +66,7 @@ src/
     anti-spam/         Turnstile et limiteur
     rappel/            jours et moments proposés
     entretien.ts       entretien mensuel
-netlify/functions/     fonction planifiée de l'entretien mensuel
+netlify/functions/     fonctions planifiées : entretien mensuel, relance des e-mails
 scripts/               chargement des photos de démonstration
 e2e/                   parcours Playwright
 ```
@@ -112,3 +113,4 @@ Les parcours démarrent le site construit sur le port 3100, vident `.data/` et u
 - **Démo** : laisser `INDEXATION` vide (le site n'est pas indexé) et `PHOTOS_DEMO` vide (la galerie montre les photos de démonstration).
 - **Mise en ligne publique** : `INDEXATION=1`, `PHOTOS_DEMO=masquees`, `SITE_URL` = l'adresse définitive, vraies clés Brevo et Turnstile, domaine d'envoi validé dans Brevo. Faire relire les pages légales et retirer leur avertissement (`src/content/legal.ts`).
 - **Entretien mensuel** : la fonction `netlify/functions/entretien-mensuel.mts` tourne le 1er de chaque mois. Son journal est visible dans Netlify > Logs > Functions.
+- **Relance des e-mails** : la fonction `netlify/functions/relance-emails.mts` tourne toutes les heures et renvoie les e-mails restés en attente.
