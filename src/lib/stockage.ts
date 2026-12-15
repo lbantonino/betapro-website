@@ -1,0 +1,101 @@
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { dirname, join, relative, sep } from 'node:path'
+import { getStore } from '@netlify/blobs'
+
+/* Un petit magasin de valeurs JSON rangées par clé (« demandes/<id> »).
+   En ligne : Netlify Blobs. En local : un fichier JSON par clé dans .data/.
+   Dans les tests : la mémoire. */
+export interface StockageJson {
+  lire<T>(cle: string): Promise<T | null>
+  ecrire(cle: string, valeur: unknown): Promise<void>
+  lister(prefixe: string): Promise<string[]>
+  supprimer(cle: string): Promise<void>
+}
+
+export function stockageMemoire(): StockageJson {
+  const valeurs = new Map<string, string>()
+  return {
+    async lire<T>(cle: string) {
+      const v = valeurs.get(cle)
+      return v === undefined ? null : (JSON.parse(v) as T)
+    },
+    async ecrire(cle, valeur) {
+      valeurs.set(cle, JSON.stringify(valeur))
+    },
+    async lister(prefixe) {
+      return [...valeurs.keys()].filter((c) => c.startsWith(prefixe)).sort()
+    },
+    async supprimer(cle) {
+      valeurs.delete(cle)
+    },
+  }
+}
+
+export function stockageFichiers(dossier: string): StockageJson {
+  const fichier = (cle: string) => {
+    const morceaux = cle.split('/')
+    if (morceaux.some((m) => !/^[\w.-]+$/.test(m) || m === '.' || m === '..')) {
+      throw new Error(`Clé de stockage invalide : ${cle}`)
+    }
+    return `${join(dossier, ...morceaux)}.json`
+  }
+
+  async function tousLesFichiers(chemin: string): Promise<string[]> {
+    const entrees = await readdir(chemin, { withFileTypes: true }).catch(() => [])
+    const listes = await Promise.all(
+      entrees.map((e) => (e.isDirectory() ? tousLesFichiers(join(chemin, e.name)) : [join(chemin, e.name)])),
+    )
+    return listes.flat()
+  }
+
+  return {
+    async lire<T>(cle: string) {
+      try {
+        return JSON.parse(await readFile(fichier(cle), 'utf8')) as T
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null
+        throw e
+      }
+    },
+    async ecrire(cle, valeur) {
+      const f = fichier(cle)
+      await mkdir(dirname(f), { recursive: true })
+      await writeFile(f, JSON.stringify(valeur))
+    },
+    async lister(prefixe) {
+      const fichiers = await tousLesFichiers(dossier)
+      return fichiers
+        .filter((f) => f.endsWith('.json'))
+        .map((f) => relative(dossier, f).slice(0, -'.json'.length).split(sep).join('/'))
+        .filter((c) => c.startsWith(prefixe))
+        .sort()
+    },
+    async supprimer(cle) {
+      await rm(fichier(cle), { force: true })
+    },
+  }
+}
+
+export function stockageBlobs(nom: string): StockageJson {
+  const magasin = getStore({ name: nom, consistency: 'strong' })
+  return {
+    async lire<T>(cle: string) {
+      return ((await magasin.get(cle, { type: 'json' })) as T | null) ?? null
+    },
+    async ecrire(cle, valeur) {
+      await magasin.setJSON(cle, valeur)
+    },
+    async lister(prefixe) {
+      const { blobs } = await magasin.list({ prefix: prefixe })
+      return blobs.map((b) => b.key).sort()
+    },
+    async supprimer(cle) {
+      await magasin.delete(cle)
+    },
+  }
+}
+
+export function stockageParDefaut(nom: 'demandes' | 'limites'): StockageJson {
+  if (process.env.NETLIFY_BLOBS_CONTEXT || process.env.NETLIFY) return stockageBlobs(nom)
+  return stockageFichiers(join(process.cwd(), '.data', nom))
+}
