@@ -100,4 +100,16 @@ describe('FormulaireDevis', () => {
     expect(screen.getByRole('group', { name: 'Types de travaux' })).toHaveAttribute('aria-describedby')
     expect(screen.getByText(TEXTES.fr.erreurs.requis)).toBeVisible()
   })
+
+  it("garde la saisie et affiche une erreur technique quand l'envoi plante", async () => {
+    const user = userEvent.setup()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { action } = monter()
+    action.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await remplir(user)
+    await envoyer(user)
+    expect(await screen.findByRole('alert')).toHaveTextContent(TEXTES.fr.erreurs.erreur_technique)
+    expect(screen.getByLabelText('Commune du chantier')).toHaveValue('Dilbeek')
+    vi.mocked(console.error).mockRestore()
+  })
 })

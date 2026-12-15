@@ -19,6 +19,8 @@ export type DemandeRappel = {
   moment: Moment
   travaux?: TravauxId
   message?: string
+  /** L'e-mail à Salvatore n'est pas parti : la relance le renvoie. */
+  emailEnAttente?: true
 }
 
 export type DemandeDevis = {
@@ -34,6 +36,8 @@ export type DemandeDevis = {
   travaux: TravauxId[]
   description: string
   photos: string[]
+  /** L'e-mail à Salvatore n'est pas parti : la relance le renvoie. */
+  emailEnAttente?: true
 }
 
 export type Demande = DemandeRappel | DemandeDevis

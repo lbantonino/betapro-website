@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { TEXTES } from '@/content/textes'
@@ -87,5 +87,56 @@ describe('FormulaireRappel', () => {
     expect(screen.getByLabelText('Bericht')).toBeVisible()
     expect(within(screen.getByLabelText('Dag')).getAllByRole('option')[0]).toHaveTextContent('Maandag 21 december')
     expect(screen.getByRole('link', { name: 'privacybeleid' })).toHaveAttribute('href', '/nl/privacy')
+  })
+
+  it("attend le jeton anti-spam avant d'envoyer la demande", async () => {
+    const user = userEvent.setup()
+    let jeton!: HTMLInputElement
+    const rendu = vi.spyOn(window.turnstile!, 'render').mockImplementation((el) => {
+      jeton = document.createElement('input')
+      jeton.type = 'hidden'
+      jeton.name = 'cf-turnstile-response'
+      el.appendChild(jeton)
+      return 'widget-lent'
+    })
+    const action = vi.fn<(p: Resultat | null, fd: FormData) => Promise<Resultat>>(async () => ({ etat: 'succes' }))
+    render(<FormulaireRappel langue="fr" variante="accueil" action={action} horloge={vendredi19h} />)
+    await remplirEtEnvoyer(user)
+    expect(action).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /vérification/i })).toBeDisabled()
+    jeton.value = 'jeton-tardif'
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
+    expect(action.mock.calls[0][1].get('cf-turnstile-response')).toBe('jeton-tardif')
+    rendu.mockRestore()
+  })
+
+  it("ne réinitialise l'anti-spam qu'après un refus, pas après une erreur de champ", async () => {
+    const user = userEvent.setup()
+    const reset = vi.spyOn(window.turnstile!, 'reset')
+    const action = vi
+      .fn<(p: Resultat | null, fd: FormData) => Promise<Resultat>>()
+      .mockResolvedValueOnce({ etat: 'erreurs', erreurs: { nom: 'trop_long' } })
+      .mockResolvedValueOnce({ etat: 'refuse', raison: 'anti_spam' })
+    render(<FormulaireRappel langue="fr" variante="accueil" action={action} horloge={vendredi19h} />)
+    await remplirEtEnvoyer(user)
+    expect(await screen.findByText(TEXTES.fr.erreurs.trop_long)).toBeVisible()
+    expect(reset).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Demander un rappel' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(TEXTES.fr.erreurs.anti_spam)
+    expect(reset).toHaveBeenCalledTimes(1)
+    reset.mockRestore()
+  })
+
+  it("garde la saisie et affiche une erreur technique quand l'envoi plante", async () => {
+    const user = userEvent.setup()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const action = vi.fn<(p: Resultat | null, fd: FormData) => Promise<Resultat>>(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    render(<FormulaireRappel langue="fr" variante="accueil" action={action} horloge={vendredi19h} />)
+    await remplirEtEnvoyer(user)
+    expect(await screen.findByRole('alert')).toHaveTextContent(TEXTES.fr.erreurs.erreur_technique)
+    expect(screen.getByLabelText('Nom')).toHaveValue('Jean')
+    vi.mocked(console.error).mockRestore()
   })
 })

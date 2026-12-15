@@ -133,6 +133,32 @@ describe('traiterDemandeRappel', () => {
     expect(await deps.depot.lire(entreeValide.id)).not.toBeNull()
     expect(console.error).toHaveBeenCalled()
   })
+
+  it("marque la demande quand l'e-mail à Salvatore ne part pas, pour le renvoyer plus tard", async () => {
+    const salvatoreInjoignable: Expediteur = {
+      envoyer: async (m) => {
+        if (m.a === 'salvatore@example.be') throw new Error('503')
+        envoyes.push(m)
+      },
+    }
+    await traiterDemandeRappel(entreeValide, ip, { ...deps, expediteur: salvatoreInjoignable })
+    expect(await deps.depot.lire(entreeValide.id)).toMatchObject({ emailEnAttente: true })
+    expect(envoyes.map((m) => m.a)).toEqual(['client@example.be'])
+  })
+
+  it("ne marque rien quand l'e-mail à Salvatore part", async () => {
+    await traiterDemandeRappel(entreeValide, ip, deps)
+    expect(await deps.depot.lire(entreeValide.id)).not.toHaveProperty('emailEnAttente')
+  })
+
+  it('répond « erreur technique » sans planter quand le stockage ne répond pas', async () => {
+    const enPanne = { ...deps.depot, enregistrer: async () => Promise.reject(new Error('Blobs 503')) }
+    expect(await traiterDemandeRappel(entreeValide, ip, { ...deps, depot: enPanne })).toEqual({
+      etat: 'refuse',
+      raison: 'erreur_technique',
+    })
+    expect(console.error).toHaveBeenCalled()
+  })
 })
 
 describe('traiterDemandeDevis', () => {

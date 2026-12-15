@@ -41,7 +41,12 @@ export function stockageFichiers(dossier: string): StockageJson {
   }
 
   async function tousLesFichiers(chemin: string): Promise<string[]> {
-    const entrees = await readdir(chemin, { withFileTypes: true }).catch(() => [])
+    /* Seul un dossier encore jamais créé veut dire « rien » : toute autre
+       erreur remonte, pour que l'entretien ne croie pas la base vide. */
+    const entrees = await readdir(chemin, { withFileTypes: true }).catch((e: NodeJS.ErrnoException) => {
+      if (e.code === 'ENOENT') return []
+      throw e
+    })
     const listes = await Promise.all(
       entrees.map((e) => (e.isDirectory() ? tousLesFichiers(join(chemin, e.name)) : [join(chemin, e.name)])),
     )
@@ -95,7 +100,16 @@ export function stockageBlobs(nom: string): StockageJson {
   }
 }
 
+/* @netlify/blobs lit d'abord globalThis.netlifyBlobsContext : Netlify peut
+   ne transmettre le contexte que par là, sans variable d'environnement. */
+export function surNetlify(
+  env: Record<string, string | undefined> = process.env,
+  global: { netlifyBlobsContext?: unknown } = globalThis as { netlifyBlobsContext?: unknown },
+): boolean {
+  return Boolean(global.netlifyBlobsContext || env.NETLIFY_BLOBS_CONTEXT || env.NETLIFY || env.SITE_ID)
+}
+
 export function stockageParDefaut(nom: 'demandes' | 'limites'): StockageJson {
-  if (process.env.NETLIFY_BLOBS_CONTEXT || process.env.NETLIFY) return stockageBlobs(nom)
+  if (surNetlify()) return stockageBlobs(nom)
   return stockageFichiers(join(process.cwd(), '.data', nom))
 }

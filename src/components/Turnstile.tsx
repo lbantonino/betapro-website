@@ -20,6 +20,10 @@ const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=exp
 const CLE_TEST = '1x00000000000000000000AA'
 
 let chargement: Promise<void> | null = null
+let scriptEnEchec = false
+/* Le temps laissé à Turnstile pour donner son jeton avant d'envoyer quand
+   même : sans jeton, le serveur refuse avec un message et le téléphone. */
+const DELAI_JETON = 8000
 
 function chargerScript(): Promise<void> {
   if (window.turnstile) return Promise.resolve()
@@ -27,9 +31,13 @@ function chargerScript(): Promise<void> {
     const script = document.createElement('script')
     script.src = SCRIPT
     script.async = true
-    script.onload = () => ok()
+    script.onload = () => {
+      scriptEnEchec = false
+      ok()
+    }
     script.onerror = () => {
       chargement = null
+      scriptEnEchec = true
       echec(new Error('Turnstile ne se charge pas'))
     }
     document.head.appendChild(script)
@@ -37,9 +45,20 @@ function chargerScript(): Promise<void> {
   return chargement
 }
 
+/** Attend que Turnstile ait mis son jeton dans le formulaire (remplissage
+ *  automatique rapide, script lent), au plus DELAI_JETON. */
+export async function attendreJeton(formulaire: HTMLFormElement, delaiMs = DELAI_JETON): Promise<void> {
+  const fin = Date.now() + delaiMs
+  while (Date.now() < fin && !scriptEnEchec) {
+    if (formulaire.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]')?.value) return
+    await new Promise((ok) => setTimeout(ok, 100))
+  }
+}
+
 type Props = {
   langue: Langue
-  /** Change après chaque envoi : un jeton Turnstile ne sert qu'une fois. */
+  /** Change après chaque refus du serveur : le jeton a été consommé. Une
+   *  erreur de champ, elle, arrive avant Turnstile et laisse le jeton valable. */
   reinitialiser?: unknown
 }
 

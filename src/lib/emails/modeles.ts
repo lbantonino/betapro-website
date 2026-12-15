@@ -177,7 +177,15 @@ export function emailConfirmationClient(d: Demande): Message | null {
 
 export function emailSurveillance(
   a: string,
-  stats: { mois: string; demandes: number; rappels: number; devis: number; effacees: number },
+  stats: {
+    mois: string
+    demandes: number
+    rappels: number
+    devis: number
+    effacees: number
+    photosOrphelines?: number
+    emailsEnAttente?: number
+  },
 ): Message {
   const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
   const [annee, mois] = stats.mois.split('-').map(Number)
@@ -190,6 +198,15 @@ export function emailSurveillance(
     `${pluriel(stats.demandes, 'demande')} : ${pluriel(stats.rappels, 'rappel')}, ${stats.devis} devis.`,
     `${pluriel(stats.effacees, 'demande')} de plus de 12 mois ${stats.effacees > 1 ? 'effacées' : 'effacée'}.`,
   ]
+  if (stats.photosOrphelines) {
+    const n = stats.photosOrphelines
+    lignes.push(`Photos effacées de ${n} devis jamais ${n > 1 ? 'envoyés' : 'envoyé'}.`)
+  }
+  if (stats.emailsEnAttente) {
+    lignes.push(
+      `À vérifier : ${pluriel(stats.emailsEnAttente, 'demande')} dont l'e-mail à Salvatore n'est pas parti (Brevo, EMAIL_SALVATORE).`,
+    )
+  }
   const texte = lignes.join('\n')
   const html = gabarit('fr', lignes.map(paragraphe).join(''))
   return { a, sujet, html, texte }

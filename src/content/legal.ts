@@ -85,7 +85,10 @@ export const LEGAL: Record<PageLegale, Record<Langue, SectionLegale[]>> = {
       },
       {
         titre: 'Durée de conservation',
-        paragraphes: ['Les demandes, et les photos jointes, sont effacées 12 mois après leur réception.'],
+        paragraphes: [
+          'Les demandes, et les photos jointes, sont effacées 12 mois après leur réception.',
+          "Les photos jointes à une demande qui n'a pas été envoyée jusqu'au bout sont effacées dans les deux mois.",
+        ],
       },
       {
         titre: 'Qui y a accès',
@@ -132,7 +135,10 @@ export const LEGAL: Record<PageLegale, Record<Langue, SectionLegale[]>> = {
       },
       {
         titre: 'Bewaartermijn',
-        paragraphes: ["Aanvragen en bijgevoegde foto's worden 12 maanden na ontvangst gewist."],
+        paragraphes: [
+          "Aanvragen en bijgevoegde foto's worden 12 maanden na ontvangst gewist.",
+          "Foto's bij een aanvraag die niet volledig werd verzonden, worden binnen twee maanden gewist.",
+        ],
       },
       {
         titre: 'Wie heeft toegang',

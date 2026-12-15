@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { startTransition, useActionState, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { startTransition, useActionState, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
 import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
@@ -10,8 +10,9 @@ import type { Langue } from '@/lib/i18n'
 import { MOMENTS, type Moment } from '@/lib/rappel/config'
 import { joursProposes, libelleJour, momentsProposes } from '@/lib/rappel/jours'
 import { chemin } from '@/lib/routes'
+import { actionSure } from './actionSure'
 import { Champ } from './Champ'
-import { Turnstile } from './Turnstile'
+import { attendreJeton, Turnstile } from './Turnstile'
 
 type Props = {
   langue: Langue
@@ -31,7 +32,8 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
   const t = TEXTES[langue]
   const f = t.formulaire
   const id = useId()
-  const [resultat, envoyer, enCours] = useActionState(action, null)
+  const [resultat, envoyer, enCours] = useActionState(useMemo(() => actionSure(action), [action]), null)
+  const [verification, setVerification] = useState(false)
   const monte = useSyncExternalStore(sAbonner, () => true, () => false)
   const [jourChoisi, setJourChoisi] = useState('')
   const [momentChoisi, setMomentChoisi] = useState<Moment | ''>('')
@@ -52,9 +54,16 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
   const precisions = precisionsOuvertes || CHAMPS_PRECISIONS.some((c) => c in erreurs)
   const tel = lienTelephone()
 
-  function soumettre(e: React.FormEvent<HTMLFormElement>) {
+  async function soumettre(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const fd = new FormData(e.currentTarget)
+    const formulaire = e.currentTarget
+    setVerification(true)
+    try {
+      await attendreJeton(formulaire)
+    } finally {
+      setVerification(false)
+    }
+    const fd = new FormData(formulaire)
     // Le même identifiant pour chaque nouvel essai : un double envoi ne
     // crée qu'une demande.
     idDemande.current ??= crypto.randomUUID()
@@ -191,7 +200,7 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
         </div>
       )}
 
-      <Turnstile langue={langue} reinitialiser={resultat} />
+      <Turnstile langue={langue} reinitialiser={resultat?.etat === 'refuse' ? resultat : null} />
 
       {resultat?.etat === 'refuse' && (
         <p role="alert" className="col-span-full m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
@@ -208,10 +217,10 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
 
       <button
         type="submit"
-        disabled={enCours || !jours}
+        disabled={enCours || verification || !jours}
         className="col-span-full min-h-[54px] cursor-pointer bg-rouge text-base font-semibold text-white transition-colors hover:bg-rouge-survol disabled:cursor-wait disabled:opacity-70"
       >
-        {enCours ? t.boutons.envoi : t.boutons.demanderRappel}
+        {enCours ? t.boutons.envoi : verification ? t.boutons.verification : t.boutons.demanderRappel}
       </button>
 
       <p className="col-span-full m-0 text-sm text-texte-2">

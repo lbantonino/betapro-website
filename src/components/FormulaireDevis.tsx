@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { startTransition, useActionState, useId, useRef, useState } from 'react'
+import { startTransition, useActionState, useId, useMemo, useRef, useState } from 'react'
 import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
 import { METIERS } from '@/content/metiers'
 import { TEXTES, type CleErreur } from '@/content/textes'
@@ -11,8 +11,9 @@ import type { Langue } from '@/lib/i18n'
 import { televerserPhoto } from '@/lib/photos/televerser'
 import type { SignatureEnvoi } from '@/lib/photos/types'
 import { chemin } from '@/lib/routes'
+import { actionSure } from './actionSure'
 import { Champ } from './Champ'
-import { Turnstile } from './Turnstile'
+import { attendreJeton, Turnstile } from './Turnstile'
 
 type Props = {
   langue: Langue
@@ -33,7 +34,8 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
   const f = t.formulaire
   const d = t.devis
   const id = useId()
-  const [resultat, envoyer, enCours] = useActionState(action, null)
+  const [resultat, envoyer, enCours] = useActionState(useMemo(() => actionSure(action), [action]), null)
+  const [verification, setVerification] = useState(false)
   const [fichiers, setFichiers] = useState<File[]>([])
   const [erreurPhotos, setErreurPhotos] = useState<CleErreur | null>(null)
   const [progression, setProgression] = useState<{ fait: number; total: number } | null>(null)
@@ -44,7 +46,7 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
 
   const erreurs = resultat?.etat === 'erreurs' ? resultat.erreurs : {}
   const messageErreur = (champ: string) => (erreurs[champ] ? t.erreurs[erreurs[champ]] : undefined)
-  const occupe = enCours || progression !== null
+  const occupe = enCours || verification || progression !== null
   const tel = lienTelephone()
 
   function choisirPhotos(e: React.ChangeEvent<HTMLInputElement>) {
@@ -67,10 +69,18 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
 
   async function soumettre(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const fd = new FormData(e.currentTarget)
+    const formulaire = e.currentTarget
+    setEchecPhoto(false)
+    // Le jeton d'abord : sans lui, les photos partiraient pour une demande refusée.
+    setVerification(true)
+    try {
+      await attendreJeton(formulaire)
+    } finally {
+      setVerification(false)
+    }
+    const fd = new FormData(formulaire)
     idDemande.current ??= crypto.randomUUID()
     fd.set('id', idDemande.current)
-    setEchecPhoto(false)
 
     const aEnvoyer = fichiers.filter((fichier) => !envoyees.current.has(fichier))
     if (aEnvoyer.length > 0) {
@@ -241,7 +251,7 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
         )}
       </div>
 
-      <Turnstile langue={langue} reinitialiser={resultat} />
+      <Turnstile langue={langue} reinitialiser={resultat?.etat === 'refuse' ? resultat : null} />
 
       {progression && (
         <div className="col-span-full">
@@ -280,7 +290,7 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
         disabled={occupe}
         className="col-span-full min-h-[54px] cursor-pointer bg-rouge text-base font-semibold text-white transition-colors hover:bg-rouge-survol disabled:cursor-wait disabled:opacity-70"
       >
-        {occupe ? t.boutons.envoi : t.boutons.demanderDevis}
+        {verification ? t.boutons.verification : occupe ? t.boutons.envoi : t.boutons.demanderDevis}
       </button>
 
       <p className="col-span-full m-0 text-sm text-texte-2">

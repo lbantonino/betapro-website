@@ -12,6 +12,7 @@ export type CleErreur =
   | 'trop_de_photos'
   | 'anti_spam'
   | 'trop_de_demandes'
+  | 'erreur_technique'
   /* Codes du navigateur seulement, jamais renvoyés par le serveur. */
   | 'photo_trop_lourde'
   | 'envoi_photo_echoue'
@@ -49,6 +50,7 @@ export type Textes = {
     appeler: string
     whatsapp: string
     envoi: string
+    verification: string
   }
   /** Le nom court du moment, dans une phrase : « le soir », « avond ». */
   moments: ParMoment
@@ -180,6 +182,7 @@ export const TEXTES: Record<Langue, Textes> = {
       appeler: 'Appeler',
       whatsapp: 'WhatsApp',
       envoi: 'Envoi…',
+      verification: 'Vérification…',
     },
     moments: { matin: 'matin', midi: 'midi', 'apres-midi': 'après-midi', soir: 'soir' },
     optionsMoments: {
@@ -200,6 +203,7 @@ export const TEXTES: Record<Langue, Textes> = {
       anti_spam: 'La vérification anti-spam a échoué. Réessayez, ou appelez-nous.',
       trop_de_demandes:
         'Trop de demandes envoyées depuis votre connexion. Réessayez dans une heure, ou appelez-nous.',
+      erreur_technique: "Un problème technique a empêché l'envoi. Réessayez dans un instant, ou appelez-nous.",
       photo_trop_lourde: 'Une photo dépasse 10 Mo. Choisissez une image plus légère.',
       envoi_photo_echoue: "L'envoi d'une photo a échoué. Réessayez ou envoyez la demande sans photo.",
     },
@@ -340,6 +344,7 @@ export const TEXTES: Record<Langue, Textes> = {
       appeler: 'Bellen',
       whatsapp: 'WhatsApp',
       envoi: 'Verzenden…',
+      verification: 'Controle…',
     },
     moments: { matin: 'voormiddag', midi: 'middag', 'apres-midi': 'namiddag', soir: 'avond' },
     optionsMoments: {
@@ -360,6 +365,7 @@ export const TEXTES: Record<Langue, Textes> = {
       anti_spam: 'De antispamcontrole is mislukt. Probeer opnieuw, of bel ons.',
       trop_de_demandes:
         'Te veel aanvragen vanaf uw verbinding. Probeer het over een uur opnieuw, of bel ons.',
+      erreur_technique: 'Door een technisch probleem kon uw aanvraag niet worden verzonden. Probeer het straks opnieuw, of bel ons.',
       photo_trop_lourde: 'Een foto is groter dan 10 MB. Kies een lichtere afbeelding.',
       envoi_photo_echoue: 'Het verzenden van een foto is mislukt. Probeer opnieuw of verstuur de aanvraag zonder foto.',
     },

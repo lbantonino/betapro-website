@@ -6,7 +6,7 @@
 import { depotDemandes } from '../../src/lib/demandes/depot'
 import { expediteurParDefaut } from '../../src/lib/emails/envoi'
 import { entretienMensuel } from '../../src/lib/entretien'
-import { supprimerPhotosDevis } from '../../src/lib/photos/devis'
+import { listerPhotosDevis, supprimerPhotosDevis } from '../../src/lib/photos/devis'
 import { stockageParDefaut } from '../../src/lib/stockage'
 
 export default async function entretien(): Promise<void> {
@@ -15,11 +15,13 @@ export default async function entretien(): Promise<void> {
     limites: stockageParDefaut('limites'),
     expediteur: expediteurParDefaut(),
     supprimerPhotos: supprimerPhotosDevis,
+    listerPhotosDevis,
     maintenant: new Date(),
     emailSurveillance: process.env.EMAIL_SURVEILLANCE ?? '',
   })
   console.log(
-    `Entretien mensuel : ${resultat.effacees} demande(s) effacée(s), ${resultat.demandesDuMois} le mois dernier.`,
+    `Entretien mensuel : ${resultat.effacees} demande(s) effacée(s), ${resultat.demandesDuMois} le mois dernier, ` +
+      `${resultat.photosOrphelines} dossier(s) de photos abandonnés effacés, ${resultat.emailsEnAttente} e-mail(s) en attente.`,
   )
 }
 

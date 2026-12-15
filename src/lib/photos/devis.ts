@@ -51,3 +51,30 @@ export async function supprimerPhotosDevis(idDemande: string): Promise<void> {
   await cloudinary.api.delete_resources_by_prefix(`${dossier}/`, { type: 'authenticated' })
   await cloudinary.api.delete_folder(dossier).catch(() => undefined)
 }
+
+/* Pour l'entretien : chaque dossier de demande avec la date de sa photo la
+   plus récente. Les photos sont envoyées avant la demande elle-même : un
+   dossier sans demande est celui d'un devis jamais envoyé. */
+export async function listerPhotosDevis(): Promise<{ idDemande: string; creeLe: Date }[]> {
+  if (!configurer()) return []
+  const dernieres = new Map<string, Date>()
+  let curseur: string | undefined
+  do {
+    const page: { resources: { public_id: string; created_at: string }[]; next_cursor?: string } =
+      await cloudinary.api.resources({
+        type: 'authenticated',
+        resource_type: 'image',
+        prefix: 'betapro/demandes/',
+        max_results: 500,
+        ...(curseur ? { next_cursor: curseur } : {}),
+      })
+    for (const photo of page.resources) {
+      const idDemande = photo.public_id.split('/')[2]
+      const creeLe = new Date(photo.created_at)
+      const connue = dernieres.get(idDemande)
+      if (idDemande && (!connue || connue < creeLe)) dernieres.set(idDemande, creeLe)
+    }
+    curseur = page.next_cursor
+  } while (curseur)
+  return [...dernieres].map(([idDemande, creeLe]) => ({ idDemande, creeLe }))
+}

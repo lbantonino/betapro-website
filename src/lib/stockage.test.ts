@@ -1,10 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { depotDemandes } from './demandes/depot'
 import type { DemandeRappel } from './demandes/types'
-import { stockageFichiers, stockageMemoire, type StockageJson } from './stockage'
+import { stockageFichiers, stockageMemoire, surNetlify, type StockageJson } from './stockage'
 
 const dossier = mkdtempSync(join(tmpdir(), 'betapro-stockage-'))
 afterAll(() => rmSync(dossier, { recursive: true, force: true }))
@@ -53,5 +53,31 @@ describe('stockageFichiers', () => {
   it('refuse une clé qui sortirait de son dossier', async () => {
     const s = stockageFichiers(join(dossier, 'clefs'))
     await expect(s.ecrire('../dehors', 1)).rejects.toThrow()
+  })
+
+  it('signale un dossier illisible au lieu de répondre « aucune demande »', async () => {
+    const pasUnDossier = join(dossier, 'fichier-a-la-place')
+    writeFileSync(pasUnDossier, 'x')
+    await expect(stockageFichiers(pasUnDossier).lister('demandes/')).rejects.toThrow()
+  })
+
+  it('répond « aucune clé » quand le dossier n’existe pas encore', async () => {
+    expect(await stockageFichiers(join(dossier, 'jamais-cree')).lister('demandes/')).toEqual([])
+  })
+})
+
+describe('surNetlify', () => {
+  it('reconnaît Netlify par le contexte Blobs global, sans variable d’environnement', () => {
+    expect(surNetlify({}, { netlifyBlobsContext: 'eyJ9' })).toBe(true)
+  })
+
+  it('reconnaît Netlify par ses variables d’environnement', () => {
+    expect(surNetlify({ NETLIFY_BLOBS_CONTEXT: 'eyJ9' }, {})).toBe(true)
+    expect(surNetlify({ NETLIFY: 'true' }, {})).toBe(true)
+    expect(surNetlify({ SITE_ID: 'abc' }, {})).toBe(true)
+  })
+
+  it('reste en local sans aucun de ces signes', () => {
+    expect(surNetlify({}, {})).toBe(false)
   })
 })
