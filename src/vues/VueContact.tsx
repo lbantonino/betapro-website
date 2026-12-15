@@ -1,5 +1,6 @@
-import { envoyerRappel } from '@/app/actions'
+import { envoyerDevis, envoyerRappel, signerEnvoiPhotosDevis } from '@/app/actions'
 import { BandeauPage } from '@/components/BandeauPage'
+import { FormulaireDevis } from '@/components/FormulaireDevis'
 import { FormulaireRappel } from '@/components/FormulaireRappel'
 import { IconeWhatsApp } from '@/components/Icones'
 import { ENTREPRISE, lienEmail, lienItineraire, lienTelephone, lienWhatsApp } from '@/content/entreprise'
@@ -101,7 +102,17 @@ export function VueContact({ langue }: { langue: Langue }) {
         </div>
       </div>
 
-      <section id="devis" className="scroll-mt-6" />
+      <section id="devis" aria-labelledby="titre-devis" className="marges scroll-mt-6 bg-surface py-20 md:py-28">
+        <div className="conteneur">
+          <div className="max-w-[880px]">
+            <h2 id="titre-devis" className="titre-section m-0">
+              {t.devis.titre}
+            </h2>
+            <p className="mt-4 mb-0 max-w-[620px] text-[17px] leading-[1.6] text-texte-2">{t.devis.intro}</p>
+            <FormulaireDevis langue={langue} action={envoyerDevis} signer={signerEnvoiPhotosDevis} />
+          </div>
+        </div>
+      </section>
     </>
   )
 }

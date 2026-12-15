@@ -12,6 +12,9 @@ export type CleErreur =
   | 'trop_de_photos'
   | 'anti_spam'
   | 'trop_de_demandes'
+  /* Codes du navigateur seulement, jamais renvoyés par le serveur. */
+  | 'photo_trop_lourde'
+  | 'envoi_photo_echoue'
 
 /* Les textes communs à toutes les pages. Chaque page ajoute les siens. */
 export type Textes = {
@@ -103,6 +106,21 @@ export type Textes = {
     suivante: string
     fermer: string
   }
+  devis: {
+    titre: string
+    intro: string
+    commune: string
+    travaux: string
+    description: string
+    photos: string
+    ajouterPhotos: string
+    aidePhotos: string
+    retirer: string
+    /** {fait} et {total} sont remplacés par le nombre de photos. */
+    progression: string
+    succesTitre: string
+    succes: string
+  }
   aPropos: {
     intro: string
     equipeTitre: string
@@ -182,6 +200,8 @@ export const TEXTES: Record<Langue, Textes> = {
       anti_spam: 'La vérification anti-spam a échoué. Réessayez, ou appelez-nous.',
       trop_de_demandes:
         'Trop de demandes envoyées depuis votre connexion. Réessayez dans une heure, ou appelez-nous.',
+      photo_trop_lourde: 'Une photo dépasse 10 Mo. Choisissez une image plus légère.',
+      envoi_photo_echoue: "L'envoi d'une photo a échoué. Réessayez ou envoyez la demande sans photo.",
     },
     formulaire: {
       nom: 'Nom',
@@ -240,6 +260,21 @@ export const TEXTES: Record<Langue, Textes> = {
       precedente: 'Précédente',
       suivante: 'Suivante',
       fermer: 'Fermer',
+    },
+    devis: {
+      titre: 'Demander un devis',
+      intro:
+        'Décrivez votre projet et ajoutez quelques photos si vous en avez. Salvatore vous recontacte pour en parler et fixer une visite.',
+      commune: 'Commune du chantier',
+      travaux: 'Types de travaux',
+      description: 'Description du projet',
+      photos: 'Photos (facultatif)',
+      ajouterPhotos: 'Ajouter des photos',
+      aidePhotos: "Jusqu'à 5 photos de 10 Mo chacune au maximum : JPEG, PNG, WebP ou HEIC.",
+      retirer: 'Retirer',
+      progression: 'Envoi des photos : {fait} sur {total}',
+      succesTitre: 'Demande de devis envoyée',
+      succes: 'Salvatore a bien reçu votre demande. Il vous recontacte pour en parler et fixer une visite.',
     },
     aPropos: {
       intro: "Une entreprise générale du bâtiment, dirigée par Salvatore depuis Dilbeek.",
@@ -325,6 +360,8 @@ export const TEXTES: Record<Langue, Textes> = {
       anti_spam: 'De antispamcontrole is mislukt. Probeer opnieuw, of bel ons.',
       trop_de_demandes:
         'Te veel aanvragen vanaf uw verbinding. Probeer het over een uur opnieuw, of bel ons.',
+      photo_trop_lourde: 'Een foto is groter dan 10 MB. Kies een lichtere afbeelding.',
+      envoi_photo_echoue: 'Het verzenden van een foto is mislukt. Probeer opnieuw of verstuur de aanvraag zonder foto.',
     },
     formulaire: {
       nom: 'Naam',
@@ -383,6 +420,21 @@ export const TEXTES: Record<Langue, Textes> = {
       precedente: 'Vorige',
       suivante: 'Volgende',
       fermer: 'Sluiten',
+    },
+    devis: {
+      titre: 'Offerte aanvragen',
+      intro:
+        "Beschrijf uw project en voeg enkele foto's toe als u die hebt. Salvatore neemt contact met u op om het te bespreken en een bezoek te plannen.",
+      commune: 'Gemeente van de werf',
+      travaux: 'Soort werken',
+      description: 'Beschrijving van het project',
+      photos: "Foto's (optioneel)",
+      ajouterPhotos: "Foto's toevoegen",
+      aidePhotos: "Maximaal 5 foto's van elk hoogstens 10 MB: JPEG, PNG, WebP of HEIC.",
+      retirer: 'Verwijderen',
+      progression: "Foto's verzenden: {fait} van {total}",
+      succesTitre: 'Offerteaanvraag verzonden',
+      succes: 'Salvatore heeft uw aanvraag goed ontvangen. Hij neemt contact met u op om ze te bespreken en een bezoek te plannen.',
     },
     aPropos: {
       intro: 'Een algemene bouwonderneming, geleid door Salvatore vanuit Dilbeek.',

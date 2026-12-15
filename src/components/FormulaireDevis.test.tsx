@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { TEXTES } from '@/content/textes'
+import type { Resultat } from '@/lib/demandes/traiter'
+import type { SignatureEnvoi } from '@/lib/photos/types'
+import { FormulaireDevis } from './FormulaireDevis'
+
+const sig = (idDemande: string): SignatureEnvoi => ({
+  cloudName: 'demo',
+  apiKey: '123',
+  timestamp: 1,
+  signature: 'abc',
+  dossier: `betapro/demandes/${idDemande}`,
+  type: 'authenticated',
+  formats: 'jpg,png',
+})
+
+const photo = (nom: string, taille = 1) => new File([new Uint8Array(taille)], nom, { type: 'image/jpeg' })
+
+function monter() {
+  const action = vi.fn<(p: Resultat | null, fd: FormData) => Promise<Resultat>>(async () => ({ etat: 'succes' }))
+  const signer = vi.fn(async (id: string) => sig(id))
+  const televerser = vi.fn(async (f: File, s: SignatureEnvoi) => `${s.dossier}/${f.name.replace('.jpg', '')}`)
+  render(<FormulaireDevis langue="fr" action={action} signer={signer} televerser={televerser} />)
+  return { action, signer, televerser }
+}
+
+async function remplir(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText('Nom'), 'Jean')
+  await user.type(screen.getByLabelText('Téléphone'), '0470 12 34 56')
+  await user.type(screen.getByLabelText('E-mail'), 'jean@exemple.be')
+  await user.type(screen.getByLabelText('Commune du chantier'), 'Dilbeek')
+  await user.click(screen.getByRole('checkbox', { name: 'Toiture' }))
+  await user.type(screen.getByLabelText('Description du projet'), 'Refaire le toit')
+}
+
+const envoyer = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole('button', { name: 'Demander un devis' }))
+
+describe('FormulaireDevis', () => {
+  it('refuse une photo trop lourde et plus de 5 photos', async () => {
+    const user = userEvent.setup()
+    monter()
+    const champ = screen.getByLabelText('Photos (facultatif)')
+    await user.upload(champ, photo('gros.jpg', 10 * 1024 * 1024 + 1))
+    expect(screen.getByText(TEXTES.fr.erreurs.photo_trop_lourde)).toBeVisible()
+    expect(screen.queryByText('gros.jpg')).toBeNull()
+    await user.upload(
+      champ,
+      Array.from({ length: 6 }, (_, i) => photo(`${i}.jpg`)),
+    )
+    expect(screen.getByText(TEXTES.fr.erreurs.trop_de_photos)).toBeVisible()
+    expect(screen.getAllByRole('button', { name: /^Retirer/ })).toHaveLength(5)
+    await user.click(screen.getByRole('button', { name: 'Retirer 0.jpg' }))
+    expect(screen.getAllByRole('button', { name: /^Retirer/ })).toHaveLength(4)
+  })
+
+  it("téléverse les photos avec une seule signature, puis envoie leurs identifiants", async () => {
+    const user = userEvent.setup()
+    const { action, signer, televerser } = monter()
+    await remplir(user)
+    await user.upload(screen.getByLabelText('Photos (facultatif)'), [photo('a.jpg'), photo('b.jpg')])
+    await envoyer(user)
+    expect(signer).toHaveBeenCalledTimes(1)
+    expect(televerser).toHaveBeenCalledTimes(2)
+    const fd = action.mock.calls[0][1]
+    const id = String(fd.get('id'))
+    expect(id).toMatch(/^[0-9a-f-]{36}$/)
+    expect(signer).toHaveBeenCalledWith(id)
+    expect(fd.getAll('photos')).toEqual([`betapro/demandes/${id}/a`, `betapro/demandes/${id}/b`])
+    expect(fd.getAll('travaux')).toEqual(['toiture'])
+    expect(fd.get('commune')).toBe('Dilbeek')
+    expect(fd.get('site_web')).toBe('')
+    expect(await screen.findByRole('status')).toHaveTextContent(TEXTES.fr.devis.succesTitre)
+  })
+
+  it("garde le formulaire quand une photo n'a pas pu être envoyée", async () => {
+    const user = userEvent.setup()
+    const { action, televerser } = monter()
+    televerser.mockRejectedValueOnce(new Error('réseau'))
+    await remplir(user)
+    await user.upload(screen.getByLabelText('Photos (facultatif)'), [photo('a.jpg')])
+    await envoyer(user)
+    expect(action).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(TEXTES.fr.erreurs.envoi_photo_echoue)
+    expect(screen.getByLabelText('Nom')).toHaveValue('Jean')
+    expect(screen.getByRole('checkbox', { name: 'Toiture' })).toBeChecked()
+    await envoyer(user)
+    expect(action).toHaveBeenCalledTimes(1)
+  })
+
+  it("montre l'erreur du serveur sur les types de travaux", async () => {
+    const user = userEvent.setup()
+    const { action } = monter()
+    action.mockResolvedValueOnce({ etat: 'erreurs', erreurs: { travaux: 'requis' } })
+    await envoyer(user)
+    await act(async () => undefined)
+    expect(screen.getByRole('group', { name: 'Types de travaux' })).toHaveAttribute('aria-describedby')
+    expect(screen.getByText(TEXTES.fr.erreurs.requis)).toBeVisible()
+  })
+})

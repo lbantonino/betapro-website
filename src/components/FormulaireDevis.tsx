@@ -1,0 +1,295 @@
+'use client'
+
+import Link from 'next/link'
+import { startTransition, useActionState, useId, useRef, useState } from 'react'
+import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
+import { METIERS } from '@/content/metiers'
+import { TEXTES, type CleErreur } from '@/content/textes'
+import { MAX_PHOTOS } from '@/lib/demandes/validation'
+import type { Resultat } from '@/lib/demandes/traiter'
+import type { Langue } from '@/lib/i18n'
+import { televerserPhoto } from '@/lib/photos/televerser'
+import type { SignatureEnvoi } from '@/lib/photos/types'
+import { chemin } from '@/lib/routes'
+import { Champ } from './Champ'
+import { Turnstile } from './Turnstile'
+
+type Props = {
+  langue: Langue
+  action: (precedent: Resultat | null, fd: FormData) => Promise<Resultat>
+  signer: (idDemande: string) => Promise<SignatureEnvoi>
+  televerser?: (fichier: File, s: SignatureEnvoi) => Promise<string>
+}
+
+const TAILLE_MAX = 10 * 1024 * 1024
+const FORMATS = 'image/jpeg,image/png,image/webp,image/heic,image/heif'
+
+/* La demande de devis : coordonnées, commune, types de travaux, description
+   et jusqu'à 5 photos. Les photos partent directement du navigateur vers
+   Cloudinary (une signature pour toutes), puis la demande part avec leurs
+   identifiants. */
+export function FormulaireDevis({ langue, action, signer, televerser = televerserPhoto }: Props) {
+  const t = TEXTES[langue]
+  const f = t.formulaire
+  const d = t.devis
+  const id = useId()
+  const [resultat, envoyer, enCours] = useActionState(action, null)
+  const [fichiers, setFichiers] = useState<File[]>([])
+  const [erreurPhotos, setErreurPhotos] = useState<CleErreur | null>(null)
+  const [progression, setProgression] = useState<{ fait: number; total: number } | null>(null)
+  const [echecPhoto, setEchecPhoto] = useState(false)
+  const idDemande = useRef<string | null>(null)
+  // Une photo déjà envoyée ne repart pas si la demande est corrigée puis renvoyée.
+  const envoyees = useRef(new Map<File, string>())
+
+  const erreurs = resultat?.etat === 'erreurs' ? resultat.erreurs : {}
+  const messageErreur = (champ: string) => (erreurs[champ] ? t.erreurs[erreurs[champ]] : undefined)
+  const occupe = enCours || progression !== null
+  const tel = lienTelephone()
+
+  function choisirPhotos(e: React.ChangeEvent<HTMLInputElement>) {
+    const nouveaux = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    const legers = nouveaux.filter((fichier) => fichier.size <= TAILLE_MAX)
+    const candidats = [...fichiers, ...legers]
+    setFichiers(candidats.slice(0, MAX_PHOTOS))
+    if (legers.length < nouveaux.length) setErreurPhotos('photo_trop_lourde')
+    else if (candidats.length > MAX_PHOTOS) setErreurPhotos('trop_de_photos')
+    else setErreurPhotos(null)
+    setEchecPhoto(false)
+  }
+
+  function retirer(fichier: File) {
+    setFichiers((liste) => liste.filter((x) => x !== fichier))
+    setErreurPhotos(null)
+    setEchecPhoto(false)
+  }
+
+  async function soumettre(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const fd = new FormData(e.currentTarget)
+    idDemande.current ??= crypto.randomUUID()
+    fd.set('id', idDemande.current)
+    setEchecPhoto(false)
+
+    const aEnvoyer = fichiers.filter((fichier) => !envoyees.current.has(fichier))
+    if (aEnvoyer.length > 0) {
+      setProgression({ fait: fichiers.length - aEnvoyer.length, total: fichiers.length })
+      try {
+        const signature = await signer(idDemande.current)
+        for (const fichier of aEnvoyer) {
+          envoyees.current.set(fichier, await televerser(fichier, signature))
+          setProgression((p) => (p ? { ...p, fait: p.fait + 1 } : p))
+        }
+      } catch {
+        setEchecPhoto(true)
+        return
+      } finally {
+        setProgression(null)
+      }
+    }
+    for (const fichier of fichiers) fd.append('photos', envoyees.current.get(fichier)!)
+    startTransition(() => envoyer(fd))
+  }
+
+  if (resultat?.etat === 'succes') {
+    return (
+      <div role="status" className="mt-9 border-l-[3px] border-rouge pl-6">
+        <p className="titre m-0 text-[26px] leading-tight">{d.succesTitre}</p>
+        <p className="mt-3 mb-0 text-[17px] leading-relaxed">{d.succes}</p>
+      </div>
+    )
+  }
+
+  const idTravauxErreur = `${id}-travaux-erreur`
+  const idPhotosAide = `${id}-photos-aide`
+  const idPhotosErreur = `${id}-photos-erreur`
+
+  return (
+    <form onSubmit={soumettre} noValidate className="mt-9 grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <input type="hidden" name="langue" value={langue} />
+      <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
+        <label>
+          Site web
+          <input type="text" name="site_web" tabIndex={-1} autoComplete="off" defaultValue="" />
+        </label>
+      </div>
+
+      <Champ id={`${id}-nom`} libelle={f.nom} erreur={messageErreur('nom')}>
+        {(a) => (
+          <input
+            {...a}
+            name="nom"
+            type="text"
+            autoComplete="name"
+            maxLength={80}
+            placeholder={f.placeholderNom}
+            className="champ"
+          />
+        )}
+      </Champ>
+      <Champ id={`${id}-telephone`} libelle={f.telephone} erreur={messageErreur('telephone')}>
+        {(a) => (
+          <input
+            {...a}
+            name="telephone"
+            type="tel"
+            autoComplete="tel"
+            inputMode="tel"
+            maxLength={30}
+            placeholder={f.placeholderTelephone}
+            className="champ"
+          />
+        )}
+      </Champ>
+      <Champ id={`${id}-email`} libelle={f.email} erreur={messageErreur('email')}>
+        {(a) => <input {...a} name="email" type="email" autoComplete="email" maxLength={254} className="champ" />}
+      </Champ>
+      <Champ id={`${id}-commune`} libelle={d.commune} erreur={messageErreur('commune')}>
+        {(a) => (
+          <input {...a} name="commune" type="text" autoComplete="address-level2" maxLength={80} className="champ" />
+        )}
+      </Champ>
+
+      <fieldset
+        aria-describedby={erreurs.travaux ? idTravauxErreur : undefined}
+        className="col-span-full m-0 min-w-0 border-0 p-0"
+      >
+        <legend className="mb-3 p-0 text-[15px] font-medium text-white">{d.travaux}</legend>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+          {[...METIERS.map((m) => ({ id: m.id, nom: m.nom[langue] })), { id: 'autre', nom: t.travauxAutre }].map(
+            (option) => (
+              <label key={option.id} className="flex min-h-11 cursor-pointer items-center gap-3 text-[16px]">
+                <input
+                  type="checkbox"
+                  name="travaux"
+                  value={option.id}
+                  className="size-5 shrink-0 cursor-pointer accent-rouge"
+                />
+                {option.nom}
+              </label>
+            ),
+          )}
+        </div>
+        {erreurs.travaux && (
+          <p id={idTravauxErreur} className="m-0 mt-2 text-sm text-[#f2a0a0]">
+            {t.erreurs[erreurs.travaux]}
+          </p>
+        )}
+      </fieldset>
+
+      <Champ
+        id={`${id}-description`}
+        libelle={d.description}
+        erreur={messageErreur('description')}
+        className="col-span-full"
+      >
+        {(a) => <textarea {...a} name="description" rows={6} maxLength={3000} className="champ py-3" />}
+      </Champ>
+
+      <div className="col-span-full flex flex-col gap-2">
+        <label htmlFor={`${id}-photos`} className="text-[15px] font-medium text-white">
+          {d.photos}
+        </label>
+        <input
+          id={`${id}-photos`}
+          type="file"
+          multiple
+          accept={FORMATS}
+          onChange={choisirPhotos}
+          disabled={occupe || fichiers.length >= MAX_PHOTOS}
+          aria-invalid={erreurPhotos ? true : undefined}
+          aria-describedby={[idPhotosAide, erreurPhotos ? idPhotosErreur : null].filter(Boolean).join(' ')}
+          className="peer sr-only"
+        />
+        <label
+          htmlFor={`${id}-photos`}
+          aria-hidden="true"
+          className="flex min-h-[72px] cursor-pointer items-center justify-center border border-dashed border-bordure-champ px-4 text-center text-[15px] font-semibold text-white transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white peer-disabled:cursor-not-allowed peer-disabled:opacity-50 hover:border-white"
+        >
+          {d.ajouterPhotos}
+        </label>
+        <p id={idPhotosAide} className="m-0 text-sm text-texte-2">
+          {d.aidePhotos}
+        </p>
+        {erreurPhotos && (
+          <p id={idPhotosErreur} className="m-0 text-sm text-[#f2a0a0]">
+            {t.erreurs[erreurPhotos]}
+          </p>
+        )}
+        {erreurs.photos && <p className="m-0 text-sm text-[#f2a0a0]">{t.erreurs[erreurs.photos]}</p>}
+        {fichiers.length > 0 && (
+          <ul className="m-0 mt-1 grid list-none gap-1 p-0">
+            {fichiers.map((fichier) => (
+              <li
+                key={`${fichier.name}-${fichier.size}-${fichier.lastModified}`}
+                className="flex min-h-11 items-center justify-between gap-4 border-b border-bordure text-[15px]"
+              >
+                <span className="min-w-0 truncate">{fichier.name}</span>
+                <button
+                  type="button"
+                  onClick={() => retirer(fichier)}
+                  disabled={occupe}
+                  aria-label={`${d.retirer} ${fichier.name}`}
+                  className="min-h-11 shrink-0 px-2 text-[14px] font-semibold text-texte-2 underline underline-offset-4 hover:text-white"
+                >
+                  {d.retirer}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <Turnstile langue={langue} reinitialiser={resultat} />
+
+      {progression && (
+        <div className="col-span-full">
+          <p className="m-0 mb-2 text-[15px]" aria-live="polite">
+            {d.progression.replace('{fait}', String(progression.fait)).replace('{total}', String(progression.total))}
+          </p>
+          <progress
+            value={progression.fait}
+            max={progression.total}
+            className="block h-1.5 w-full appearance-none bg-bordure [&::-moz-progress-bar]:bg-rouge [&::-webkit-progress-bar]:bg-bordure [&::-webkit-progress-value]:bg-rouge"
+          />
+        </div>
+      )}
+
+      {echecPhoto && (
+        <p role="alert" className="col-span-full m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
+          {t.erreurs.envoi_photo_echoue}
+        </p>
+      )}
+
+      {resultat?.etat === 'refuse' && (
+        <p role="alert" className="col-span-full m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
+          {t.erreurs[resultat.raison]}{' '}
+          {tel ? (
+            <a href={tel} className="font-semibold text-white">
+              {ENTREPRISE.telephoneAffiche}
+            </a>
+          ) : (
+            ENTREPRISE.telephoneAffiche
+          )}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={occupe}
+        className="col-span-full min-h-[54px] cursor-pointer bg-rouge text-base font-semibold text-white transition-colors hover:bg-rouge-survol disabled:cursor-wait disabled:opacity-70"
+      >
+        {occupe ? t.boutons.envoi : t.boutons.demanderDevis}
+      </button>
+
+      <p className="col-span-full m-0 text-sm text-texte-2">
+        {f.donnees}{' '}
+        <Link href={chemin('confidentialite', langue)} className="text-texte underline hover:text-white">
+          {f.lienConfidentialite}
+        </Link>
+        .
+      </p>
+    </form>
+  )
+}
