@@ -50,3 +50,25 @@ body {
   text-transform: uppercase;
   color: #ffffff;
 }
+
+/* Les champs des formulaires, comme sur la maquette. */
+@utility champ {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  background: var(--color-champ);
+  border: 1px solid var(--color-bordure-champ);
+  border-radius: 0;
+  color: #ffffff;
+  font-family: var(--font-texte);
+  font-size: 16px;
+
+  &:focus {
+    border-color: #ffffff;
+    outline: none;
+  }
+  &[aria-invalid='true'] {
+    border-color: #f2a0a0;
+  }
+}

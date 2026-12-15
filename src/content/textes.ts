@@ -53,6 +53,33 @@ export type Textes = {
   optionsMoments: ParMoment
   travauxAutre: string
   erreurs: Record<CleErreur, string>
+  /** Les libellés communs aux formulaires de rappel et de devis. */
+  formulaire: {
+    nom: string
+    telephone: string
+    email: string
+    placeholderNom: string
+    placeholderTelephone: string
+    travaux: string
+    choisir: string
+    message: string
+    /** « Vos coordonnées servent uniquement à … », puis le lien. */
+    donnees: string
+    lienConfidentialite: string
+    preferAppeler: string
+  }
+  rappel: {
+    titre: string
+    intro: string
+    jour: string
+    moment: string
+    precisions: string
+    aideEmail: string
+    attente: string
+    succesTitre: string
+    /** {jour} et {moment} sont remplacés par le choix du client. */
+    succes: string
+  }
 }
 
 export const TEXTES: Record<Langue, Textes> = {
@@ -114,6 +141,32 @@ export const TEXTES: Record<Langue, Textes> = {
       trop_de_demandes:
         'Trop de demandes envoyées depuis votre connexion. Réessayez dans une heure, ou appelez-nous.',
     },
+    formulaire: {
+      nom: 'Nom',
+      telephone: 'Téléphone',
+      email: 'E-mail',
+      placeholderNom: 'Votre nom',
+      placeholderTelephone: '04xx xx xx xx',
+      travaux: 'Type de travaux',
+      choisir: 'Choisir…',
+      message: 'Message',
+      donnees: 'Vos coordonnées servent uniquement à répondre à votre demande. Voir notre',
+      lienConfidentialite: 'politique de confidentialité',
+      preferAppeler: 'Vous préférez appeler ?',
+    },
+    rappel: {
+      titre: 'Être rappelé',
+      intro:
+        "Indiquez quand vous êtes joignable. Salvatore vous appelle à ce moment-là, ou vous confirme l'heure exacte.",
+      jour: 'Jour',
+      moment: 'Moment',
+      precisions: 'Ajouter des précisions (facultatif)',
+      aideEmail: "Pour recevoir l'heure du rappel.",
+      attente: 'Chargement…',
+      succesTitre: 'Demande envoyée',
+      succes:
+        "Salvatore a bien reçu votre demande. Il vous rappelle {jour}, {moment}, ou vous confirme l'heure exacte.",
+    },
   },
   nl: {
     lienEvitement: 'Naar de inhoud',
@@ -172,6 +225,32 @@ export const TEXTES: Record<Langue, Textes> = {
       anti_spam: 'De antispamcontrole is mislukt. Probeer opnieuw, of bel ons.',
       trop_de_demandes:
         'Te veel aanvragen vanaf uw verbinding. Probeer het over een uur opnieuw, of bel ons.',
+    },
+    formulaire: {
+      nom: 'Naam',
+      telephone: 'Telefoon',
+      email: 'E-mail',
+      placeholderNom: 'Uw naam',
+      placeholderTelephone: '04xx xx xx xx',
+      travaux: 'Soort werken',
+      choisir: 'Kies…',
+      message: 'Bericht',
+      donnees: 'Uw gegevens dienen enkel om uw aanvraag te beantwoorden. Zie ons',
+      lienConfidentialite: 'privacybeleid',
+      preferAppeler: 'Belt u liever?',
+    },
+    rappel: {
+      titre: 'Teruggebeld worden',
+      intro:
+        'Laat weten wanneer u bereikbaar bent. Salvatore belt u op dat moment, of bevestigt u het exacte uur.',
+      jour: 'Dag',
+      moment: 'Moment',
+      precisions: 'Details toevoegen (optioneel)',
+      aideEmail: 'Om het uur van het terugbellen te ontvangen.',
+      attente: 'Laden…',
+      succesTitre: 'Aanvraag verzonden',
+      succes:
+        'Salvatore heeft uw aanvraag goed ontvangen. Hij belt u terug op {jour}, {moment}, of bevestigt u het exacte uur.',
     },
   },
 }
