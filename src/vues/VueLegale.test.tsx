@@ -1,0 +1,31 @@
+// @vitest-environment jsdom
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { PageIntrouvable } from '@/components/PageIntrouvable'
+import { VueLegale } from './VueLegale'
+
+describe('VueLegale', () => {
+  it("affiche les mentions légales avec l'avertissement de relecture", () => {
+    render(<VueLegale langue="fr" page="mentions" />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mentions légales')
+    expect(screen.getByText('Texte à faire relire avant la mise en ligne.')).toBeVisible()
+    expect(screen.getByText(/BE0734\.976\.621/)).toBeVisible()
+    expect(screen.getByText(/Netlify, Inc\./)).toBeVisible()
+  })
+
+  it('cite les sous-traitants et la durée de conservation en néerlandais', () => {
+    render(<VueLegale langue="nl" page="confidentialite" />)
+    expect(screen.getByText(/Cloudinary.*Brevo.*Cloudflare Turnstile/)).toBeVisible()
+    expect(screen.getByText(/12 maanden/)).toBeVisible()
+    expect(screen.getByText(/Gegevensbeschermingsautoriteit/)).toBeVisible()
+  })
+})
+
+describe('PageIntrouvable', () => {
+  it("renvoie vers l'accueil de chaque langue", () => {
+    render(<PageIntrouvable />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Page introuvable.*Pagina niet gevonden/)
+    expect(screen.getByRole('link', { name: "Retour à l'accueil" })).toHaveAttribute('href', '/fr')
+    expect(screen.getByRole('link', { name: 'Naar de startpagina' })).toHaveAttribute('href', '/nl')
+  })
+})
