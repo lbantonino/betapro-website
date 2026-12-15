@@ -1,6 +1,6 @@
 import { unstable_cache } from 'next/cache'
 import { cloudinary, configurer } from './cloudinary'
-import { depuisRessource } from './selection'
+import { depuisRessource, photosDemoAffichees, photosVisibles } from './selection'
 import type { Photo } from './types'
 
 /* Les réalisations portent l'étiquette « realisation » : la recherche par
@@ -33,4 +33,9 @@ export async function listerPhotos(): Promise<Photo[]> {
     console.warn('Cloudinary ne répond pas : aucune réalisation affichée.', e)
     return []
   }
+}
+
+/** Les photos que le site montre : publiées, triées, avec ou sans les démos. */
+export async function photosDuSite(): Promise<Photo[]> {
+  return photosVisibles(await listerPhotos(), { demoVisibles: photosDemoAffichees() })
 }

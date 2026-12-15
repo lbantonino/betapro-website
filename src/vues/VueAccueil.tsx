@@ -1,0 +1,62 @@
+import { Heros } from '@/components/accueil/Heros'
+import { MosaiqueRealisations } from '@/components/accueil/MosaiqueRealisations'
+import { RenovationComplete } from '@/components/accueil/RenovationComplete'
+import { SectionRappel } from '@/components/accueil/SectionRappel'
+import { TuilesMetiers } from '@/components/accueil/TuilesMetiers'
+import { ENTREPRISE } from '@/content/entreprise'
+import { TEXTES } from '@/content/textes'
+import type { Langue } from '@/lib/i18n'
+import { galerieVisible } from '@/lib/photos/selection'
+import type { Photo } from '@/lib/photos/types'
+import { chemin } from '@/lib/routes'
+import { urlSite } from '@/lib/site'
+
+/* La fiche de l'entreprise pour les moteurs de recherche. Le téléphone
+   et l'e-mail n'y entrent qu'une fois connus. */
+function donneesStructurees(langue: Langue) {
+  const connue = (v: string) => !v.includes('[')
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'GeneralContractor',
+    name: ENTREPRISE.marque,
+    legalName: ENTREPRISE.nom,
+    vatID: ENTREPRISE.bce.replace(/\./g, ''),
+    url: `${urlSite()}${chemin('accueil', langue)}`,
+    logo: `${urlSite()}/logo/logo-complet.webp`,
+    address: {
+      '@type': 'PostalAddress',
+      ...(connue(ENTREPRISE.adresse) ? { streetAddress: ENTREPRISE.adresse } : {}),
+      addressLocality: ENTREPRISE.commune,
+      postalCode: ENTREPRISE.codePostal,
+      addressCountry: 'BE',
+    },
+    areaServed: { '@type': 'Country', name: langue === 'fr' ? 'Belgique' : 'België' },
+    ...(ENTREPRISE.telephoneE164 ? { telephone: ENTREPRISE.telephoneE164 } : {}),
+    ...(connue(ENTREPRISE.email) ? { email: ENTREPRISE.email } : {}),
+  }
+}
+
+export function VueAccueil({ langue, photos }: { langue: Langue; photos: Photo[] }) {
+  const t = TEXTES[langue]
+  const json = JSON.stringify(donneesStructurees(langue)).replace(/</g, '\\u003c')
+  return (
+    <>
+      <Heros langue={langue} />
+      <section aria-labelledby="titre-metiers" className="marges py-20 md:py-28">
+        <div className="conteneur">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-6 md:mb-12">
+            <h2 id="titre-metiers" className="titre-section m-0">
+              {t.accueil.metiersTitre}
+            </h2>
+            <p className="m-0 max-w-[420px] text-[17px] leading-[1.6] text-texte-2">{t.accueil.metiersIntro}</p>
+          </div>
+          <TuilesMetiers langue={langue} photos={photos} />
+          <RenovationComplete langue={langue} />
+        </div>
+      </section>
+      {galerieVisible(photos) && <MosaiqueRealisations langue={langue} photos={photos} />}
+      <SectionRappel langue={langue} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />
+    </>
+  )
+}

@@ -72,3 +72,13 @@ body {
     border-color: #f2a0a0;
   }
 }
+
+/* Le titre d'une section : 34 à 48 px. */
+@utility titre-section {
+  font-family: var(--font-titre);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #ffffff;
+  font-size: clamp(34px, 3.4vw, 48px);
+  line-height: 1;
+}

@@ -80,6 +80,16 @@ export type Textes = {
     /** {jour} et {moment} sont remplacés par le choix du client. */
     succes: string
   }
+  accueil: {
+    titre: string[]
+    accroche: string
+    blocRouge: string
+    ouAppelez: string
+    metiersTitre: string
+    metiersIntro: string
+    tuileRouge: string
+    tuileRougeSuite: string
+  }
 }
 
 export const TEXTES: Record<Langue, Textes> = {
@@ -167,6 +177,16 @@ export const TEXTES: Record<Langue, Textes> = {
       succes:
         "Salvatore a bien reçu votre demande. Il vous rappelle {jour}, {moment}, ou vous confirme l'heure exacte.",
     },
+    accueil: {
+      titre: ['Bâtir.', 'Rénover.', 'Finir.'],
+      accroche: 'Construction et rénovation partout en Belgique. Tous les métiers du bâtiment, une seule équipe.',
+      blocRouge: 'Un projet ? Salvatore vous rappelle.',
+      ouAppelez: 'ou appelez le',
+      metiersTitre: 'Tous les corps de métier',
+      metiersIntro: 'Un seul devis, une seule équipe, un seul numéro. BetaPro coordonne chaque étape de votre chantier.',
+      tuileRouge: 'Votre chantier mélange plusieurs métiers ?',
+      tuileRougeSuite: "C'est notre quotidien.",
+    },
   },
   nl: {
     lienEvitement: 'Naar de inhoud',
@@ -251,6 +271,16 @@ export const TEXTES: Record<Langue, Textes> = {
       succesTitre: 'Aanvraag verzonden',
       succes:
         'Salvatore heeft uw aanvraag goed ontvangen. Hij belt u terug op {jour}, {moment}, of bevestigt u het exacte uur.',
+    },
+    accueil: {
+      titre: ['Bouwen.', 'Renoveren.', 'Afwerken.'],
+      accroche: 'Bouw en renovatie in heel België. Alle bouwvakken, één ploeg.',
+      blocRouge: 'Een project? Salvatore belt u terug.',
+      ouAppelez: 'of bel',
+      metiersTitre: 'Alle bouwvakken',
+      metiersIntro: 'Eén offerte, één ploeg, één nummer. BetaPro coördineert elke stap van uw werf.',
+      tuileRouge: 'Combineert uw werf meerdere vakken?',
+      tuileRougeSuite: 'Dat is ons dagelijks werk.',
     },
   },
 }
