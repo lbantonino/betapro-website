@@ -1,36 +1,113 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BetaPro
 
-## Getting Started
+Site vitrine de **Betapro SRL**, entreprise générale du bâtiment basée à Dilbeek, qui couvre tous les corps de métier partout en Belgique. Le site est bilingue (français et néerlandais) et a un objectif simple : qu'un visiteur demande à être rappelé, ou demande un devis.
 
-First, run the development server:
+## Fonctionnalités
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Accueil** : héros, 7 tuiles métiers, rénovation complète, mosaïque des dernières réalisations, formulaire « Être rappelé ».
+- **Services** : vue d'ensemble, puis une page par métier (8 au total) avec ce qui est compris, les photos de chantier du métier et les questions fréquentes.
+- **Réalisations** : galerie filtrable par métier (filtre gardé dans l'adresse), visionneuse plein écran au clavier et au doigt. La page n'existe qu'à partir de 4 photos publiées.
+- **Être rappelé** : le visiteur choisit un jour ouvrable (10 jours proposés, sans les jours fériés belges) et un moment de la journée.
+- **Demande de devis** : coordonnées, commune, types de travaux, description et jusqu'à 5 photos, envoyées directement du navigateur vers Cloudinary.
+- **À propos, Contact, mentions légales, confidentialité**, page 404 bilingue.
+- **Chaque demande** est enregistrée, puis envoyée par e-mail au gérant (avec boutons « Appeler » et « WhatsApp »), et un accusé de réception part au client s'il a donné son e-mail.
+- **Entretien mensuel** : les demandes de plus de 12 mois sont effacées avec leurs photos, et un point mensuel part par e-mail.
+- **Référencement** : titre et description par page, `hreflang` fr-BE / nl-BE, plan du site, données structurées `GeneralContractor`.
+
+## Pile technique
+
+| Rôle | Outil |
+| --- | --- |
+| Site | Next.js 16 (App Router), React 19, TypeScript |
+| Style | Tailwind CSS 4, polices Barlow et Barlow Condensed |
+| Validation | Zod 4 |
+| Hébergement, stockage des demandes, tâche planifiée | Netlify, Netlify Blobs, fonction planifiée |
+| Photos | Cloudinary |
+| E-mails | Brevo (API transactionnelle) |
+| Anti-spam | Cloudflare Turnstile, piège à robots, limite par adresse IP |
+| Tests | Vitest, Testing Library, Playwright |
+
+## Architecture
+
+### Le parcours d'une demande
+
+1. Le formulaire (composant navigateur) envoie un `FormData` à une action serveur (`src/app/actions.ts`).
+2. L'action assemble les dépendances réelles et appelle une fonction pure, `traiterDemandeRappel` ou `traiterDemandeDevis` (`src/lib/demandes/traiter.ts`), testée avec des dépendances en mémoire.
+3. Le traitement suit toujours cet ordre : piège à robots, validation, disponibilité du jour choisi, Turnstile, limite de 5 demandes par heure et par adresse IP, doublon, enregistrement, e-mails.
+4. Une demande enregistrée est un succès pour le client, même si un e-mail ne part pas : l'erreur est journalisée.
+
+Les adresses IP ne sont jamais gardées en clair : seule une empreinte salée (`SEL_IP`) sert de clé au compteur.
+
+### Les photos
+
+- **Images fixes du site** : dans Cloudinary sous `betapro/site/`, déclarées dans `src/content/images.ts`.
+- **Réalisations** : dans Cloudinary avec l'étiquette `realisation`. Titre, légende, métier, ordre et état de publication sont rangés dans le contexte de chaque photo. La première photo publiée d'un métier devient sa tuile et l'en-tête de sa page.
+- **Photos de démonstration** : marquées `demo`, elles remplissent la galerie avant les vraies photos et disparaissent avec `PHOTOS_DEMO=masquees`.
+- **Photos de devis** : envoyées par le navigateur avec une signature du serveur, dans un dossier privé `betapro/demandes/<id>/` (type `authenticated`). Le gérant les voit par des liens signés dans l'e-mail.
+- **Images servies** : toujours par Cloudinary (`f_auto`, `q_auto`, tailles adaptées) ; l'optimiseur d'images de Next n'est pas utilisé.
+
+### Le cache
+
+Les pages sont générées à la construction et régénérées au plus toutes les heures (`revalidate = 3600`). La liste des photos est mise en cache une heure avec l'étiquette `photos`, qui permettra de la rafraîchir depuis l'admin. Une erreur de Cloudinary n'est jamais mise en cache.
+
+## Structure
+
+```text
+src/
+  app/                 routes : (fr)/fr/... et (nl)/nl/..., actions serveur, 404, sitemap, robots
+  vues/                une vue par page, partagée entre les deux langues
+  components/          en-tête, pied de page, formulaires, galerie, visionneuse...
+  content/             textes FR/NL, métiers, images, données de l'entreprise, pages légales
+  lib/
+    demandes/          types, validation, traitement, dépôt
+    photos/            adresses Cloudinary, sélection, liste, signature et envoi
+    emails/            modèles et expéditeurs (Brevo ou console)
+    anti-spam/         Turnstile et limiteur
+    rappel/            jours et moments proposés
+    entretien.ts       entretien mensuel
+netlify/functions/     fonction planifiée de l'entretien mensuel
+scripts/               chargement des photos de démonstration
+e2e/                   parcours Playwright
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Les deux langues ont chacune leur layout racine. Les adresses sont traduites (`/fr/services/toiture`, `/nl/diensten/dakwerken`) et calculées par `src/lib/routes.ts`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Installation
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Prérequis : Node.js 24 (voir `.nvmrc`).
 
-## Learn More
+```bash
+npm install
+cp .env.example .env.local   # puis remplir les valeurs
+npm run dev                  # http://localhost:3000
+```
 
-To learn more about Next.js, take a look at the following resources:
+Sans clés, le site fonctionne en local : les e-mails s'affichent dans la console, Turnstile utilise les clés de test de Cloudflare, et les demandes sont écrites dans `.data/` (ignoré par git).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Pour charger les images du site et les réalisations de démonstration dans Cloudinary (clés Cloudinary nécessaires dans `.env.local`) :
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+node --env-file=.env.local scripts/charger-photos-demo.mts
+```
 
-## Deploy on Vercel
+## Tests
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm test             # tests unitaires et de composants (Vitest)
+npx tsc --noEmit     # types
+npm run lint         # ESLint
+npm run build        # construction, nécessaire avant les parcours
+npm run test:e2e     # parcours réels (Playwright, ordinateur et téléphone)
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Les parcours démarrent le site construit sur le port 3100, vident `.data/` et utilisent les clés de test de Turnstile.
+
+## Déploiement (Netlify)
+
+- Netlify reconnaît Next.js et installe son adaptateur. La configuration est dans `netlify.toml` (Node 22, redirection de `/` vers `/nl` ou `/fr` selon la langue du navigateur).
+- Les variables d'environnement se saisissent dans Netlify, jamais dans le dépôt. La liste complète, expliquée, est dans `.env.example`. Elles sont lues à la construction : après un changement, relancer un déploiement.
+- **Crédits** : l'offre gratuite de Netlify est limitée. Chaque déploiement en coûte ; un changement qui ne touche que la documentation (`docs/`, fichiers `.md`) ne déclenche pas de construction.
+- **Branches** : le développement se fait sur `dev`, la production suit `main`.
+- **Démo** : laisser `INDEXATION` vide (le site n'est pas indexé) et `PHOTOS_DEMO` vide (la galerie montre les photos de démonstration).
+- **Mise en ligne publique** : `INDEXATION=1`, `PHOTOS_DEMO=masquees`, `SITE_URL` = l'adresse définitive, vraies clés Brevo et Turnstile, domaine d'envoi validé dans Brevo. Faire relire les pages légales et retirer leur avertissement (`src/content/legal.ts`).
+- **Entretien mensuel** : la fonction `netlify/functions/entretien-mensuel.mts` tourne le 1er de chaque mois. Son journal est visible dans Netlify > Logs > Functions.
