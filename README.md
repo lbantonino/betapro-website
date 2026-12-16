@@ -91,6 +91,8 @@ Pour charger les images du site et les réalisations de démonstration dans Clou
 node --env-file=.env.local scripts/charger-photos-demo.mts
 ```
 
+Les photos du dossier deviennent les images fixes du site. Celles du sous-dossier `realisations/` ne servent qu'aux réalisations de démonstration (quatre par métier).
+
 ## Tests
 
 ```bash
