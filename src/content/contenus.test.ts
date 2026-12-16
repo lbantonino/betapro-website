@@ -53,8 +53,11 @@ describe('métiers', () => {
     }
   })
 
-  it("posent les questions fréquentes sur l'accueil seulement, 6 dans chaque langue", () => {
-    for (const l of LANGUES) expect(TEXTES[l].accueil.questions.liste).toHaveLength(6)
+  it("posent les questions fréquentes sur l'accueil seulement, 5 dans chaque langue", () => {
+    for (const l of LANGUES) expect(TEXTES[l].accueil.questions.liste).toHaveLength(5)
+    expect(TEXTES.fr.accueil.questions.liste.map((q) => q.question)).not.toContain(
+      'Puis-je habiter la maison pendant les travaux ?',
+    )
     expect(METIERS.some((m) => 'faq' in m)).toBe(false)
   })
 

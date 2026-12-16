@@ -103,7 +103,7 @@ describe('VueAccueil', () => {
   it('rassemble les questions fréquentes sur l’accueil', () => {
     render(<VueAccueil langue="fr" photos={[]} />)
     const section = screen.getByRole('heading', { name: 'Questions fréquentes' }).closest('section')!
-    expect(section.querySelectorAll('details')).toHaveLength(6)
+    expect(section.querySelectorAll('details')).toHaveLength(5)
   })
 
   it("décrit l'entreprise aux moteurs de recherche", () => {

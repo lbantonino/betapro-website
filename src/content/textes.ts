@@ -301,10 +301,6 @@ export const TEXTES: Record<Langue, Textes> = {
             reponse: "En général : démolition, gros œuvre, toiture, techniques (électricité, plomberie, chauffage), isolation et plafonnage, puis carrelage, peinture et finitions.",
           },
           {
-            question: "Puis-je habiter la maison pendant les travaux ?",
-            reponse: "Cela dépend de l'ampleur du chantier. Pour une rénovation complète, il est souvent plus simple de loger ailleurs : nous en parlons lors de la visite.",
-          },
-          {
             question: "Travaillez-vous avec mon architecte ?",
             reponse: "Oui. En Belgique, une construction neuve demande un architecte : BetaPro réalise les travaux à partir de ses plans.",
           },
@@ -506,10 +502,6 @@ export const TEXTES: Record<Langue, Textes> = {
           {
             question: "In welke volgorde gebeuren de werken?",
             reponse: "Meestal: afbraak, ruwbouw, dak, technieken (elektriciteit, sanitair, verwarming), isolatie en pleisterwerk, daarna tegelwerk, schilderwerk en afwerking.",
-          },
-          {
-            question: "Kan ik in het huis blijven wonen tijdens de werken?",
-            reponse: "Dat hangt af van de omvang van de werf. Bij een totaalrenovatie is elders logeren vaak eenvoudiger: we bespreken het tijdens het bezoek.",
           },
           {
             question: "Werkt u samen met mijn architect?",
