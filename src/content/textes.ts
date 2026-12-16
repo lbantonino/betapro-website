@@ -115,7 +115,8 @@ export type Textes = {
     questions: { titre: string; liste: { question: string; reponse: string }[] }
   }
   services: { titre: string; intro: string; voir: string }
-  metier: { service: string; compris: string; photos: string }
+  /** realisationsEn : suivi du nom du métier en minuscules, « Nos réalisations en toiture ». */
+  metier: { service: string; compris: string; realisationsEn: string }
   galerie: {
     intro: string
     filtres: string
@@ -320,7 +321,7 @@ export const TEXTES: Record<Langue, Textes> = {
     metier: {
       service: 'Le service',
       compris: 'Ce qui est compris',
-      photos: 'Nos chantiers',
+      realisationsEn: 'Nos réalisations en',
     },
     galerie: {
       intro: 'Quelques chantiers menés par BetaPro, du gros œuvre à la finition.',
@@ -523,7 +524,7 @@ export const TEXTES: Record<Langue, Textes> = {
     metier: {
       service: 'De dienst',
       compris: 'Wat inbegrepen is',
-      photos: 'Onze werven',
+      realisationsEn: 'Onze realisaties in',
     },
     galerie: {
       intro: 'Enkele werven van BetaPro, van ruwbouw tot afwerking.',

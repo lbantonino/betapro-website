@@ -6,7 +6,7 @@ import { generateStaticParams as paramsFr } from '@/app/(fr)/fr/services/[metier
 import { generateStaticParams as paramsNl } from '@/app/(nl)/nl/diensten/[metier]/page'
 import { metierDepuisSlug, metierParId } from '@/content/metiers'
 import { p } from '@/lib/photos/essai'
-import { VueMetier } from './VueMetier'
+import { premierePhrase, VueMetier } from './VueMetier'
 import { VueServices } from './VueServices'
 
 beforeEach(() => vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'demo'))
@@ -36,11 +36,32 @@ describe('VueMetier', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Toiture')
     expect(screen.getByText('Toit refait')).toBeVisible()
     expect(screen.getAllByRole('figure')).toHaveLength(3)
-    expect(screen.getByText(metierParId('toiture').description.fr)).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Nos réalisations en toiture' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Le service' }).parentElement).toHaveTextContent(
+      metierParId('toiture').description.fr,
+    )
     expect(screen.getByRole('heading', { name: 'Ce qui est compris' })).toBeVisible()
     expect(document.querySelectorAll('details')).toHaveLength(0)
     expect(screen.queryByRole('heading', { name: 'Questions fréquentes' })).toBeNull()
     expect(screen.getByRole('heading', { name: 'Être rappelé' })).toBeVisible()
+  })
+
+  it('met la première phrase du service en avant, et ce qui est compris dans une liste nommée', () => {
+    render(<VueMetier langue="fr" metier="toiture" photos={[]} />)
+    const accroche = screen.getByText('La toiture protège toute la maison de la pluie, du vent et du froid.')
+    expect(accroche.closest('p')).toHaveTextContent(metierParId('toiture').description.fr)
+    const compris = screen.getByRole('list', { name: 'Ce qui est compris' })
+    expect(within(compris).getAllByRole('listitem').map((li) => li.textContent)).toEqual(
+      metierParId('toiture').compris.fr,
+    )
+  })
+
+  it('coupe le texte du service après sa première phrase', () => {
+    expect(premierePhrase('Une seule phrase.')).toEqual(['Une seule phrase.', ''])
+    expect(premierePhrase('Het dak beschermt. Het huis blijft droog.')).toEqual([
+      'Het dak beschermt.',
+      'Het huis blijft droog.',
+    ])
   })
 
   it("ouvre les photos des chantiers dans la visionneuse, comme les réalisations", async () => {
@@ -57,8 +78,14 @@ describe('VueMetier', () => {
 
   it('cache la section des chantiers sous 3 photos du métier', () => {
     render(<VueMetier langue="fr" metier="toiture" photos={[p({ metier: 'toiture' }), p({ metier: 'toiture' })]} />)
-    expect(screen.queryByRole('heading', { name: 'Nos chantiers' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Nos réalisations en toiture' })).toBeNull()
     expect(screen.queryAllByRole('figure')).toHaveLength(0)
+  })
+
+  it('nomme les réalisations du métier de la page, en néerlandais aussi', () => {
+    const photos = [p({ metier: 'electricite' }), p({ metier: 'electricite' }), p({ metier: 'electricite' })]
+    render(<VueMetier langue="nl" metier="electricite" photos={photos} />)
+    expect(screen.getByRole('heading', { name: 'Onze realisaties in elektriciteit' })).toBeVisible()
   })
 
   it("n'a pas de section photos quand le métier n'en a aucune", () => {
