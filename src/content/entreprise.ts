@@ -17,7 +17,7 @@ export const ENTREPRISE = {
   adresse: '',
   /** L'année où Salvatore a commencé. */
   depuis: '2019',
-  horaires: { fr: '[HORAIRES]', nl: '[HORAIRES]' } as Record<Langue, string>,
+  horaires: { fr: 'Du lundi au vendredi, 07:00 à 16:30', nl: 'Maandag tot vrijdag, 07:00 tot 16:30' } as Record<Langue, string>,
 }
 
 export function connue(valeur: string): boolean {

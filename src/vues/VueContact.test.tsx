@@ -19,10 +19,11 @@ describe('VueContact', () => {
     expect(screen.getByText('1700 Dilbeek')).toBeVisible()
   })
 
-  it('cache l’itinéraire et les horaires tant qu’ils sont inconnus', () => {
+  it('affiche les horaires et cache l’itinéraire tant que la rue est inconnue', () => {
     render(<VueContact langue="fr" />)
     expect(screen.queryByText('Itinéraire')).toBeNull()
-    expect(screen.queryByText('Horaires')).toBeNull()
+    expect(screen.getByText('Horaires')).toBeVisible()
+    expect(screen.getByText('Du lundi au vendredi, 07:00 à 16:30')).toBeVisible()
     expect(document.body.textContent).not.toContain('[')
   })
 })
