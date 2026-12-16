@@ -64,11 +64,26 @@ describe('Galerie', () => {
     expect(within(dialog).getByRole('img', { name: 'Cuisine' })).toBeVisible()
   })
 
+  it('filtre aussi avec une liste déroulante, celle du téléphone', async () => {
+    const user = userEvent.setup()
+    render(<Galerie langue="fr" photos={photos()} />)
+    const liste = screen.getByRole('combobox', { name: 'Filtrer par métier' })
+    expect(within(liste).getAllByRole('option').map((o) => o.textContent)).toEqual(['Tout', 'Toiture', 'Carrelage'])
+    await user.selectOptions(liste, 'Toiture')
+    expect(screen.getAllByRole('figure')).toHaveLength(1)
+    expect(window.location.search).toBe('?metier=toiture')
+    expect(screen.getByRole('button', { name: 'Toiture' })).toHaveAttribute('aria-pressed', 'true')
+    await user.selectOptions(liste, 'Tout')
+    expect(window.location.search).toBe('')
+    expect(screen.getAllByRole('figure')).toHaveLength(2)
+  })
+
   it("reprend le filtre de l'adresse, et prévient quand le métier n'a pas de photo", async () => {
     window.history.replaceState(null, '', '/nl/realisaties?metier=tegelwerk')
     const { unmount } = render(<Galerie langue="nl" photos={photos()} />)
     expect(screen.getAllByRole('figure')).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Tegelwerk' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('combobox', { name: 'Filteren op vakgebied' })).toHaveDisplayValue('Tegelwerk')
     unmount()
     window.history.replaceState(null, '', '/nl/realisaties?metier=dakwerken&x=1')
     render(<Galerie langue="nl" photos={[p({ metier: 'carrelage' })]} />)
