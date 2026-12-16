@@ -12,11 +12,9 @@ import { VignetteMetier } from './VignetteMetier'
 
 type Props = ContextePage & { galerieVisible: boolean }
 
-const LOGO_BLANC = 'brightness-0 invert drop-shadow-[0_1px_6px_rgb(0_0_0/0.35)]'
-
 /* L'en-tête : un bandeau de verre presque invisible qui flotte en haut de
-   l'écran, sur toutes les pages, et reste en place au défilement. Le logo
-   est en blanc. Le fond est posé sur un calque à part. « Services » (sur ordinateur) et le bouton du menu (sur
+   l'écran, sur toutes les pages, et reste en place au défilement. Le fond
+   est posé sur un calque à part. « Services » (sur ordinateur) et le bouton du menu (sur
    téléphone) agrandissent le bandeau vers le bas : son calque s'efface et
    le panneau ouvert, du même fond, prend le relais. */
 export function EnTete({ langue, page, metier, galerieVisible }: Props) {
@@ -53,9 +51,9 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
         <div className="relative flex h-(--bandeau) items-center justify-between gap-6 pr-3 pl-4 [text-shadow:0_1px_10px_rgb(0_0_0/0.45)] md:px-9">
           <Link href={chemin('accueil', langue)} aria-label={t.menu.accueil} className="flex items-center gap-3 no-underline">
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-            <img src="/logo/monogramme.webp" alt="" width={30} height={46} className={`h-9 w-auto md:h-11 ${LOGO_BLANC}`} />
+            <img src="/logo/monogramme.webp" alt="" width={30} height={46} className="h-9 w-auto md:h-11" />
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-            <img src="/logo/nom.webp" alt="" width={115} height={17} className={`h-[14px] w-auto md:h-[16px] ${LOGO_BLANC}`} />
+            <img src="/logo/nom.webp" alt="" width={115} height={17} className="h-[14px] w-auto md:h-[16px]" />
           </Link>
           <nav aria-label={t.menu.navigation} className="hidden md:block">
             <ul className="m-0 flex list-none items-center gap-8 p-0 text-[15px] font-semibold tracking-[0.03em] lg:gap-11">
