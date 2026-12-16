@@ -5,19 +5,21 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import { FOND_PANNEAU } from './fondBandeau'
-import { IconeFermer, IconeMenu, IconeRappel } from './Icones'
+import { IconeRappel } from './Icones'
 import { lienRappel, type LienMenu } from './liens'
 import { useVerreLiquide } from './VerreLiquide'
 
-type Props = { langue: Langue; liens: LienMenu[]; courante: string; vignettes: ReactNode }
+type Props = { langue: Langue; liens: LienMenu[]; courante: string; vignettes: ReactNode; langues: ReactNode }
 
-/* Le menu des petits écrans. Le bouton agrandit le bandeau du haut vers le
-   bas, comme « Services » sur ordinateur : les pages en grand, les métiers
-   en carrés photo qu'on fait défiler du doigt sous « Services », et le
-   rappel. La page derrière s'assombrit ; un toucher dessus, Échap, le
-   bouton ou un lien referment le menu. Les carrés arrivent tout faits du
+/* Le menu du bouton ☰ : toujours là sur téléphone, et sur ordinateur une
+   fois la barre repliée au défilement (CadreEntete). Il ouvre un panneau
+   de verre sous la barre, sur toute sa largeur sur téléphone, à droite sur
+   ordinateur : les pages en grand, les métiers en carrés photo qu'on fait
+   défiler du doigt sous « Services », FR / NL et le rappel. La page
+   derrière s'assombrit ; un toucher dessus, Échap, le bouton ou un lien
+   referment le menu. Les carrés et FR / NL arrivent tout faits du
    serveur. */
-export function MenuMobile({ langue, liens, courante, vignettes }: Props) {
+export function MenuMobile({ langue, liens, courante, vignettes, langues }: Props) {
   const [ouvert, setOuvert] = useState(false)
   const bouton = useRef<HTMLButtonElement>(null)
   const id = useId()
@@ -50,12 +52,21 @@ export function MenuMobile({ langue, liens, courante, vignettes }: Props) {
         aria-controls={id}
         aria-label={ouvert ? t.menu.fermer : t.menu.ouvrir}
         onClick={() => setOuvert((o) => !o)}
-        className="-mr-1.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-white transition-colors hover:bg-white/10 md:hidden"
+        data-bouton-menu
+        className="-mr-1.5 inline-flex size-11 cursor-pointer items-center justify-center text-white md:absolute md:top-1/2 md:right-[25px] md:-mt-[22px] md:mr-0"
       >
-        {ouvert ? <IconeFermer /> : <IconeMenu />}
+        <span aria-hidden="true" className="traits-menu">
+          <span className="trait-menu" />
+          <span className="trait-menu" />
+          <span className="trait-menu" />
+        </span>
       </button>
       {ouvert && (
-        <div aria-hidden="true" onClick={() => setOuvert(false)} className="fixed inset-0 -z-20 bg-black/55 md:hidden" />
+        <div
+          aria-hidden="true"
+          onClick={() => setOuvert(false)}
+          className="pointer-events-auto fixed inset-0 -z-20 bg-black/55"
+        />
       )}
       {filtreVerre}
       <div
@@ -63,11 +74,10 @@ export function MenuMobile({ langue, liens, courante, vignettes }: Props) {
         id={id}
         hidden={!ouvert}
         style={styleVerre}
-        data-ouvert={ouvert ? '' : undefined}
         onClick={(e) => {
           if ((e.target as Element).closest('a')) setOuvert(false)
         }}
-        className={`deplie-bandeau absolute inset-x-0 top-0 -z-10 max-h-[calc(100svh-24px)] overflow-y-auto overscroll-contain rounded-[16px] pt-(--bandeau) pb-4 md:hidden ${FOND_PANNEAU}`}
+        className={`deplie-bandeau absolute inset-x-0 top-0 -z-10 max-h-[calc(100svh-24px)] overflow-y-auto overscroll-contain rounded-[16px] pt-(--bandeau) pb-4 md:left-auto md:w-[440px] md:rounded-[20px] ${FOND_PANNEAU}`}
       >
         <nav aria-label={t.menu.navigation}>
           <ul className="m-0 list-none p-0">
@@ -86,6 +96,7 @@ export function MenuMobile({ langue, liens, courante, vignettes }: Props) {
             ))}
           </ul>
         </nav>
+        <div className="mx-4 mt-2 border-t border-white/10 pt-1">{langues}</div>
         <Link
           href={lienRappel(langue)}
           className="mx-4 mt-4 flex min-h-[54px] items-center justify-center gap-2.5 rounded-[12px] bg-rouge text-base font-semibold text-white no-underline transition-colors hover:bg-rouge-survol"

@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PageSite } from './PageSite'
 import { Photo } from './Photo'
 
 beforeEach(() => vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'demo'))
+
+/* Fait défiler la page jusqu'à « y » pixels, comme la molette. */
+function defiler(y: number) {
+  Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
+  fireEvent.scroll(window)
+}
 
 describe('PageSite', () => {
   it('relie le sélecteur de langue à la même page', () => {
@@ -85,6 +91,49 @@ describe('PageSite', () => {
       .getAllByRole('link')
       .filter((lien) => lien.querySelector('img'))
     expect(vignettes).toHaveLength(8)
+  })
+
+  it('met FR / NL dans le menu du bouton ☰', async () => {
+    const user = userEvent.setup()
+    render(
+      <PageSite langue="fr" page="metier" metier="toiture" surPhoto galerieVisible>
+        <p>x</p>
+      </PageSite>,
+    )
+    const burger = screen.getByRole('button', { name: 'Ouvrir le menu' })
+    await user.click(burger)
+    const panneau = document.getElementById(burger.getAttribute('aria-controls')!)!
+    expect(within(panneau).getByRole('link', { name: 'NL' })).toHaveAttribute('href', '/nl/diensten/dakwerken')
+    expect(within(panneau).getByRole('link', { name: 'FR' })).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('replie la barre dans le bouton ☰ dès qu’on fait défiler, et la redéploie tout en haut', async () => {
+    render(
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible>
+        <p>x</p>
+      </PageSite>,
+    )
+    const barre = document.querySelector('[data-entete]')!
+    expect(barre).not.toHaveAttribute('data-replie')
+    defiler(200)
+    await waitFor(() => expect(barre).toHaveAttribute('data-replie'))
+    defiler(0)
+    await waitFor(() => expect(barre).not.toHaveAttribute('data-replie'))
+  })
+
+  it('referme le sous-menu Services quand la barre se replie', async () => {
+    const user = userEvent.setup()
+    render(
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible>
+        <p>x</p>
+      </PageSite>,
+    )
+    const bouton = screen.getByRole('button', { name: 'Afficher les services' })
+    await user.click(bouton)
+    expect(bouton).toHaveAttribute('aria-expanded', 'true')
+    defiler(200)
+    await waitFor(() => expect(bouton).toHaveAttribute('aria-expanded', 'false'))
+    defiler(0)
   })
 
   it('range le pied de page en logo, navigation, contact et entreprise', () => {

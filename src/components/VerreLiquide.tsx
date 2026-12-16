@@ -80,14 +80,3 @@ export function useVerreLiquide<T extends HTMLElement>() {
   const style = carte ? ({ '--verre-liquide': `url(#${id})` } as CSSProperties) : undefined
   return { cible: setEl, filtre, style }
 }
-
-/* Le fond du bandeau du haut, en verre liquide. */
-export function VerreFond({ className }: { className: string }) {
-  const { cible: verre, filtre: filtreVerre, style: styleVerre } = useVerreLiquide<HTMLDivElement>()
-  return (
-    <>
-      <div ref={verre} aria-hidden="true" className={className} style={styleVerre} />
-      {filtreVerre}
-    </>
-  )
-}

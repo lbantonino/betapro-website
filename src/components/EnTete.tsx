@@ -2,21 +2,25 @@ import Link from 'next/link'
 import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import { chemin } from '@/lib/routes'
-import { FOND_BANDEAU } from './fondBandeau'
+import { CadreEntete } from './CadreEntete'
 import { liensMenu, pageDuMenu, type ContextePage } from './liens'
 import { MenuMobile } from './MenuMobile'
 import { SelecteurLangue } from './SelecteurLangue'
 import { SousMenuServices } from './SousMenuServices'
-import { VerreFond } from './VerreLiquide'
 import { VignetteMetier } from './VignetteMetier'
 
 type Props = ContextePage & { galerieVisible: boolean }
 
-/* L'en-tête : un bandeau de verre presque invisible qui flotte en haut de
-   l'écran, sur toutes les pages, et reste en place au défilement. Le fond
-   est posé sur un calque à part. « Services » (sur ordinateur) et le bouton du menu (sur
-   téléphone) agrandissent le bandeau vers le bas : son calque s'efface et
-   le panneau ouvert, du même fond, prend le relais. */
+/* L'en-tête : sans fond, posé sur la page, en haut de l'écran, sur toutes
+   les pages. Sur ordinateur, tout en haut : le logo, Accueil, Services,
+   Réalisations, Contact et FR / NL. Dès qu'on fait défiler, les liens et
+   FR / NL filent vers la droite et se fondent dans le bouton ☰
+   (CadreEntete) ; sur téléphone, il n'y a que le logo et le bouton ☰.
+   Replié, un voile sombre et flou en haut de l'écran garde le logo et le
+   bouton lisibles sur les photos et les textes qui passent dessous. Le
+   menu du bouton (avec FR / NL) et « Services » ouvrent un panneau de
+   verre sous la barre. Hors des liens et des panneaux, la barre laisse
+   passer les clics vers la page. */
 export function EnTete({ langue, page, metier, galerieVisible }: Props) {
   const liens = liensMenu(langue, galerieVisible)
   const courante = pageDuMenu(page)
@@ -41,13 +45,16 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
     </ul>
   )
   return (
-    <header className="marges fixed inset-x-0 top-0 z-40 pt-3 md:pt-4">
+    <header className="marges pointer-events-none fixed inset-x-0 top-0 z-40 pt-3 md:pt-4 [&_:is(a,button,.deplie-bandeau)]:pointer-events-auto">
       {/* --bandeau : la hauteur du bandeau, reprise par les panneaux qui
           s'ouvrent pour placer leur contenu juste en dessous. */}
-      <div data-entete className="group/entete conteneur relative [--bandeau:72px] md:[--bandeau:96px]">
-        <VerreFond
-          className={`absolute inset-0 rounded-[16px] ${FOND_BANDEAU} group-has-[[data-ouvert]]/entete:invisible md:rounded-[20px]`}
-        />
+      <CadreEntete className="conteneur relative [--bandeau:72px] md:[--bandeau:96px]">
+        <div aria-hidden="true" className="voile-haut">
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
         <div className="relative flex h-(--bandeau) items-center justify-between gap-6 pr-3 pl-4 [text-shadow:0_1px_10px_rgb(0_0_0/0.45)] md:px-9">
           <Link href={chemin('accueil', langue)} aria-label={t.menu.accueil} className="flex items-center gap-3 no-underline">
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
@@ -68,7 +75,7 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
                     vignettes={vignettes}
                   />
                 ) : (
-                  <li key={l.page}>
+                  <li key={l.page} data-vers-menu>
                     <Link
                       href={l.href}
                       aria-current={l.page === courante ? 'page' : undefined}
@@ -86,11 +93,19 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
             </ul>
           </nav>
           <div className="flex items-center gap-4">
-            <SelecteurLangue langue={langue} page={page} metier={metier} />
-            <MenuMobile langue={langue} liens={liens} courante={courante} vignettes={vignettesMobile} />
+            <div data-vers-menu className="hidden md:block">
+              <SelecteurLangue langue={langue} page={page} metier={metier} />
+            </div>
+            <MenuMobile
+              langue={langue}
+              liens={liens}
+              courante={courante}
+              vignettes={vignettesMobile}
+              langues={<SelecteurLangue langue={langue} page={page} metier={metier} />}
+            />
           </div>
         </div>
-      </div>
+      </CadreEntete>
     </header>
   )
 }

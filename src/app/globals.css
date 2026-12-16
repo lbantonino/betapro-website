@@ -156,12 +156,12 @@ select.champ option {
   }
 }
 
-/* Le verre du bandeau du haut : presque invisible, un léger flou, un reflet
-   fin sur le bord du haut et une ombre douce. Dans Chrome, Edge et Android,
+/* Le verre des panneaux qui s'ouvrent depuis la barre du haut : un flou,
+   un reflet fin sur le bord du haut et une ombre douce, teinté et flouté
+   par --verre-teinte et --verre-flou. Dans Chrome, Edge et Android,
    useVerreLiquide remplit --verre-liquide : les bords tordent la photo
    comme une lentille. Ailleurs (Safari, iPhone, Firefox), le verre reste
-   simplement dépoli. Les panneaux ouverts le teintent et le floutent plus
-   (--verre-teinte, --verre-flou) pour que leur contenu se lise. */
+   simplement dépoli. */
 @utility verre {
   background-color: var(--verre-teinte, transparent);
   background-image: linear-gradient(
@@ -178,6 +178,195 @@ select.champ option {
     0 8px 24px rgb(0 0 0 / 0.14);
   -webkit-backdrop-filter: blur(var(--verre-flou, 5px)) saturate(1.2);
   backdrop-filter: var(--verre-liquide,) blur(var(--verre-flou, 5px)) saturate(1.2);
+}
+
+/* LA BARRE SE REPLIE DANS LE BOUTON ☰ AU DÉFILEMENT, comme sur le site de
+   Synode. Dès qu'on fait défiler (data-replie, posé par CadreEntete), les
+   liens et FR / NL partent l'un après l'autre vers la droite, en
+   rétrécissant, et se fondent dans le bouton, dont les trois traits se
+   dessinent depuis la droite une fois tout arrivé. Tout en haut, les traits
+   s'effacent, le bouton se replie et tout en ressort, de droite à gauche.
+   Le chemin de chaque élément jusqu'au bouton (--vers-menu) et son rang
+   (--rang, --rang-retour) sont mesurés par CadreEntete. */
+[data-entete] [data-vers-menu] {
+  --retour: calc(var(--rang-retour, 0) * 60ms + 0.16s);
+  transition:
+    translate 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--retour),
+    scale 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--retour),
+    opacity 0.24s ease var(--retour),
+    visibility 0s linear var(--retour);
+}
+[data-entete][data-replie] [data-vers-menu] {
+  --aller: calc(var(--rang, 0) * 60ms);
+  translate: var(--vers-menu, 0px) 0;
+  scale: 0.25;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    translate 0.62s cubic-bezier(0.65, 0, 0.35, 1) var(--aller),
+    scale 0.62s cubic-bezier(0.65, 0, 0.35, 1) var(--aller),
+    opacity 0.26s ease calc(var(--aller) + 0.28s),
+    visibility 0s linear calc(var(--aller) + 0.62s);
+}
+
+/* LE VOILE DU HAUT DE L'ÉCRAN, comme sur Synode : dès que la barre se
+   replie, le haut de l'écran s'assombrit et se floute, de plus en plus vers
+   le haut, sans bord visible. Le logo et le bouton ☰ restent lisibles sur
+   les photos et les textes qui passent dessous, même le grand titre de
+   l'accueil. Trois couches de flou (2, 6 et 12 px), chacune effacée par un
+   masque en dégradé et plus courte que la précédente, puis un
+   assombrissement noir effacé en courbe douce. Sous les
+   panneaux ouverts, au-dessus du fond assombri du menu. Chaque couche
+   apparaît seule : un parent à demi transparent couperait le flou. */
+.voile-haut {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 190px;
+  z-index: -15;
+  pointer-events: none;
+}
+.voile-haut > span {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.voile-haut > span:nth-child(1) {
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+}
+.voile-haut > span:nth-child(2) {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 75%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 75%);
+}
+.voile-haut > span:nth-child(3) {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 25%, transparent 55%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 25%, transparent 55%);
+}
+.voile-haut > span:nth-child(4) {
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 65%) 0%,
+    rgb(0 0 0 / 58%) 10%,
+    rgb(0 0 0 / 50%) 20%,
+    rgb(0 0 0 / 41%) 30%,
+    rgb(0 0 0 / 32%) 40%,
+    rgb(0 0 0 / 23%) 50%,
+    rgb(0 0 0 / 15%) 60%,
+    rgb(0 0 0 / 8%) 70%,
+    rgb(0 0 0 / 4%) 80%,
+    rgb(0 0 0 / 1.3%) 90%,
+    rgb(0 0 0 / 0%) 100%
+  );
+}
+[data-entete][data-replie] .voile-haut > span {
+  opacity: 1;
+}
+
+/* Le bouton ☰ : trois traits blancs alignés à droite, long, court, moyen,
+   égaux au survol ; une croix, menu ouvert. Des bordures et non des fonds,
+   pour que les trois traits gardent la même épaisseur à tous les zooms. */
+.traits-menu {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  width: 22px;
+}
+.trait-menu {
+  display: block;
+  width: 22px;
+  height: 0;
+  border-top: 2px solid currentColor;
+  border-radius: 2px;
+  transform-origin: 100% 50%;
+  transition:
+    width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    rotate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.2s ease,
+    scale 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) var(--trait-delai, 0s);
+}
+.trait-menu:nth-child(2) {
+  width: 12px;
+}
+.trait-menu:nth-child(3) {
+  width: 17px;
+}
+@media (hover: hover) {
+  [data-bouton-menu]:hover .trait-menu {
+    width: 22px;
+  }
+}
+[data-bouton-menu][aria-expanded='true'] .trait-menu {
+  width: 22px;
+  transform-origin: 50% 50%;
+}
+[data-bouton-menu][aria-expanded='true'] .trait-menu:nth-child(1) {
+  translate: 0 7px;
+  rotate: 45deg;
+}
+[data-bouton-menu][aria-expanded='true'] .trait-menu:nth-child(2) {
+  opacity: 0;
+}
+[data-bouton-menu][aria-expanded='true'] .trait-menu:nth-child(3) {
+  translate: 0 -7px;
+  rotate: -45deg;
+}
+
+/* Sur ordinateur, le bouton n'existe qu'au défilement : posé au bout de la
+   barre, il grandit quand tout s'y est replié, puis ses traits se
+   dessinent depuis la droite, l'un après l'autre. */
+@media (min-width: 48rem) {
+  [data-entete] [data-bouton-menu] {
+    opacity: 0;
+    scale: 0.3;
+    visibility: hidden;
+    transition:
+      opacity 0.2s ease 0.12s,
+      scale 0.35s cubic-bezier(0.4, 0, 1, 1) 0.05s,
+      visibility 0s linear 0.4s;
+  }
+  [data-entete][data-replie] [data-bouton-menu] {
+    opacity: 1;
+    scale: 1;
+    visibility: visible;
+    transition:
+      opacity 0.2s ease 0.4s,
+      scale 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.4s,
+      visibility 0s linear 0.4s;
+  }
+  [data-entete] [data-bouton-menu] .trait-menu {
+    scale: 0 1;
+  }
+  [data-entete][data-replie] [data-bouton-menu] .trait-menu {
+    scale: 1 1;
+  }
+  [data-entete][data-replie] .trait-menu:nth-child(1) {
+    --trait-delai: 0.66s;
+  }
+  [data-entete][data-replie] .trait-menu:nth-child(2) {
+    --trait-delai: 0.74s;
+  }
+  [data-entete][data-replie] .trait-menu:nth-child(3) {
+    --trait-delai: 0.82s;
+  }
+}
+
+/* Sans mouvement : la barre et le bouton changent d'un coup. */
+@media (prefers-reduced-motion: reduce) {
+  [data-entete] [data-vers-menu],
+  [data-entete] [data-bouton-menu],
+  .voile-haut > span,
+  .trait-menu {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
 }
 
 /* Les panneaux du bandeau (services, menu du téléphone) : le bandeau se

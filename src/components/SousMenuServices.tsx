@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
+import { SEUIL_REPLI } from './CadreEntete'
 import { FOND_PANNEAU } from './fondBandeau'
 import { useVerreLiquide } from './VerreLiquide'
 
@@ -52,10 +53,23 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
     }
   }, [survol])
 
+  /* Dès qu'on fait défiler, la barre se replie dans le bouton ☰ : le
+     panneau se ferme avec elle. */
+  useEffect(() => {
+    if (!ouvert) return
+    const replier = () => {
+      if (window.scrollY <= SEUIL_REPLI) return
+      setSurvol(false)
+      setClic(false)
+    }
+    window.addEventListener('scroll', replier, { passive: true })
+    return () => window.removeEventListener('scroll', replier)
+  }, [ouvert])
+
   return (
     <li
       ref={element}
-      data-ouvert={ouvert ? '' : undefined}
+      data-vers-menu
       onPointerEnter={(e) => e.pointerType === 'mouse' && setSurvol(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) fermer()
