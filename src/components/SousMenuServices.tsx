@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
-import { FOND_BANDEAU } from './fondBandeau'
+import { FOND_PANNEAU } from './fondBandeau'
+import { useVerreLiquide } from './VerreLiquide'
 
 type Props = { langue: Langue; libelle: string; href: string; courante: boolean; vignettes: ReactNode }
 
@@ -26,6 +27,7 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
   const bouton = useRef<HTMLButtonElement>(null)
   const element = useRef<HTMLLIElement>(null)
   const id = useId()
+  const { cible: verre, filtre: filtreVerre, style: styleVerre } = useVerreLiquide<HTMLDivElement>()
 
   /* Ouvert au survol, le panneau suit la souris dans tout le bandeau : il
      reste ouvert sur le fond du bandeau, pour aller en biais vers un carré,
@@ -105,13 +107,16 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
       {/* Le panneau couvre tout le bandeau, derrière ses liens, et descend
           en dessous : un seul fond, qui remplace celui du bandeau tant qu'il
           est ouvert. Les carrés commencent sous la hauteur du bandeau. */}
+      {filtreVerre}
       <div
+        ref={verre}
         id={id}
         hidden={!ouvert}
+        style={styleVerre}
         onClick={(e) => {
           if ((e.target as Element).closest('a')) fermer()
         }}
-        className={`deplie-bandeau absolute inset-x-0 top-0 -z-10 rounded-[20px] px-9 pt-(--bandeau) pb-9 ${FOND_BANDEAU}`}
+        className={`deplie-bandeau absolute inset-x-0 top-0 -z-10 rounded-[20px] px-9 pt-(--bandeau) pb-9 ${FOND_PANNEAU}`}
       >
         {vignettes}
       </div>

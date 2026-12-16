@@ -4,9 +4,10 @@ import Link from 'next/link'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
-import { FOND_BANDEAU } from './fondBandeau'
+import { FOND_PANNEAU } from './fondBandeau'
 import { IconeFermer, IconeMenu, IconeRappel } from './Icones'
 import { lienRappel, type LienMenu } from './liens'
+import { useVerreLiquide } from './VerreLiquide'
 
 type Props = { langue: Langue; liens: LienMenu[]; courante: string; vignettes: ReactNode }
 
@@ -20,6 +21,7 @@ export function MenuMobile({ langue, liens, courante, vignettes }: Props) {
   const [ouvert, setOuvert] = useState(false)
   const bouton = useRef<HTMLButtonElement>(null)
   const id = useId()
+  const { cible: verre, filtre: filtreVerre, style: styleVerre } = useVerreLiquide<HTMLDivElement>()
   const t = TEXTES[langue]
 
   useEffect(() => {
@@ -55,14 +57,17 @@ export function MenuMobile({ langue, liens, courante, vignettes }: Props) {
       {ouvert && (
         <div aria-hidden="true" onClick={() => setOuvert(false)} className="fixed inset-0 -z-20 bg-black/55 md:hidden" />
       )}
+      {filtreVerre}
       <div
+        ref={verre}
         id={id}
         hidden={!ouvert}
+        style={styleVerre}
         data-ouvert={ouvert ? '' : undefined}
         onClick={(e) => {
           if ((e.target as Element).closest('a')) setOuvert(false)
         }}
-        className={`deplie-bandeau absolute inset-x-0 top-0 -z-10 max-h-[calc(100svh-24px)] overflow-y-auto overscroll-contain rounded-[16px] pt-(--bandeau) pb-4 md:hidden ${FOND_BANDEAU}`}
+        className={`deplie-bandeau absolute inset-x-0 top-0 -z-10 max-h-[calc(100svh-24px)] overflow-y-auto overscroll-contain rounded-[16px] pt-(--bandeau) pb-4 md:hidden ${FOND_PANNEAU}`}
       >
         <nav aria-label={t.menu.navigation}>
           <ul className="m-0 list-none p-0">
