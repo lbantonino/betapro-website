@@ -17,8 +17,8 @@ export function SectionRappel({ langue, variante = 'accueil' }: { langue: Langue
   const etapes = t.rappel.etapes
   return (
     <section id="rappel" aria-labelledby="titre-rappel" className="marges pb-20 md:pb-28">
-      <div className="conteneur overflow-hidden rounded-coin border border-bordure bg-surface">
-        <div className="border-b border-bordure bg-[#0f0e0e] px-6 py-8 sm:px-10 lg:px-14 lg:py-10">
+      <div className="conteneur overflow-hidden rounded-coin bg-surface">
+        <div className="bg-[#0f0e0e] px-6 py-8 sm:px-10 lg:px-14 lg:py-10">
           <p id={`etapes-${variante}`} className="titre m-0 text-[20px] leading-tight tracking-[0.02em] text-texte-2">
             {t.rappel.etapesTitre}
           </p>

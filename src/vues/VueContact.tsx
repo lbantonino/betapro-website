@@ -33,7 +33,7 @@ function Coordonnees({ langue }: { langue: Langue }) {
   return (
     <aside
       aria-labelledby="titre-coordonnees"
-      className="w-full shrink-0 rounded-coin border border-white/10 bg-black/65 p-6 backdrop-blur-md sm:p-7 lg:w-[400px]"
+      className="w-full shrink-0 rounded-coin bg-black/65 p-6 backdrop-blur-md sm:p-7 lg:w-[400px]"
     >
       <h2 id="titre-coordonnees" className="titre m-0 text-[24px] leading-tight">
         {c.coordonnees}
@@ -130,7 +130,7 @@ export function VueContact({ langue }: { langue: Langue }) {
       </div>
 
       <section id="devis" aria-labelledby="titre-devis" className="marges pb-20 md:pb-28">
-        <div className="conteneur rounded-coin border border-bordure bg-surface p-6 sm:p-10 lg:p-14">
+        <div className="conteneur rounded-coin bg-surface p-6 sm:p-10 lg:p-14">
           <h2 id="titre-devis" className="titre-section m-0">
             {t.devis.titre}
           </h2>

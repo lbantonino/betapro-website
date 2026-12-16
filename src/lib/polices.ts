@@ -4,7 +4,7 @@ import { Barlow, Barlow_Condensed } from 'next/font/google'
    vers Google depuis le navigateur du visiteur. */
 export const barlowCondensed = Barlow_Condensed({
   subsets: ['latin', 'latin-ext'],
-  weight: ['600'],
+  weight: ['600', '700'],
   display: 'swap',
   variable: '--font-barlow-condensed',
 })

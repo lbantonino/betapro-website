@@ -111,6 +111,51 @@ select.champ option {
   }
 }
 
+/* Le fond de l'accueil : trois photos qui se relaient en fondu, chacune
+   avec un lent zoom, sur un cycle de 21 s. La première est là dès
+   l'arrivée. Avec le mouvement réduit, seule la première reste, fixe. */
+.diapo-heros {
+  opacity: 0;
+}
+.diapo-heros:first-child {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .diapo-heros {
+    animation: diapo-heros 21s linear infinite;
+    will-change: opacity, transform;
+  }
+  .diapo-heros:nth-child(1) {
+    animation-delay: -1.5s;
+  }
+  .diapo-heros:nth-child(2) {
+    animation-delay: 5.5s;
+  }
+  .diapo-heros:nth-child(3) {
+    animation-delay: 12.5s;
+  }
+}
+@keyframes diapo-heros {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  7% {
+    opacity: 1;
+  }
+  33% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
 /* Le titre d'une section : 34 à 48 px. */
 @utility titre-section {
   font-family: var(--font-titre);

@@ -1,38 +1,52 @@
 import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
-import { IMAGES } from '@/content/images'
+import { IMAGES, type CleImage } from '@/content/images'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import { IconeRappel } from '../Icones'
 import { Photo } from '../Photo'
 
-/* Le haut de l'accueil : toute la hauteur de l'écran, « Bâtir. Rénover.
-   Finir. » en grand, aligné à gauche et centré en hauteur, et, en bas à
-   droite, une carte en verre fumé qui mène au rappel. */
+const DIAPOS: CleImage[] = ['heros', 'herosRenover', 'herosFinir']
+
+/* Le haut de l'accueil : toute la hauteur de l'écran, sur trois photos en
+   couleur qui se relaient (une maison neuve, une cuisine, une salle de
+   bain) ; « Bâtir. Rénover. Finir. » sur trois lignes, aligné à gauche et
+   centré en hauteur, et, en bas à droite, une carte en verre fumé qui mène
+   au rappel. */
 export function Heros({ langue }: { langue: Langue }) {
   const t = TEXTES[langue]
   const tel = lienTelephone()
   return (
     <section aria-labelledby="titre-heros" className="hauteur-heros relative flex flex-col overflow-hidden">
-      <Photo
-        publicId={IMAGES.heros.publicId}
-        alt={IMAGES.heros.alt[langue]}
-        prioritaire
-        largeurs={[640, 960, 1440, 1920, 2560]}
-        className="absolute inset-0 h-full w-full object-cover [filter:grayscale(1)_brightness(.5)_contrast(1.1)]"
+      <div className="absolute inset-0 overflow-hidden">
+        {DIAPOS.map((cle, i) => (
+          <Photo
+            key={cle}
+            publicId={IMAGES[cle].publicId}
+            alt={i === 0 ? IMAGES[cle].alt[langue] : ''}
+            prioritaire={i === 0}
+            largeurs={[640, 960, 1440, 1920, 2560]}
+            position={IMAGES[cle].position}
+            className="diapo-heros absolute inset-0 h-full w-full object-cover"
+          />
+        ))}
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-black/45 md:bg-[linear-gradient(90deg,rgba(0,0,0,.78)_0%,rgba(0,0,0,.55)_35%,rgba(0,0,0,.12)_68%,rgba(0,0,0,0)_100%)]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.6)_0%,rgba(0,0,0,.15)_55%,rgba(0,0,0,0)_80%),linear-gradient(180deg,rgba(0,0,0,.35)_0%,rgba(0,0,0,0)_30%,rgba(0,0,0,0)_60%,rgba(0,0,0,.65)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.45)_0%,rgba(0,0,0,0)_25%,rgba(0,0,0,0)_62%,rgba(0,0,0,.6)_100%)]"
       />
       <div className="marges relative flex flex-1 flex-col pt-24 pb-20 md:pt-32 md:pb-10">
         <div className="conteneur relative flex flex-1 flex-col gap-8 md:gap-10">
           <div className="flex flex-1 flex-col items-start justify-center">
             <h1
               id="titre-heros"
-              className="titre m-0 text-[clamp(54px,8.4vw,150px)] leading-[0.88] tracking-[0.005em] [text-shadow:0_2px_30px_rgba(0,0,0,.35)]"
+              className="titre m-0 text-[clamp(52px,6.4vw,116px)] leading-[0.9] font-bold tracking-[0.01em] [text-shadow:0_2px_30px_rgba(0,0,0,.35)]"
             >
               {t.accueil.titre.map((mot, i) => (
-                <span key={mot} className="block md:inline">
+                <span key={mot} className="block">
                   {mot}
                   {i < t.accueil.titre.length - 1 && ' '}
                 </span>
@@ -48,7 +62,7 @@ export function Heros({ langue }: { langue: Langue }) {
             </p>
           </div>
 
-          <div className="w-full rounded-coin border border-white/10 bg-black/60 p-5 backdrop-blur-md sm:ml-auto sm:max-w-[360px] sm:p-6 lg:absolute lg:right-0 lg:bottom-0">
+          <div className="w-full rounded-coin bg-black/60 p-5 backdrop-blur-md sm:ml-auto sm:max-w-[360px] sm:p-6 lg:absolute lg:right-0 lg:bottom-0">
             <p className="titre m-0 text-[26px] leading-none">{t.accueil.ctaTitre}</p>
             <p className="mt-2 mb-0 text-[15px] leading-[1.5] text-texte">{t.accueil.ctaTexte}</p>
             <a

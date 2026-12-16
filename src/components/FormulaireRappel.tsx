@@ -76,7 +76,7 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
       .replace('{jour}', libelleJour(jour, langue, false))
       .replace('{moment}', moment ? t.moments[moment] : '')
     return (
-      <div role="status" className="mt-9 rounded-coin border border-bordure border-l-[3px] border-l-rouge bg-noir/40 p-6">
+      <div role="status" className="mt-9 rounded-coin border-l-[3px] border-rouge bg-noir/40 p-6">
         <p className="titre m-0 text-[26px] leading-tight">{t.rappel.succesTitre}</p>
         <p className="mt-3 mb-0 text-[17px] leading-relaxed">{phrase}</p>
       </div>

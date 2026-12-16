@@ -6,6 +6,7 @@ import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import { chemin } from '@/lib/routes'
 import { Photo } from '../Photo'
+import { VignetteMetier } from '../VignetteMetier'
 
 /* Les métiers qu'on peut demander seuls, sans construire ni tout rénover. */
 const METIERS_SEULS = METIERS.filter((m) => m.id !== 'construction-neuve' && m.id !== 'renovation-complete')
@@ -32,7 +33,7 @@ function Carte({ haut, titre, texte, actions }: { haut: ReactNode; titre: string
 function PhotoCarte({ cle, langue }: { cle: CleImage; langue: Langue }) {
   const image = IMAGES[cle]
   return (
-    <div className="relative aspect-[16/10] overflow-hidden">
+    <div className="relative aspect-[3/2] overflow-hidden">
       <Photo
         publicId={image.publicId}
         alt={image.alt[langue]}
@@ -46,8 +47,9 @@ function PhotoCarte({ cle, langue }: { cle: CleImage; langue: Langue }) {
 }
 
 /* Sous les métiers, les trois façons de faire appel à BetaPro : construire,
-   tout rénover, ou un seul service. La troisième carte liste les métiers
-   qu'on peut demander seuls. */
+   tout rénover, ou un seul service. La troisième carte montre, en petits
+   carrés, les métiers qu'on peut demander seuls ; sur grand écran, ses
+   carrés prennent la même hauteur que les photos des deux autres. */
 export function Projets({ langue }: { langue: Langue }) {
   const t = TEXTES[langue]
   const p = t.accueil.projets
@@ -88,16 +90,15 @@ export function Projets({ langue }: { langue: Langue }) {
       <div className="sm:col-span-2 lg:col-span-1 [&>article]:h-full">
         <Carte
           haut={
-            <ul className="m-0 grid list-none grid-cols-1 content-center gap-x-6 border-b border-bordure bg-[#1b1818] p-5 min-[420px]:grid-cols-2 sm:p-7 lg:aspect-[16/10]">
+            <ul className="m-0 grid list-none grid-cols-3 gap-1 p-0 sm:grid-cols-6 lg:aspect-[3/2] lg:grid-cols-3 lg:grid-rows-2">
               {METIERS_SEULS.map((m) => (
-                <li key={m.id}>
-                  <Link
-                    href={chemin('metier', langue, m.id)}
-                    className="flex min-h-12 items-center gap-3 border-b border-bordure py-2 text-[15px] leading-tight font-medium text-white no-underline transition-colors hover:text-texte"
-                  >
-                    <span aria-hidden="true" className="h-[3px] w-3 shrink-0 bg-rouge" />
-                    {m.nom[langue]}
-                  </Link>
+                <li key={m.id} className="min-h-0">
+                  <VignetteMetier
+                    metier={m}
+                    langue={langue}
+                    sizes="(min-width: 1024px) 140px, (min-width: 640px) 16vw, 33vw"
+                    className="aspect-square lg:aspect-auto lg:h-full"
+                  />
                 </li>
               ))}
             </ul>

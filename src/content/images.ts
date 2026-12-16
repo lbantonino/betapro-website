@@ -5,6 +5,8 @@ import type { Langue } from '@/lib/i18n'
    publiées depuis l'admin, elles, viennent de la galerie. */
 export type CleImage =
   | 'heros'
+  | 'herosRenover'
+  | 'herosFinir'
   | 'renovationComplete'
   | 'rappel'
   | 'contact'
@@ -20,11 +22,28 @@ export type CleImage =
 export type ImageFixe = { publicId: string; alt: Record<Langue, string>; position?: string }
 
 export const IMAGES: Record<CleImage, ImageFixe> = {
+  /* Le fond de l'accueil : trois photos qui se relaient, une par mot du
+     titre. Bâtir, une maison neuve ; rénover, une cuisine ; finir, une
+     salle de bain. La première sert aussi d'aperçu dans les partages. */
   heros: {
-    publicId: 'betapro/site/renovation-en-cours',
+    publicId: 'betapro/site/maison-contemporaine',
     alt: {
-      fr: 'Pièce en rénovation, étançonnée, au sol encore couvert de gravats',
-      nl: 'Kamer in renovatie, gestut, met puin op de vloer',
+      fr: 'Maison contemporaine aux grandes baies vitrées, éclairée le soir',
+      nl: 'Hedendaagse woning met grote ramen, verlicht bij avond',
+    },
+  },
+  herosRenover: {
+    publicId: 'betapro/site/cuisine',
+    alt: {
+      fr: 'Cuisine blanche ouverte, avec îlot central et plancher en bois',
+      nl: 'Witte open keuken met kookeiland en houten vloer',
+    },
+  },
+  herosFinir: {
+    publicId: 'betapro/site/sdb-marbre',
+    alt: {
+      fr: 'Salle de bain en marbre clair, vasque suspendue et éclairage indirect',
+      nl: 'Badkamer in licht marmer, met hangende wastafel en indirecte verlichting',
     },
   },
   renovationComplete: {

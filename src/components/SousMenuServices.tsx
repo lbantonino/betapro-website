@@ -1,18 +1,18 @@
 'use client'
 
 import Link from 'next/link'
-import { useId, useRef, useState } from 'react'
-import { METIERS } from '@/content/metiers'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
-import { chemin } from '@/lib/routes'
 
-type Props = { langue: Langue; libelle: string; href: string; courante: boolean }
+type Props = { langue: Langue; libelle: string; href: string; courante: boolean; vignettes: ReactNode }
 
-/* « Services » dans le menu du haut, avec la liste des métiers en dessous.
-   Elle s'ouvre au survol, au clic sur la flèche ou au clavier, et se ferme
-   par Échap, en sortant du menu ou en suivant un lien. */
-export function SousMenuServices({ langue, libelle, href, courante }: Props) {
+/* « Services » dans le menu du haut, avec, en dessous et sur toute la
+   largeur du bandeau, un carré en photo par métier. Le panneau s'ouvre au
+   survol, au clic sur la flèche ou au clavier, et se ferme par Échap, en
+   sortant du menu ou en suivant un lien. Les carrés arrivent tout faits du
+   serveur. */
+export function SousMenuServices({ langue, libelle, href, courante, vignettes }: Props) {
   /* Ouvert par la souris qui passe, ou par un clic sur la flèche : le clic
      ne referme pas une liste que le survol vient d'ouvrir. */
   const [survol, setSurvol] = useState(false)
@@ -25,8 +25,11 @@ export function SousMenuServices({ langue, libelle, href, courante }: Props) {
   const bouton = useRef<HTMLButtonElement>(null)
   const id = useId()
   return (
+    /* Le panneau se place sous le bandeau entier, pas sous le lien. Le
+       lien occupe toute la hauteur du bandeau : la souris descend vers le
+       panneau sans quitter le menu. */
     <li
-      className="relative"
+      className="md:-my-5 md:py-5"
       onPointerEnter={(e) => e.pointerType === 'mouse' && setSurvol(true)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && fermer()}
       onBlur={(e) => {
@@ -76,23 +79,19 @@ export function SousMenuServices({ langue, libelle, href, courante }: Props) {
           </svg>
         </button>
       </div>
-      {/* Le haut transparent du panneau fait le pont avec le lien : la
-          souris passe de l'un à l'autre sans que la liste se ferme. */}
-      <div id={id} hidden={!ouvert} className="absolute top-full left-1/2 w-[320px] -translate-x-1/2 pt-8">
-        <ul className="m-0 list-none rounded-coin border border-white/10 bg-black/85 p-2 tracking-normal shadow-[0_18px_40px_rgba(0,0,0,.45)] backdrop-blur-md">
-          {METIERS.map((m) => (
-            <li key={m.id}>
-              <Link
-                href={chemin('metier', langue, m.id)}
-                onClick={fermer}
-                className="flex min-h-11 items-center gap-3 rounded-coin px-3.5 text-[15px] text-texte no-underline transition-colors hover:bg-white/8 hover:text-white"
-              >
-                <span aria-hidden="true" className="h-[3px] w-3 shrink-0 bg-rouge" />
-                {m.nom[langue]}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {/* Le haut transparent du panneau remonte un peu dans le bandeau et
+          fait le pont avec le lien : la souris descend sans le fermer. */}
+      <div
+        id={id}
+        hidden={!ouvert}
+        onClick={(e) => {
+          if ((e.target as Element).closest('a')) fermer()
+        }}
+        className="absolute inset-x-0 top-[calc(100%-12px)] pt-[22px]"
+      >
+        <div className="rounded-[18px] bg-black/80 p-2.5 shadow-[0_24px_50px_rgba(0,0,0,.5)] backdrop-blur-md">
+          {vignettes}
+        </div>
       </div>
     </li>
   )

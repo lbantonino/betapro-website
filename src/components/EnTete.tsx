@@ -1,28 +1,44 @@
 import Link from 'next/link'
+import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import { chemin } from '@/lib/routes'
 import { liensMenu, pageDuMenu, type ContextePage } from './liens'
 import { MenuMobile } from './MenuMobile'
 import { SelecteurLangue } from './SelecteurLangue'
 import { SousMenuServices } from './SousMenuServices'
+import { VignetteMetier } from './VignetteMetier'
 
 type Props = ContextePage & { galerieVisible: boolean }
 
 /* L'en-tête : un bandeau noir translucide qui flotte en haut de l'écran,
    sur toutes les pages, et reste en place au défilement. Le flou est posé
    sur un calque à part : posé sur l'en-tête lui-même, il enfermerait le
-   panneau plein écran du menu mobile dans le bandeau. « Services » ouvre la
-   liste des métiers. */
+   panneau plein écran du menu mobile dans le bandeau. « Services » ouvre un
+   panneau d'un carré en photo par métier. */
 export function EnTete({ langue, page, metier, galerieVisible }: Props) {
   const liens = liensMenu(langue, galerieVisible)
   const courante = pageDuMenu(page)
   const t = TEXTES[langue]
+  const vignettes = (
+    <ul className="m-0 grid list-none grid-cols-4 gap-2 p-0 tracking-normal lg:grid-cols-8">
+      {METIERS.map((m) => (
+        <li key={m.id}>
+          <VignetteMetier
+            metier={m}
+            langue={langue}
+            sizes="(min-width: 1024px) 160px, 25vw"
+            className="aspect-square rounded-[10px]"
+          />
+        </li>
+      ))}
+    </ul>
+  )
   return (
     <header className="marges fixed inset-x-0 top-0 z-40 pt-3 md:pt-4">
       <div className="conteneur relative">
         <div
           aria-hidden="true"
-          className="absolute inset-0 rounded-coin border border-white/12 bg-black/40 shadow-[0_10px_30px_rgba(0,0,0,.25)] backdrop-blur-md"
+          className="absolute inset-0 rounded-[14px] bg-black/40 shadow-[0_10px_30px_rgba(0,0,0,.25)] backdrop-blur-md md:rounded-[18px]"
         />
         <div className="relative flex items-center justify-between gap-6 py-3.5 pr-3 pl-4 md:py-5 md:pr-5 md:pl-7">
           <Link
@@ -45,6 +61,7 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
                     libelle={l.libelle}
                     href={l.href}
                     courante={l.page === courante}
+                    vignettes={vignettes}
                   />
                 ) : (
                   <li key={l.page}>

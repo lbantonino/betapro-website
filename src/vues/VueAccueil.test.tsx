@@ -12,6 +12,8 @@ describe('VueAccueil', () => {
   it("suit la maquette sans photos publiées", () => {
     render(<VueAccueil langue="fr" photos={[]} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Bâtir.*Rénover.*Finir/)
+    const heros = screen.getByRole('heading', { level: 1 }).closest('section')!
+    expect(within(heros).getAllByRole('img')[0].getAttribute('srcset')).toContain('betapro/site/maison-contemporaine')
     expect(screen.getAllByTestId('tuile-metier')).toHaveLength(7)
     expect(screen.queryByRole('heading', { name: 'Réalisations' })).toBeNull()
     expect(screen.getByTestId('tuile-toiture').querySelector('img')!.getAttribute('srcset')).toContain(
@@ -48,6 +50,11 @@ describe('VueAccueil', () => {
       ),
     )
     expect(within(construire).getByRole('img').getAttribute('srcset')).toContain('betapro/site/maconnerie-blocs')
+    const vignettes = within(unService)
+      .getAllByRole('link')
+      .filter((lien) => lien.querySelector('img'))
+    expect(vignettes).toHaveLength(6)
+    expect(vignettes[2].querySelector('img')!.getAttribute('srcset')).toContain('betapro/site/sdb-carrelage-gris')
   })
 
   it('montre les 4 étapes d’un chantier en haut de la section rappel', () => {

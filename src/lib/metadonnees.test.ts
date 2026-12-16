@@ -28,7 +28,7 @@ describe('metadonnees', () => {
     })
     expect(m.title).toBe('Toiture · BetaPro')
     expect(m.description).toBeTruthy()
-    expect(JSON.stringify(m.openGraph)).toContain('betapro/site/renovation-en-cours')
+    expect(JSON.stringify(m.openGraph)).toContain('betapro/site/maison-contemporaine')
   })
 
   it('suit SITE_URL et décrit chaque page dans sa langue', () => {

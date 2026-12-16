@@ -64,6 +64,7 @@ describe('PageSite', () => {
     expect(bouton).toHaveAttribute('aria-expanded', 'true')
     const sousMenu = document.getElementById(bouton.getAttribute('aria-controls')!)!
     expect(within(sousMenu).getAllByRole('link')).toHaveLength(8)
+    for (const lien of within(sousMenu).getAllByRole('link')) expect(lien.querySelector('img')).not.toBeNull()
     expect(within(sousMenu).getByRole('link', { name: 'Électricité' })).toHaveAttribute('href', '/fr/services/electricite')
     await user.keyboard('{Escape}')
     expect(bouton).toHaveAttribute('aria-expanded', 'false')
