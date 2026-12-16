@@ -185,18 +185,19 @@ select.champ option {
     visibility 0s linear calc(var(--aller) + 0.62s);
 }
 
-/* LE VOILE DU HAUT DE L'ÉCRAN, comme sur Synode : dès que la barre se
-   replie, le haut de l'écran s'assombrit et se floute, de plus en plus vers
-   le haut, sans bord visible. Le bouton ☰ reste lisible sur les photos et
-   les textes qui passent dessous, même le grand titre de l'accueil. Trois couches de flou (2, 6 et 12 px), chacune effacée par un
-   masque en dégradé et plus courte que la précédente, puis un
-   assombrissement noir effacé en courbe douce. Sous les
-   panneaux ouverts, au-dessus du fond assombri du menu. Chaque couche
-   apparaît seule : un parent à demi transparent couperait le flou. */
+/* LE VOILE DU HAUT DE L'ÉCRAN : dès que la barre se replie, le haut de
+   l'écran s'assombrit fortement et se floute, de plus en plus vers le haut,
+   sans bord visible. Le logo et le bouton ☰ restent bien lisibles sur les
+   photos et les textes qui passent dessous, même le grand titre de
+   l'accueil : le noir est presque plein à leur hauteur, puis s'éteint en
+   courbe douce. Trois couches de flou (2, 6 et 12 px), chacune effacée par
+   un masque en dégradé et plus courte que la précédente, puis
+   l'assombrissement noir. Sous les panneaux ouverts. Chaque couche apparaît
+   seule : un parent à demi transparent couperait le flou. */
 .voile-haut {
   position: fixed;
   inset: 0 0 auto;
-  height: 190px;
+  height: 220px;
   z-index: -15;
   pointer-events: none;
 }
@@ -227,16 +228,16 @@ select.champ option {
 .voile-haut > span:nth-child(4) {
   background: linear-gradient(
     to bottom,
-    rgb(0 0 0 / 65%) 0%,
-    rgb(0 0 0 / 58%) 10%,
-    rgb(0 0 0 / 50%) 20%,
-    rgb(0 0 0 / 41%) 30%,
-    rgb(0 0 0 / 32%) 40%,
-    rgb(0 0 0 / 23%) 50%,
-    rgb(0 0 0 / 15%) 60%,
-    rgb(0 0 0 / 8%) 70%,
-    rgb(0 0 0 / 4%) 80%,
-    rgb(0 0 0 / 1.3%) 90%,
+    rgb(0 0 0 / 94%) 0%,
+    rgb(0 0 0 / 92%) 10%,
+    rgb(0 0 0 / 88%) 20%,
+    rgb(0 0 0 / 82%) 30%,
+    rgb(0 0 0 / 70%) 40%,
+    rgb(0 0 0 / 54%) 50%,
+    rgb(0 0 0 / 37%) 60%,
+    rgb(0 0 0 / 22%) 70%,
+    rgb(0 0 0 / 10%) 80%,
+    rgb(0 0 0 / 3%) 90%,
     rgb(0 0 0 / 0%) 100%
   );
 }
@@ -244,27 +245,9 @@ select.champ option {
   opacity: 1;
 }
 
-/* Le logo s'efface vers la gauche dès que la barre se replie, et revient
-   tout en haut, avec les liens. */
-[data-entete] [data-logo] {
-  transition:
-    opacity 0.4s ease 0.3s,
-    translate 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.3s,
-    visibility 0s linear 0.3s;
-}
-[data-entete][data-replie] [data-logo] {
-  opacity: 0;
-  translate: -16px 0;
-  visibility: hidden;
-  transition:
-    opacity 0.3s ease,
-    translate 0.4s cubic-bezier(0.65, 0, 0.35, 1),
-    visibility 0s linear 0.4s;
-}
-
-/* Le bouton ☰ : trois traits blancs alignés à droite, long, court, moyen,
-   égaux au survol ; une croix, menu ouvert. Des bordures et non des fonds,
-   pour que les trois traits gardent la même épaisseur à tous les zooms. */
+/* Le bouton ☰ : trois traits blancs de même longueur ; une croix, menu
+   ouvert. Des bordures et non des fonds, pour que les trois traits gardent
+   la même épaisseur à tous les zooms. */
 .traits-menu {
   display: grid;
   justify-items: end;
@@ -279,25 +262,12 @@ select.champ option {
   border-radius: 2px;
   transform-origin: 100% 50%;
   transition:
-    width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
     translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
     rotate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
     opacity 0.2s ease,
     scale 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) var(--trait-delai, 0s);
 }
-.trait-menu:nth-child(2) {
-  width: 12px;
-}
-.trait-menu:nth-child(3) {
-  width: 17px;
-}
-@media (hover: hover) {
-  [data-bouton-menu]:hover .trait-menu {
-    width: 22px;
-  }
-}
 [data-bouton-menu][aria-expanded='true'] .trait-menu {
-  width: 22px;
   transform-origin: 50% 50%;
 }
 [data-bouton-menu][aria-expanded='true'] .trait-menu:nth-child(1) {
@@ -354,7 +324,6 @@ select.champ option {
 /* Sans mouvement : la barre et le bouton changent d'un coup. */
 @media (prefers-reduced-motion: reduce) {
   [data-entete] [data-vers-menu],
-  [data-entete] [data-logo],
   [data-entete] [data-bouton-menu],
   .voile-haut > span,
   .trait-menu {

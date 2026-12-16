@@ -15,10 +15,10 @@ type Props = ContextePage & { galerieVisible: boolean }
    les pages, alignée sur la largeur du site : le logo commence au même
    bord que le titre du héros. Sur ordinateur, tout en haut : le logo,
    Accueil, Services, Réalisations, Contact et FR / NL ; sur téléphone, le
-   logo et le bouton ☰. Dès qu'on fait défiler, le logo s'efface, les liens
-   et FR / NL filent vers la droite et se fondent dans le bouton ☰
-   (CadreEntete), et un voile sombre et flou en haut de l'écran garde le
-   bouton lisible ; tout en haut, tout revient. « Services » déroule un
+   logo et le bouton ☰. Dès qu'on fait défiler, les liens et FR / NL filent
+   vers la droite et se fondent dans le bouton ☰ (CadreEntete) ; le logo
+   reste, et un voile noir et flou en haut de l'écran garde le logo et le
+   bouton bien lisibles. Tout en haut, les liens reviennent. « Services » déroule un
    panneau noir sur toute la largeur de l'écran ; le bouton ☰ ouvre un
    menu noir plein écran (MenuPleinEcran). Hors des liens et des
    panneaux, la barre laisse passer les clics vers la page. */
@@ -63,7 +63,6 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
           <Link
             href={chemin('accueil', langue)}
             aria-label={t.menu.accueil}
-            data-logo
             className="flex items-center gap-2.5 no-underline md:gap-3"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
