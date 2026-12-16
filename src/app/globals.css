@@ -22,7 +22,7 @@
 html {
   /* L'en-tête flotte au-dessus de la page : une ancre (#rappel, #devis)
      s'arrête juste en dessous. */
-  scroll-padding-top: 124px;
+  scroll-padding-top: 136px;
   background: var(--color-noir);
   color: var(--color-texte);
   font-family: var(--font-texte);
@@ -156,20 +156,20 @@ select.champ option {
   }
 }
 
-/* Le panneau des services : le bandeau du haut se déroule vers le bas,
-   de sa propre hauteur jusqu'aux carrés des métiers. Les côtés et le bas
-   du découpage s'écartent pour laisser passer l'ombre. */
+/* Les panneaux du bandeau (services, menu du téléphone) : le bandeau se
+   déroule vers le bas, de sa propre hauteur jusqu'au bas du panneau. Les
+   côtés et le bas du découpage s'écartent pour laisser passer l'ombre. */
 @media (prefers-reduced-motion: no-preference) {
-  .panneau-services {
+  .deplie-bandeau {
     animation: deplier-bandeau 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
 @keyframes deplier-bandeau {
   from {
-    clip-path: inset(0 0 calc(100% - var(--bandeau)) 0 round 18px);
+    clip-path: inset(0 0 calc(100% - var(--bandeau)) 0 round 16px);
   }
   to {
-    clip-path: inset(0 -60px -80px -60px round 18px);
+    clip-path: inset(0 -60px -80px -60px round 16px);
   }
 }
 

@@ -4,9 +4,9 @@ Site vitrine de **Betapro SRL**, entreprise générale du bâtiment basée à Di
 
 ## Fonctionnalités
 
-- **Accueil** : héros plein écran sur trois photos qui se relaient (bâtir, rénover, finir), 7 tuiles métiers, trois façons de faire appel à BetaPro (construire, tout rénover, un seul service), mosaïque des dernières réalisations, formulaire « Être rappelé » avec les 4 étapes d'un chantier.
-- **Services** : vue d'ensemble, puis une page par métier (8 au total) avec ce qui est compris, les photos de chantier du métier (à partir de 3) et les questions fréquentes. Le menu « Services » s'ouvre sur un panneau d'un carré en photo par métier.
-- **Réalisations** : galerie filtrable par métier (filtre gardé dans l'adresse), visionneuse plein écran au clavier et au doigt. La page n'existe qu'à partir de 4 photos publiées.
+- **Accueil** : héros plein écran sur trois photos qui se relaient (bâtir, rénover, finir), 7 tuiles métiers, trois façons de faire appel à BetaPro (construire, tout rénover, un seul service), mosaïque des dernières réalisations (chaque photo s'ouvre dans la visionneuse), questions fréquentes, formulaire « Être rappelé » avec les 4 étapes d'un chantier.
+- **Services** : vue d'ensemble en cartes photo, puis une page par métier (8 au total) avec un paragraphe qui explique le métier, ce qui est compris et les photos de chantier du métier (à partir de 3). Dans la barre du haut, « Services » agrandit la barre sur un carré en photo par métier ; sur téléphone, le menu fait de même, avec les métiers à faire défiler.
+- **Réalisations** : galerie filtrable par métier (filtre gardé dans l'adresse), visionneuse plein écran (photo à gauche, titre et légende à droite, une flèche de chaque côté de la photo), au clavier et au doigt. La page n'existe qu'à partir de 4 photos publiées.
 - **Être rappelé** : le visiteur choisit un jour ouvrable (10 jours proposés, sans les jours fériés belges) et un moment de la journée.
 - **Demande de devis** : coordonnées, commune, types de travaux, description et jusqu'à 5 photos, envoyées directement du navigateur vers Cloudinary.
 - **Contact** (coordonnées, rappel et devis), **mentions légales, confidentialité**, page 404 bilingue.

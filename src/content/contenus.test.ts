@@ -42,14 +42,20 @@ describe('métiers', () => {
     expect(METIERS_TUILES).not.toContain('renovation-complete')
   })
 
-  it('ont 4 à 6 points compris et 3 questions dans chaque langue', () => {
+  it('ont un paragraphe qui explique le métier et 4 à 6 points compris dans chaque langue', () => {
     for (const m of METIERS) {
       for (const l of LANGUES) {
+        expect(m.description[l].length).toBeGreaterThan(200)
+        expect(m.description[l]).not.toBe(m.intro[l])
         expect(m.compris[l].length).toBeGreaterThanOrEqual(4)
         expect(m.compris[l].length).toBeLessThanOrEqual(6)
-        expect(m.faq[l]).toHaveLength(3)
       }
     }
+  })
+
+  it("posent les questions fréquentes sur l'accueil seulement, 6 dans chaque langue", () => {
+    for (const l of LANGUES) expect(TEXTES[l].accueil.questions.liste).toHaveLength(6)
+    expect(METIERS.some((m) => 'faq' in m)).toBe(false)
   })
 
   it('ont une image connue', () => {

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
+import { FOND_BANDEAU } from './fondBandeau'
 
 type Props = { langue: Langue; libelle: string; href: string; courante: boolean; vignettes: ReactNode }
 
@@ -68,10 +69,10 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
         <Link
           href={href}
           aria-current={courante ? 'page' : undefined}
-          className={`relative py-1 no-underline transition-colors hover:text-white ${
+          className={`relative py-1 no-underline transition-colors hover:text-noir ${
             courante
-              ? 'text-white after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-rouge'
-              : 'text-texte'
+              ? 'text-noir after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-rouge'
+              : 'text-[#5b5454]'
           }`}
         >
           {libelle}
@@ -83,7 +84,7 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
           aria-controls={id}
           aria-label={TEXTES[langue].menu.afficherServices}
           onClick={() => setClic((c) => !c)}
-          className="-mr-2 inline-flex size-8 cursor-pointer items-center justify-center rounded-coin text-texte transition-colors hover:text-white"
+          className="-mr-2 inline-flex size-8 cursor-pointer items-center justify-center rounded-coin text-[#5b5454] transition-colors hover:text-noir"
         >
           <svg
             aria-hidden="true"
@@ -110,7 +111,7 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
         onClick={(e) => {
           if ((e.target as Element).closest('a')) fermer()
         }}
-        className="panneau-services absolute inset-x-0 top-0 -z-10 rounded-[18px] bg-black/40 px-7 pt-(--bandeau) pb-7 shadow-[0_24px_50px_rgba(0,0,0,.4)] backdrop-blur-md"
+        className={`deplie-bandeau absolute inset-x-0 top-0 -z-10 rounded-[20px] px-9 pt-(--bandeau) pb-9 ${FOND_BANDEAU}`}
       >
         {vignettes}
       </div>

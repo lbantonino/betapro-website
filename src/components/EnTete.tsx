@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import { chemin } from '@/lib/routes'
+import { FOND_BANDEAU } from './fondBandeau'
 import { liensMenu, pageDuMenu, type ContextePage } from './liens'
 import { MenuMobile } from './MenuMobile'
 import { SelecteurLangue } from './SelecteurLangue'
@@ -10,51 +11,52 @@ import { VignetteMetier } from './VignetteMetier'
 
 type Props = ContextePage & { galerieVisible: boolean }
 
-/* L'en-tête : un bandeau noir translucide qui flotte en haut de l'écran,
-   sur toutes les pages, et reste en place au défilement. Le flou est posé
-   sur un calque à part : posé sur l'en-tête lui-même, il enfermerait le
-   panneau plein écran du menu mobile dans le bandeau. « Services » ouvre un
-   panneau d'un carré en photo par métier. */
+/* L'en-tête : un bandeau blanc givré qui flotte en haut de l'écran, sur
+   toutes les pages, et reste en place au défilement. Le fond est posé sur
+   un calque à part. « Services » (sur ordinateur) et le bouton du menu (sur
+   téléphone) agrandissent le bandeau vers le bas : son calque s'efface et
+   le panneau ouvert, du même blanc, prend le relais. */
 export function EnTete({ langue, page, metier, galerieVisible }: Props) {
   const liens = liensMenu(langue, galerieVisible)
   const courante = pageDuMenu(page)
   const t = TEXTES[langue]
+  const vignette = (m: (typeof METIERS)[number], sizes: string, className: string) => (
+    <VignetteMetier metier={m} langue={langue} sizes={sizes} className={className} />
+  )
   const vignettes = (
     <ul className="m-0 grid list-none grid-cols-4 gap-2 p-0 tracking-normal lg:grid-cols-8">
       {METIERS.map((m) => (
-        <li key={m.id}>
-          <VignetteMetier
-            metier={m}
-            langue={langue}
-            sizes="(min-width: 1024px) 160px, 25vw"
-            className="aspect-square rounded-[10px]"
-          />
+        <li key={m.id}>{vignette(m, '(min-width: 1024px) 160px, 25vw', 'aspect-square rounded-[10px]')}</li>
+      ))}
+    </ul>
+  )
+  const vignettesMobile = (
+    <ul className="m-0 flex list-none snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 py-0 [scrollbar-width:none]">
+      {METIERS.map((m) => (
+        <li key={m.id} className="w-[132px] shrink-0 snap-start">
+          {vignette(m, '132px', 'aspect-square rounded-[10px]')}
         </li>
       ))}
     </ul>
   )
   return (
     <header className="marges fixed inset-x-0 top-0 z-40 pt-3 md:pt-4">
-      {/* --bandeau : la hauteur du bandeau sur ordinateur, reprise par le
-          panneau des services pour placer ses carrés juste en dessous. */}
-      <div data-entete className="group/entete conteneur relative [--bandeau:84px]">
+      {/* --bandeau : la hauteur du bandeau, reprise par les panneaux qui
+          s'ouvrent pour placer leur contenu juste en dessous. */}
+      <div data-entete className="group/entete conteneur relative [--bandeau:72px] md:[--bandeau:96px]">
         <div
           aria-hidden="true"
-          className="absolute inset-0 rounded-[14px] bg-black/40 shadow-[0_10px_30px_rgba(0,0,0,.25)] backdrop-blur-md group-has-[[data-ouvert]]/entete:invisible md:rounded-[18px]"
+          className={`absolute inset-0 rounded-[16px] ${FOND_BANDEAU} group-has-[[data-ouvert]]/entete:invisible md:rounded-[20px]`}
         />
-        <div className="relative flex items-center justify-between gap-6 py-3.5 pr-3 pl-4 md:h-(--bandeau) md:py-0 md:pr-5 md:pl-7">
-          <Link
-            href={chemin('accueil', langue)}
-            aria-label={t.menu.accueil}
-            className="relative z-50 flex items-center gap-3 no-underline"
-          >
+        <div className="relative flex h-(--bandeau) items-center justify-between gap-6 pr-3 pl-4 md:px-9">
+          <Link href={chemin('accueil', langue)} aria-label={t.menu.accueil} className="flex items-center gap-3 no-underline">
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
             <img src="/logo/monogramme.webp" alt="" width={30} height={46} className="h-9 w-auto md:h-11" />
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-            <img src="/logo/nom.webp" alt="" width={115} height={17} className="h-[14px] w-auto md:h-[16px]" />
+            <img src="/logo/nom-sombre.webp" alt="" width={115} height={17} className="h-[14px] w-auto md:h-[16px]" />
           </Link>
           <nav aria-label={t.menu.navigation} className="hidden md:block">
-            <ul className="m-0 flex list-none items-center gap-8 p-0 text-[15px] font-medium tracking-[0.04em] lg:gap-10">
+            <ul className="m-0 flex list-none items-center gap-8 p-0 text-[15px] font-semibold tracking-[0.03em] lg:gap-11">
               {liens.map((l) =>
                 l.page === 'services' ? (
                   <SousMenuServices
@@ -70,10 +72,10 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
                     <Link
                       href={l.href}
                       aria-current={l.page === courante ? 'page' : undefined}
-                      className={`relative py-1 no-underline transition-colors hover:text-white ${
+                      className={`relative py-1 no-underline transition-colors hover:text-noir ${
                         l.page === courante
-                          ? 'text-white after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-rouge'
-                          : 'text-texte'
+                          ? 'text-noir after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-rouge'
+                          : 'text-[#5b5454]'
                       }`}
                     >
                       {l.libelle}
@@ -83,9 +85,9 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
               )}
             </ul>
           </nav>
-          <div className="relative z-50 flex items-center gap-4">
+          <div className="flex items-center gap-4">
             <SelecteurLangue langue={langue} page={page} metier={metier} />
-            <MenuMobile langue={langue} liens={liens} courante={courante} />
+            <MenuMobile langue={langue} liens={liens} courante={courante} vignettes={vignettesMobile} />
           </div>
         </div>
       </div>

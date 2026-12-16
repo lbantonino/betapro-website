@@ -111,9 +111,11 @@ export type Textes = {
       renover: { titre: string; texte: string; lien: string }
       unService: { titre: string; texte: string }
     }
+    /** Les questions fréquentes, sur l'accueil seulement. */
+    questions: { titre: string; liste: { question: string; reponse: string }[] }
   }
   services: { titre: string; intro: string; voir: string }
-  metier: { compris: string; photos: string; questions: string }
+  metier: { service: string; compris: string; photos: string }
   galerie: {
     intro: string
     filtres: string
@@ -282,6 +284,35 @@ export const TEXTES: Record<Langue, Textes> = {
             'Vous avez seulement besoin d’un électricien, d’un plombier ou d’un carreleur ? Faites appel à BetaPro pour un seul métier.',
         },
       },
+      questions: {
+        titre: "Questions fréquentes",
+        liste: [
+          {
+            question: "Pouvez-vous intervenir pour un seul métier ?",
+            reponse: "Oui. Un électricien, un plombier, un carreleur : vous pouvez faire appel à BetaPro pour un seul métier, comme pour tout un chantier.",
+          },
+          {
+            question: "Pourquoi confier tout le chantier à une seule entreprise ?",
+            reponse: "Vous n'avez qu'un interlocuteur, les métiers sont coordonnés, et personne n'attend qu'un autre corps de métier ait fini.",
+          },
+          {
+            question: "Dans quel ordre se font les travaux ?",
+            reponse: "En général : démolition, gros œuvre, toiture, techniques (électricité, plomberie, chauffage), isolation et plafonnage, puis carrelage, peinture et finitions.",
+          },
+          {
+            question: "Puis-je habiter la maison pendant les travaux ?",
+            reponse: "Cela dépend de l'ampleur du chantier. Pour une rénovation complète, il est souvent plus simple de loger ailleurs : nous en parlons lors de la visite.",
+          },
+          {
+            question: "Travaillez-vous avec mon architecte ?",
+            reponse: "Oui. En Belgique, une construction neuve demande un architecte : BetaPro réalise les travaux à partir de ses plans.",
+          },
+          {
+            question: "Faut-il un permis pour une extension ?",
+            reponse: "Le plus souvent, oui. Les règles changent d'une commune et d'une région à l'autre : nous regardons votre situation lors de la visite.",
+          },
+        ],
+      },
     },
     services: {
       titre: 'Nos services',
@@ -290,9 +321,9 @@ export const TEXTES: Record<Langue, Textes> = {
       voir: 'Voir le détail',
     },
     metier: {
+      service: 'Le service',
       compris: 'Ce qui est compris',
       photos: 'Nos chantiers',
-      questions: 'Questions fréquentes',
     },
     galerie: {
       intro: 'Quelques chantiers menés par BetaPro, du gros œuvre à la finition.',
@@ -301,8 +332,8 @@ export const TEXTES: Record<Langue, Textes> = {
       agrandir: 'Agrandir',
       aucune: "Pas encore de photo pour ce métier. Les chantiers arrivent au fil des travaux.",
       voirTout: 'Voir toutes les réalisations',
-      precedente: 'Précédente',
-      suivante: 'Suivante',
+      precedente: 'Photo précédente',
+      suivante: 'Photo suivante',
       fermer: 'Fermer',
     },
     devis: {
@@ -459,6 +490,35 @@ export const TEXTES: Record<Langue, Textes> = {
             'Hebt u enkel een elektricien, een loodgieter of een tegelzetter nodig? Doe voor één vak een beroep op BetaPro.',
         },
       },
+      questions: {
+        titre: "Veelgestelde vragen",
+        liste: [
+          {
+            question: "Kunt u voor één vak alleen komen?",
+            reponse: "Ja. Een elektricien, een loodgieter, een tegelzetter: u kunt BetaPro inschakelen voor één vak, net als voor een volledige werf.",
+          },
+          {
+            question: "Waarom de hele werf aan één bedrijf toevertrouwen?",
+            reponse: "U hebt één aanspreekpunt, de vakken zijn op elkaar afgestemd, en niemand wacht tot een ander vak klaar is.",
+          },
+          {
+            question: "In welke volgorde gebeuren de werken?",
+            reponse: "Meestal: afbraak, ruwbouw, dak, technieken (elektriciteit, sanitair, verwarming), isolatie en pleisterwerk, daarna tegelwerk, schilderwerk en afwerking.",
+          },
+          {
+            question: "Kan ik in het huis blijven wonen tijdens de werken?",
+            reponse: "Dat hangt af van de omvang van de werf. Bij een totaalrenovatie is elders logeren vaak eenvoudiger: we bespreken het tijdens het bezoek.",
+          },
+          {
+            question: "Werkt u samen met mijn architect?",
+            reponse: "Ja. In België is voor nieuwbouw een architect nodig: BetaPro voert de werken uit op basis van zijn plannen.",
+          },
+          {
+            question: "Is er een vergunning nodig voor een uitbreiding?",
+            reponse: "Meestal wel. De regels verschillen per gemeente en per gewest: we bekijken uw situatie tijdens het bezoek.",
+          },
+        ],
+      },
     },
     services: {
       titre: 'Onze diensten',
@@ -467,9 +527,9 @@ export const TEXTES: Record<Langue, Textes> = {
       voir: 'Meer details',
     },
     metier: {
+      service: 'De dienst',
       compris: 'Wat inbegrepen is',
       photos: 'Onze werven',
-      questions: 'Veelgestelde vragen',
     },
     galerie: {
       intro: 'Enkele werven van BetaPro, van ruwbouw tot afwerking.',
@@ -478,8 +538,8 @@ export const TEXTES: Record<Langue, Textes> = {
       agrandir: 'Vergroten',
       aucune: 'Nog geen foto voor dit vakgebied. De werven volgen naarmate de werken vorderen.',
       voirTout: 'Alle realisaties bekijken',
-      precedente: 'Vorige',
-      suivante: 'Volgende',
+      precedente: 'Vorige foto',
+      suivante: 'Volgende foto',
       fermer: 'Sluiten',
     },
     devis: {

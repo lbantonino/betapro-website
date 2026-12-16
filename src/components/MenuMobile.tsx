@@ -1,20 +1,22 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useId, useRef, useState } from 'react'
-import { METIERS } from '@/content/metiers'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
-import { chemin } from '@/lib/routes'
-import { IconeFermer, IconeMenu } from './Icones'
+import { FOND_BANDEAU } from './fondBandeau'
+import { IconeFermer, IconeMenu, IconeRappel } from './Icones'
 import { lienRappel, type LienMenu } from './liens'
 
-type Props = { langue: Langue; liens: LienMenu[]; courante: string }
+type Props = { langue: Langue; liens: LienMenu[]; courante: string; vignettes: ReactNode }
 
-/* Le menu des petits écrans : un bouton qui ouvre un panneau plein écran,
-   fermé par Échap, par le bouton ou en suivant un lien. Les métiers sont
-   listés sous « Services ». */
-export function MenuMobile({ langue, liens, courante }: Props) {
+/* Le menu des petits écrans. Le bouton agrandit le bandeau du haut vers le
+   bas, comme « Services » sur ordinateur : les pages en grand, les métiers
+   en carrés photo qu'on fait défiler du doigt sous « Services », et le
+   rappel. La page derrière s'assombrit ; un toucher dessus, Échap, le
+   bouton ou un lien referment le menu. Les carrés arrivent tout faits du
+   serveur. */
+export function MenuMobile({ langue, liens, courante, vignettes }: Props) {
   const [ouvert, setOuvert] = useState(false)
   const bouton = useRef<HTMLButtonElement>(null)
   const id = useId()
@@ -46,52 +48,44 @@ export function MenuMobile({ langue, liens, courante }: Props) {
         aria-controls={id}
         aria-label={ouvert ? t.menu.fermer : t.menu.ouvrir}
         onClick={() => setOuvert((o) => !o)}
-        className="relative z-50 -mr-2.5 inline-flex size-11 items-center justify-center text-white md:hidden"
+        className="-mr-1.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-noir transition-colors hover:bg-black/5 md:hidden"
       >
         {ouvert ? <IconeFermer /> : <IconeMenu />}
       </button>
+      {ouvert && (
+        <div aria-hidden="true" onClick={() => setOuvert(false)} className="fixed inset-0 -z-20 bg-black/55 md:hidden" />
+      )}
       <div
         id={id}
         hidden={!ouvert}
-        className="fixed inset-0 z-40 overflow-y-auto bg-noir px-[clamp(16px,4vw,56px)] pt-28 pb-12 md:hidden"
+        data-ouvert={ouvert ? '' : undefined}
+        onClick={(e) => {
+          if ((e.target as Element).closest('a')) setOuvert(false)
+        }}
+        className={`deplie-bandeau absolute inset-x-0 top-0 -z-10 max-h-[calc(100svh-24px)] overflow-y-auto overscroll-contain rounded-[16px] pt-(--bandeau) pb-4 md:hidden ${FOND_BANDEAU}`}
       >
         <nav aria-label={t.menu.navigation}>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          <ul className="m-0 list-none p-0">
             {liens.map((l) => (
               <li key={l.page}>
                 <Link
                   href={l.href}
                   aria-current={l.page === courante ? 'page' : undefined}
-                  onClick={() => setOuvert(false)}
-                  className="titre flex min-h-14 items-center border-b border-bordure text-[34px] leading-none no-underline"
+                  className="titre mx-4 flex min-h-[52px] items-center justify-between gap-4 text-[30px] leading-none text-noir no-underline"
                 >
                   {l.libelle}
+                  {l.page === courante && <span aria-hidden="true" className="h-[3px] w-7 shrink-0 bg-rouge" />}
                 </Link>
-                {l.page === 'services' && (
-                  <ul className="m-0 grid list-none grid-cols-1 gap-x-6 border-b border-bordure py-2 pl-0 min-[420px]:grid-cols-2">
-                    {METIERS.map((m) => (
-                      <li key={m.id}>
-                        <Link
-                          href={chemin('metier', langue, m.id)}
-                          onClick={() => setOuvert(false)}
-                          className="flex min-h-11 items-center gap-3 text-[15px] leading-tight text-texte no-underline hover:text-white"
-                        >
-                          <span aria-hidden="true" className="h-[3px] w-3 shrink-0 bg-rouge" />
-                          {m.nom[langue]}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                {l.page === 'services' && <div className="pt-1 pb-3">{vignettes}</div>}
               </li>
             ))}
           </ul>
         </nav>
         <Link
           href={lienRappel(langue)}
-          onClick={() => setOuvert(false)}
-          className="mt-10 flex min-h-[54px] items-center justify-center rounded-coin bg-rouge text-base font-semibold text-white no-underline hover:bg-rouge-survol"
+          className="mx-4 mt-4 flex min-h-[54px] items-center justify-center gap-2.5 rounded-[12px] bg-rouge text-base font-semibold text-white no-underline transition-colors hover:bg-rouge-survol"
         >
+          <IconeRappel />
           {t.boutons.etreRappele}
         </Link>
       </div>

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateStaticParams as paramsFr } from '@/app/(fr)/fr/services/[metier]/page'
 import { generateStaticParams as paramsNl } from '@/app/(nl)/nl/diensten/[metier]/page'
-import { metierDepuisSlug } from '@/content/metiers'
+import { metierDepuisSlug, metierParId } from '@/content/metiers'
 import { p } from '@/lib/photos/essai'
 import { VueMetier } from './VueMetier'
 import { VueServices } from './VueServices'
@@ -19,7 +19,7 @@ describe('metierDepuisSlug', () => {
 })
 
 describe('VueMetier', () => {
-  it('montre le métier, ses photos, ses questions et le rappel', () => {
+  it('explique le métier, montre ce qui est compris, ses photos et le rappel, sans questions fréquentes', () => {
     render(
       <VueMetier
         langue="fr"
@@ -35,7 +35,10 @@ describe('VueMetier', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Toiture')
     expect(screen.getByText('Toit refait')).toBeVisible()
     expect(screen.getAllByRole('figure')).toHaveLength(3)
-    expect(screen.getAllByRole('group').filter((g) => g.tagName === 'DETAILS')).toHaveLength(3)
+    expect(screen.getByText(metierParId('toiture').description.fr)).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Ce qui est compris' })).toBeVisible()
+    expect(document.querySelectorAll('details')).toHaveLength(0)
+    expect(screen.queryByRole('heading', { name: 'Questions fréquentes' })).toBeNull()
     expect(screen.getByRole('heading', { name: 'Être rappelé' })).toBeVisible()
   })
 

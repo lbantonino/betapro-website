@@ -81,6 +81,10 @@ describe('PageSite', () => {
     await user.click(burger)
     const panneau = document.getElementById(burger.getAttribute('aria-controls')!)!
     expect(within(panneau).getByRole('link', { name: 'Dakwerken' })).toHaveAttribute('href', '/nl/diensten/dakwerken')
+    const vignettes = within(panneau)
+      .getAllByRole('link')
+      .filter((lien) => lien.querySelector('img'))
+    expect(vignettes).toHaveLength(8)
   })
 
   it('range le pied de page en logo, navigation, contact et entreprise', () => {

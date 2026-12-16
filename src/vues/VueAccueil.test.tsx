@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MetierId } from '@/content/metiers'
 import { p } from '@/lib/photos/essai'
@@ -81,6 +82,24 @@ describe('VueAccueil', () => {
       'betapro/realisations/vraie',
     )
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Bouwen.*Renoveren.*Afwerken/)
+  })
+
+  it("ouvre une réalisation de l'accueil dans la visionneuse, et passe aux suivantes", async () => {
+    const user = userEvent.setup()
+    const titres = ['Salle de bain en marbre', 'Cuisine ouverte', 'Salon', "Salle d'eau", 'Toiture']
+    render(<VueAccueil langue="fr" photos={titres.map((t) => p({ titre: { fr: t, nl: t } }))} />)
+    await user.click(screen.getByRole('button', { name: 'Agrandir Cuisine ouverte' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: 'Cuisine ouverte' })).toBeVisible()
+    expect(dialog).toHaveTextContent('2 / 5')
+    await user.click(within(dialog).getByRole('button', { name: 'Photo suivante' }))
+    expect(within(dialog).getByRole('heading', { name: 'Salon' })).toBeVisible()
+  })
+
+  it('rassemble les questions fréquentes sur l’accueil', () => {
+    render(<VueAccueil langue="fr" photos={[]} />)
+    const section = screen.getByRole('heading', { name: 'Questions fréquentes' }).closest('section')!
+    expect(section.querySelectorAll('details')).toHaveLength(6)
   })
 
   it("décrit l'entreprise aux moteurs de recherche", () => {

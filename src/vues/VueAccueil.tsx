@@ -1,6 +1,7 @@
 import { Heros } from '@/components/accueil/Heros'
 import { MosaiqueRealisations } from '@/components/accueil/MosaiqueRealisations'
 import { Projets } from '@/components/accueil/Projets'
+import { QuestionsFrequentes } from '@/components/accueil/QuestionsFrequentes'
 import { SectionRappel } from '@/components/accueil/SectionRappel'
 import { TuilesMetiers } from '@/components/accueil/TuilesMetiers'
 import { connue, ENTREPRISE } from '@/content/entreprise'
@@ -54,6 +55,7 @@ export function VueAccueil({ langue, photos }: { langue: Langue; photos: Photo[]
         </div>
       </section>
       {galerieVisible(photos) && <MosaiqueRealisations langue={langue} photos={photos} />}
+      <QuestionsFrequentes langue={langue} />
       <SectionRappel langue={langue} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />
     </>
