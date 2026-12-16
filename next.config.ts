@@ -23,6 +23,10 @@ const CSP = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
 
+  /* Pas de badge Next.js en bas de l'écran pendant le développement : les
+     erreurs de compilation et d'exécution s'affichent toujours. */
+  devIndicators: false,
+
   /* Le nom du compte Cloudinary est public (il figure dans chaque adresse
      d'image) : il est aussi fourni aux composants du navigateur. */
   env: { CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME ?? '' },

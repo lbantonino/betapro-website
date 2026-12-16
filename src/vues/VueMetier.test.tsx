@@ -30,7 +30,7 @@ describe('VueMetier', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Toiture')
     expect(screen.getByText('Toit refait')).toBeVisible()
     expect(screen.getAllByRole('figure')).toHaveLength(1)
-    expect(screen.getAllByRole('group')).toHaveLength(3)
+    expect(screen.getAllByRole('group').filter((g) => g.tagName === 'DETAILS')).toHaveLength(3)
     expect(screen.getByRole('heading', { name: 'Être rappelé' })).toBeVisible()
   })
 

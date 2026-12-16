@@ -4,12 +4,12 @@ Site vitrine de **Betapro SRL**, entreprise générale du bâtiment basée à Di
 
 ## Fonctionnalités
 
-- **Accueil** : héros, 7 tuiles métiers, rénovation complète, mosaïque des dernières réalisations, formulaire « Être rappelé ».
+- **Accueil** : héros plein écran, 7 tuiles métiers, construction neuve et rénovation complète, mosaïque des dernières réalisations, formulaire « Être rappelé » avec les 4 étapes d'un chantier.
 - **Services** : vue d'ensemble, puis une page par métier (8 au total) avec ce qui est compris, les photos de chantier du métier et les questions fréquentes.
 - **Réalisations** : galerie filtrable par métier (filtre gardé dans l'adresse), visionneuse plein écran au clavier et au doigt. La page n'existe qu'à partir de 4 photos publiées.
 - **Être rappelé** : le visiteur choisit un jour ouvrable (10 jours proposés, sans les jours fériés belges) et un moment de la journée.
 - **Demande de devis** : coordonnées, commune, types de travaux, description et jusqu'à 5 photos, envoyées directement du navigateur vers Cloudinary.
-- **À propos, Contact, mentions légales, confidentialité**, page 404 bilingue.
+- **Contact** (coordonnées, rappel et devis), **mentions légales, confidentialité**, page 404 bilingue.
 - **Chaque demande** est enregistrée, puis envoyée par e-mail au gérant (avec boutons « Appeler » et « WhatsApp »), et un accusé de réception part au client s'il a donné son e-mail.
 - **Entretien mensuel** : les demandes de plus de 12 mois sont effacées avec leurs photos, comme les photos d'un devis jamais envoyé, et un point mensuel part par e-mail.
 - **Relance des e-mails** : si l'e-mail d'une demande ne part pas (Brevo en panne), il est renvoyé à Salvatore toutes les heures jusqu'à ce qu'il parte.

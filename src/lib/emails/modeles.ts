@@ -25,8 +25,8 @@ export function lienWhatsAppVers(e164: string, texte: string): string {
 
 export function messageWhatsAppClient(d: Demande): string {
   return d.langue === 'nl'
-    ? `Goeiedag ${d.nom}, hier Salvatore van BetaPro, naar aanleiding van uw aanvraag op onze website.`
-    : `Bonjour ${d.nom}, ici Salvatore de BetaPro, suite à votre demande sur notre site.`
+    ? `Goeiedag ${d.nom}, hier BetaPro, naar aanleiding van uw aanvraag op onze website.`
+    : `Bonjour ${d.nom}, ici BetaPro, suite à votre demande sur notre site.`
 }
 
 function nomTravaux(t: TravauxId, langue: Langue): string {
@@ -152,14 +152,14 @@ export function emailConfirmationClient(d: Demande): Message | null {
     const jour = libelleJour(d.jour, d.langue, false)
     const moment = TEXTES[d.langue].moments[d.moment]
     message = nl
-      ? `Salvatore heeft uw aanvraag goed ontvangen. Hij belt u terug op ${jour}, ${moment}, of bevestigt u het exacte uur.`
-      : `Salvatore a bien reçu votre demande. Il vous rappelle ${jour}, ${moment}, ou vous confirme l'heure exacte.`
+      ? `BetaPro heeft uw aanvraag goed ontvangen. Wij bellen u terug op ${jour}, ${moment}, of bevestigen u het exacte uur.`
+      : `BetaPro a bien reçu votre demande. Nous vous rappelons ${jour}, ${moment}, ou vous confirmons l'heure exacte.`
   } else {
     message = nl
-      ? 'Salvatore heeft uw offerteaanvraag goed ontvangen. Hij neemt contact met u op om ze te bespreken en, indien nodig, een bezoek te plannen.'
-      : 'Salvatore a bien reçu votre demande de devis. Il vous contacte pour en parler et, si besoin, organiser une visite.'
+      ? 'BetaPro heeft uw offerteaanvraag goed ontvangen. Wij nemen contact met u op om ze te bespreken en, indien nodig, een bezoek te plannen.'
+      : 'BetaPro a bien reçu votre demande de devis. Nous vous contactons pour en parler et, si besoin, organiser une visite.'
   }
-  const fin = nl ? 'Tot binnenkort,\nSalvatore, BetaPro' : 'À bientôt,\nSalvatore, BetaPro'
+  const fin = nl ? 'Tot binnenkort,\nHet team van BetaPro' : "À bientôt,\nL'équipe BetaPro"
   const mention = nl
     ? 'U ontvangt deze e-mail omdat u een aanvraag deed op de website van BetaPro.'
     : 'Vous recevez cet e-mail parce que vous avez fait une demande sur le site de BetaPro.'

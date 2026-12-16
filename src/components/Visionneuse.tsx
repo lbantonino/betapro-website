@@ -62,7 +62,7 @@ export function Visionneuse({ photos, indexDepart, langue, surFermer }: Props) {
   }, [surFermer, total])
 
   const bouton =
-    'inline-flex min-h-12 min-w-12 items-center justify-center px-4 text-base font-semibold text-white transition-colors hover:bg-white/10'
+    'inline-flex min-h-12 min-w-12 items-center justify-center rounded-coin px-4 text-base font-semibold text-white transition-colors hover:bg-white/10'
 
   return (
     <div
@@ -97,7 +97,7 @@ export function Visionneuse({ photos, indexDepart, langue, surFermer }: Props) {
           src={urlImage(photo.publicId, { largeur: 2000 })}
           alt={photo.legende[langue]}
           draggable={false}
-          className="max-h-full max-w-full object-contain select-none"
+          className="max-h-full max-w-full rounded-coin object-contain select-none"
         />
       </div>
       <div className="flex flex-wrap items-end justify-between gap-4 px-[clamp(16px,4vw,56px)] pt-4 pb-6">

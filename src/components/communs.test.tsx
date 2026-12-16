@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PageSite } from './PageSite'
@@ -32,7 +32,44 @@ describe('PageSite', () => {
         <p>x</p>
       </PageSite>,
     )
-    expect(screen.getByRole('link', { name: 'Réalisations' })).toHaveAttribute('href', '/fr/realisations')
+    expect(screen.getAllByRole('link', { name: 'Réalisations' })[0]).toHaveAttribute('href', '/fr/realisations')
+  })
+
+  it("n'a plus de page À propos : Accueil, Services, Réalisations, Contact", () => {
+    render(
+      <PageSite langue="fr" page="services" surPhoto galerieVisible>
+        <p>x</p>
+      </PageSite>,
+    )
+    expect(screen.queryByRole('link', { name: 'À propos' })).toBeNull()
+    const menu = screen.getAllByRole('navigation', { name: 'Menu principal' })[0]
+    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      'Accueil',
+      'Services',
+      'Réalisations',
+      'Contact',
+    ])
+  })
+
+  it('range le pied de page en logo, navigation, contact et entreprise', () => {
+    render(
+      <PageSite langue="nl" page="contact" surPhoto={false} galerieVisible>
+        <p>x</p>
+      </PageSite>,
+    )
+    const pied = screen.getByRole('contentinfo')
+    expect(within(pied).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Navigatie',
+      'Contact',
+      'Bedrijf',
+    ])
+    const navigation = within(pied).getByRole('navigation', { name: 'Navigatie' })
+    expect(within(navigation).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
+      '/nl',
+      '/nl/diensten',
+      '/nl/realisaties',
+      '/nl/contact',
+    ])
   })
 
   it('ouvre et ferme le menu mobile', async () => {
@@ -51,11 +88,12 @@ describe('PageSite', () => {
     await user.click(burger)
     // jsdom ne sait pas changer de page : on garde le clic, sans la navigation
     document.addEventListener('click', (e) => e.preventDefault(), { once: true })
-    await user.click(screen.getAllByRole('link', { name: 'Contact' }).at(-1)!)
+    const panneau = document.getElementById(burger.getAttribute('aria-controls')!)!
+    await user.click(within(panneau).getByRole('link', { name: 'Contact' }))
     expect(burger).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('relie la barre mobile au téléphone et au WhatsApp de Salvatore', () => {
+  it('relie la barre mobile au téléphone et au WhatsApp de BetaPro', () => {
     render(
       <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false}>
         <p>x</p>
@@ -72,7 +110,7 @@ describe('PageSite', () => {
         <p>x</p>
       </PageSite>,
     )
-    expect(screen.getByRole('link', { name: 'Diensten' })).toHaveAttribute('href', '/nl/diensten')
+    expect(screen.getAllByRole('link', { name: 'Diensten' })[0]).toHaveAttribute('href', '/nl/diensten')
     expect(screen.getByRole('link', { name: 'Teruggebeld worden' })).toHaveAttribute('href', '/nl/contact#rappel')
     expect(screen.getByRole('link', { name: 'Wettelijke vermeldingen' })).toHaveAttribute(
       'href',

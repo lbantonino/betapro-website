@@ -6,7 +6,6 @@ export type PageCle =
   | 'services'
   | 'metier'
   | 'realisations'
-  | 'aPropos'
   | 'contact'
   | 'mentions'
   | 'confidentialite'
@@ -14,7 +13,6 @@ export type PageCle =
 const SEGMENTS: Record<Exclude<PageCle, 'accueil' | 'metier'>, Record<Langue, string>> = {
   services: { fr: 'services', nl: 'diensten' },
   realisations: { fr: 'realisations', nl: 'realisaties' },
-  aPropos: { fr: 'a-propos', nl: 'over-ons' },
   contact: { fr: 'contact', nl: 'contact' },
   mentions: { fr: 'mentions-legales', nl: 'wettelijke-vermeldingen' },
   confidentialite: { fr: 'confidentialite', nl: 'privacy' },

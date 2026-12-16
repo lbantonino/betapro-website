@@ -5,14 +5,14 @@ import { chemin, type PageCle } from '@/lib/routes'
 
 export type LienMenu = { page: PageCle; libelle: string; href: string }
 
-/* Les liens du menu principal. Réalisations n'y figure que si la galerie
-   compte assez de photos. */
+/* Les liens du menu principal, repris dans le pied de page. Réalisations
+   n'y figure que si la galerie compte assez de photos. */
 export function liensMenu(langue: Langue, galerieVisible: boolean): LienMenu[] {
   const t = TEXTES[langue].menu
   const liens: LienMenu[] = [
+    { page: 'accueil', libelle: t.lienAccueil, href: chemin('accueil', langue) },
     { page: 'services', libelle: t.services, href: chemin('services', langue) },
     { page: 'realisations', libelle: t.realisations, href: chemin('realisations', langue) },
-    { page: 'aPropos', libelle: t.aPropos, href: chemin('aPropos', langue) },
     { page: 'contact', libelle: t.contact, href: chemin('contact', langue) },
   ]
   return galerieVisible ? liens : liens.filter((l) => l.page !== 'realisations')

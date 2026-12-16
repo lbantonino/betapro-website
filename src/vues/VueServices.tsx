@@ -26,7 +26,7 @@ export function VueServices({ langue, photos }: { langue: Langue; photos: PhotoS
                 <Link
                   href={chemin('metier', langue, metier.id)}
                   data-testid="ligne-metier"
-                  className="group grid bg-surface no-underline md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+                  className="group grid overflow-hidden rounded-coin bg-surface no-underline md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
                 >
                   <span className="relative block aspect-[16/10] overflow-hidden md:aspect-auto md:min-h-[280px]">
                     <Photo

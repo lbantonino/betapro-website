@@ -32,7 +32,7 @@ export function MosaiqueRealisations({ langue, photos }: { langue: Langue; photo
         </div>
         <div className="grid auto-rows-[180px] grid-cols-2 gap-3 sm:gap-4 md:auto-rows-[300px] md:grid-cols-4">
           {photos.slice(0, 4).map((photo, i) => (
-            <figure key={photo.publicId} className={`relative m-0 overflow-hidden ${CASES[i]}`}>
+            <figure key={photo.publicId} className={`relative m-0 overflow-hidden rounded-coin ${CASES[i]}`}>
               <Photo
                 publicId={photo.publicId}
                 alt={photo.legende[langue]}
@@ -40,7 +40,7 @@ export function MosaiqueRealisations({ langue, photos }: { langue: Langue; photo
                 sizes={i < 2 ? '(min-width: 768px) 50vw, 100vw' : '(min-width: 768px) 25vw, 50vw'}
                 className="absolute inset-0 h-full w-full object-cover [filter:grayscale(.15)]"
               />
-              <figcaption className="titre absolute bottom-0 left-0 bg-noir px-4 py-2.5 text-[16px] leading-tight md:text-[20px]">
+              <figcaption className="titre absolute bottom-0 left-0 rounded-tr-coin bg-noir px-4 py-2.5 text-[16px] leading-tight md:text-[20px]">
                 {photo.titre[langue]}
               </figcaption>
             </figure>

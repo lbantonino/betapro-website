@@ -46,8 +46,6 @@ function titreEtDescription(page: PageCle, langue: Langue, metier?: MetierId): {
     }
     case 'realisations':
       return { titre: t.menu.realisations, description: t.galerie.intro }
-    case 'aPropos':
-      return { titre: t.menu.aPropos, description: `${t.aPropos.intro} ${t.aPropos.zone}` }
     case 'contact':
       return { titre: t.menu.contact, description: t.contact.intro }
     case 'mentions':

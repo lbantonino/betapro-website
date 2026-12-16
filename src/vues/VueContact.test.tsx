@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { VueAPropos } from './VueAPropos'
 import { VueContact } from './VueContact'
 
 beforeEach(() => vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'demo'))
@@ -12,11 +11,17 @@ describe('VueContact', () => {
     expect(document.getElementById('rappel')).not.toBeNull()
     expect(document.getElementById('devis')).not.toBeNull()
     expect(screen.getByLabelText('Message')).toBeVisible()
-    expect(screen.getByText('BE0734.976.621')).toBeVisible()
-    expect(screen.getByRole('link', { name: '+32 477 49 24 22' })).toHaveAttribute('href', 'tel:+32477492422')
-    expect(screen.getByRole('link', { name: 'betaprosrl@hotmail.com' })).toHaveAttribute('href', 'mailto:betaprosrl@hotmail.com')
-    expect(screen.getByText('WhatsApp').closest('a')).toHaveAttribute('href', 'https://wa.me/32477492422')
-    expect(screen.getByText('Molenstraat 23, 1700 Dilbeek')).toBeVisible()
+    const coordonnees = within(screen.getByRole('complementary', { name: 'Nos coordonnées' }))
+    expect(coordonnees.getByText('BE0734.976.621')).toBeVisible()
+    expect(coordonnees.getByRole('link', { name: '+32 477 49 24 22' })).toHaveAttribute('href', 'tel:+32477492422')
+    expect(coordonnees.getByRole('link', { name: 'betaprosrl@hotmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:betaprosrl@hotmail.com',
+    )
+    expect(coordonnees.getByText('WhatsApp').closest('a')).toHaveAttribute('href', 'https://wa.me/32477492422')
+    expect(coordonnees.getByText('Molenstraat 23, 1700 Dilbeek')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Être rappelé' })).toHaveAttribute('href', '#rappel')
+    expect(screen.getByRole('link', { name: 'Demander un devis' })).toHaveAttribute('href', '#devis')
   })
 
   it('affiche les horaires et l’itinéraire vers le siège', () => {
@@ -28,16 +33,5 @@ describe('VueContact', () => {
     expect(screen.getByText('Horaires')).toBeVisible()
     expect(screen.getByText('Du lundi au vendredi, 07:00 à 16:30')).toBeVisible()
     expect(document.body.textContent).not.toContain('[')
-  })
-})
-
-describe('VueAPropos', () => {
-  it('décrit les 4 étapes et la zone', () => {
-    render(<VueAPropos langue="nl" />)
-    const etapes = screen.getAllByRole('listitem').map((li) => li.textContent)
-    expect(etapes).toEqual(expect.arrayContaining([expect.stringContaining('De oplevering')]))
-    expect(etapes.filter((e) => /Wij bellen u terug|Bezoek en offerte|De werf|De oplevering/.test(e ?? ''))).toHaveLength(4)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Over ons')
-    expect(document.body.textContent).toContain('Salvatore leidt BetaPro sinds 2019.')
   })
 })

@@ -71,7 +71,7 @@ export function MenuMobile({ langue, liens, courante }: Props) {
         <Link
           href={lienRappel(langue)}
           onClick={() => setOuvert(false)}
-          className="mt-10 flex min-h-[54px] items-center justify-center bg-rouge text-base font-semibold text-white no-underline hover:bg-rouge-survol"
+          className="mt-10 flex min-h-[54px] items-center justify-center rounded-coin bg-rouge text-base font-semibold text-white no-underline hover:bg-rouge-survol"
         >
           {t.boutons.etreRappele}
         </Link>

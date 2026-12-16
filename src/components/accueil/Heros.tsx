@@ -2,15 +2,17 @@ import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
 import { IMAGES } from '@/content/images'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
+import { IconeRappel } from '../Icones'
 import { Photo } from '../Photo'
 
-/* Le haut de l'accueil : photo de chantier, « Bâtir. Rénover. Finir. »
-   et le bloc rouge qui mène au rappel. */
+/* Le haut de l'accueil : toute la hauteur de l'écran, « Bâtir. Rénover.
+   Finir. » en grand au centre de la photo, et, à droite, une carte en
+   verre fumé (la matière de l'en-tête) qui mène au rappel. */
 export function Heros({ langue }: { langue: Langue }) {
   const t = TEXTES[langue]
   const tel = lienTelephone()
   return (
-    <section className="relative flex min-h-[680px] items-end overflow-hidden md:h-[860px]">
+    <section aria-labelledby="titre-heros" className="hauteur-heros relative flex flex-col overflow-hidden">
       <Photo
         publicId={IMAGES.heros.publicId}
         alt={IMAGES.heros.alt[langue]}
@@ -20,34 +22,46 @@ export function Heros({ langue }: { langue: Langue }) {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.7)_0%,rgba(0,0,0,0)_70%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_50%_48%,rgba(0,0,0,.5)_0%,rgba(0,0,0,0)_100%),linear-gradient(180deg,rgba(0,0,0,.35)_0%,rgba(0,0,0,0)_30%,rgba(0,0,0,0)_60%,rgba(0,0,0,.65)_100%)]"
       />
-      <div className="marges relative w-full pt-36 pb-12 md:pb-[72px]">
-        <div className="conteneur flex flex-wrap items-end justify-between gap-10">
-          <div>
-            <h1 className="titre m-0 text-[clamp(48px,5.4vw,78px)] leading-[0.95]">
+      <div className="marges relative flex flex-1 flex-col pt-24 pb-20 md:pt-32 md:pb-10">
+        <div className="conteneur relative flex flex-1 flex-col gap-8 md:gap-10">
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <h1
+              id="titre-heros"
+              className="titre m-0 text-[clamp(54px,8.4vw,150px)] leading-[0.88] tracking-[0.005em] [text-shadow:0_2px_30px_rgba(0,0,0,.35)]"
+            >
               {t.accueil.titre.map((mot, i) => (
-                <span key={mot} className="block">
+                <span key={mot} className="block md:inline">
                   {mot}
                   {i < t.accueil.titre.length - 1 && ' '}
                 </span>
               ))}
             </h1>
-            <div aria-hidden="true" className="my-8 h-[3px] w-16 bg-rouge" />
-            <p className="m-0 max-w-[500px] text-[19px] leading-[1.55]">{t.accueil.accroche}</p>
+            <div aria-hidden="true" className="my-6 h-[3px] w-20 bg-rouge md:my-9 md:w-24" />
+            <p className="m-0 max-w-[640px] text-[17px] leading-[1.5] text-white/90 md:text-[21px] md:leading-[1.55]">
+              {t.accueil.accroche.map((phrase) => (
+                <span key={phrase} className="block">
+                  {phrase}
+                </span>
+              ))}
+            </p>
           </div>
-          <div className="w-full bg-rouge p-8 sm:w-[380px]">
-            <p className="titre m-0 text-[26px] leading-[1.1]">{t.accueil.blocRouge}</p>
+
+          <div className="w-full rounded-coin border border-white/10 bg-black/60 p-5 backdrop-blur-md sm:ml-auto sm:max-w-[360px] sm:p-6 lg:absolute lg:right-0 lg:bottom-0">
+            <p className="titre m-0 text-[26px] leading-none">{t.accueil.ctaTitre}</p>
+            <p className="mt-2 mb-0 text-[15px] leading-[1.5] text-texte">{t.accueil.ctaTexte}</p>
             <a
               href="#rappel"
-              className="mt-6 flex min-h-[52px] items-center justify-center bg-noir text-base font-semibold text-white no-underline transition-colors hover:bg-surface"
+              className="mt-5 flex min-h-12 items-center justify-center gap-2.5 rounded-coin bg-rouge text-base font-semibold text-white no-underline transition-colors hover:bg-rouge-survol"
             >
+              <IconeRappel />
               {t.boutons.choisirMoment}
             </a>
-            <p className="mt-3.5 mb-0 text-center text-[15px] text-white">
+            <p className="mt-3 mb-0 text-center text-[14px] text-texte-2">
               {t.accueil.ouAppelez}{' '}
               {tel ? (
-                <a href={tel} className="font-semibold text-white">
+                <a href={tel} className="font-semibold whitespace-nowrap text-white no-underline hover:underline">
                   {ENTREPRISE.telephoneAffiche}
                 </a>
               ) : (

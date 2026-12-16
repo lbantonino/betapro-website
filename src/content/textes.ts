@@ -24,14 +24,16 @@ export type Textes = {
     navigation: string
     accueil: string
     services: string
+    /** Le lien « Accueil » du menu (le logo garde son nom complet). */
+    lienAccueil: string
     realisations: string
-    aPropos: string
     contact: string
     ouvrir: string
     fermer: string
     langue: string
   }
   piedDePage: {
+    navigation: string
     contact: string
     entreprise: string
     zone: string
@@ -84,11 +86,18 @@ export type Textes = {
     succesTitre: string
     /** {jour} et {moment} sont remplacés par le choix du client. */
     succes: string
+    /** Les deux groupes du formulaire : le moment, puis la personne. */
+    quand: string
+    qui: string
+    etapesTitre: string
+    etapes: { titre: string; texte: string }[]
   }
   accueil: {
     titre: string[]
-    accroche: string
-    blocRouge: string
+    /** Deux phrases, une par ligne. */
+    accroche: string[]
+    ctaTitre: string
+    ctaTexte: string
     ouAppelez: string
     metiersTitre: string
     metiersIntro: string
@@ -122,16 +131,8 @@ export type Textes = {
     progression: string
     succesTitre: string
     succes: string
-  }
-  aPropos: {
-    intro: string
-    equipeTitre: string
-    /** {depuis} est remplacé par l'année où Salvatore a commencé. */
-    equipe: string[]
-    etapesTitre: string
-    etapes: { titre: string; texte: string }[]
-    zoneTitre: string
-    zone: string
+    /** Les trois parties du formulaire, dans l'ordre. */
+    parties: string[]
   }
   contact: {
     intro: string
@@ -151,14 +152,15 @@ export const TEXTES: Record<Langue, Textes> = {
       navigation: 'Menu principal',
       accueil: 'BetaPro, accueil',
       services: 'Services',
+      lienAccueil: 'Accueil',
       realisations: 'Réalisations',
-      aPropos: 'À propos',
       contact: 'Contact',
       ouvrir: 'Ouvrir le menu',
       fermer: 'Fermer le menu',
       langue: 'Langue',
     },
     piedDePage: {
+      navigation: 'Navigation',
       contact: 'Contact',
       entreprise: 'Entreprise',
       zone: 'Partout en Belgique',
@@ -223,7 +225,7 @@ export const TEXTES: Record<Langue, Textes> = {
     rappel: {
       titre: 'Être rappelé',
       intro:
-        "Indiquez quand vous êtes joignable. Salvatore vous appelle à ce moment-là, ou vous confirme l'heure exacte.",
+        "Indiquez quand vous êtes joignable. BetaPro vous appelle à ce moment-là, ou vous confirme l'heure exacte.",
       jour: 'Jour',
       moment: 'Moment',
       precisions: 'Ajouter des précisions (facultatif)',
@@ -231,12 +233,22 @@ export const TEXTES: Record<Langue, Textes> = {
       attente: 'Chargement…',
       succesTitre: 'Demande envoyée',
       succes:
-        "Salvatore a bien reçu votre demande. Il vous rappelle {jour}, {moment}, ou vous confirme l'heure exacte.",
+        "BetaPro a bien reçu votre demande. Nous vous rappelons {jour}, {moment}, ou vous confirmons l'heure exacte.",
+      quand: 'Quand vous rappeler',
+      qui: 'Vos coordonnées',
+      etapesTitre: 'Comment se passe un chantier',
+      etapes: [
+        { titre: 'On vous rappelle', texte: 'Au jour et au moment choisis, pour comprendre votre projet.' },
+        { titre: 'Visite et devis', texte: 'Nous voyons les lieux, prenons les mesures et remettons un devis détaillé.' },
+        { titre: 'Le chantier', texte: "Une seule équipe coordonne tous les métiers, dans l'ordre." },
+        { titre: 'La réception', texte: 'Vous faites le tour des travaux avec nous avant la réception.' },
+      ],
     },
     accueil: {
       titre: ['Bâtir.', 'Rénover.', 'Finir.'],
-      accroche: 'Construction et rénovation partout en Belgique. Tous les métiers du bâtiment, une seule équipe.',
-      blocRouge: 'Un projet ? Salvatore vous rappelle.',
+      accroche: ['Construction et rénovation partout en Belgique.', 'Tous les métiers du bâtiment, une seule équipe.'],
+      ctaTitre: 'Un projet ?',
+      ctaTexte: 'BetaPro vous rappelle au moment qui vous arrange.',
       ouAppelez: 'ou appelez le',
       metiersTitre: 'Tous les corps de métier',
       metiersIntro: 'Un seul devis, une seule équipe, un seul numéro. BetaPro coordonne chaque étape de votre chantier.',
@@ -268,7 +280,7 @@ export const TEXTES: Record<Langue, Textes> = {
     devis: {
       titre: 'Demander un devis',
       intro:
-        'Décrivez votre projet et ajoutez quelques photos si vous en avez. Salvatore vous recontacte pour en parler et fixer une visite.',
+        'Décrivez votre projet et ajoutez quelques photos si vous en avez. BetaPro vous recontacte pour en parler et fixer une visite.',
       commune: 'Commune du chantier',
       travaux: 'Types de travaux',
       description: 'Description du projet',
@@ -278,27 +290,11 @@ export const TEXTES: Record<Langue, Textes> = {
       retirer: 'Retirer',
       progression: 'Envoi des photos : {fait} sur {total}',
       succesTitre: 'Demande de devis envoyée',
-      succes: 'Salvatore a bien reçu votre demande. Il vous recontacte pour en parler et fixer une visite.',
-    },
-    aPropos: {
-      intro: "Une entreprise générale du bâtiment, dirigée par Salvatore depuis Dilbeek.",
-      equipeTitre: 'Salvatore et son équipe',
-      equipe: [
-        "Salvatore dirige BetaPro depuis {depuis}. Avec son équipe, il prend en charge les chantiers de construction et de rénovation, du gros œuvre à la finition.",
-        "Vous gardez le même interlocuteur du premier appel à la réception des travaux : c'est lui qui vous rappelle, visite le chantier et suit chaque étape.",
-      ],
-      etapesTitre: 'Comment se passe un chantier',
-      etapes: [
-        { titre: 'On vous rappelle', texte: 'Vous choisissez le jour et le moment. Salvatore vous appelle pour comprendre votre projet.' },
-        { titre: 'Visite et devis', texte: 'Il passe voir les lieux, prend les mesures et vous remet un devis détaillé.' },
-        { titre: 'Le chantier', texte: "Une seule équipe coordonne tous les métiers, dans l'ordre où ils doivent intervenir." },
-        { titre: 'La réception', texte: 'Vous faites le tour des travaux avec Salvatore avant la réception.' },
-      ],
-      zoneTitre: 'Partout en Belgique, depuis Dilbeek',
-      zone: "BetaPro intervient dans tout le pays. Indiquez la commune du chantier quand vous demandez un rappel ou un devis.",
+      succes: 'BetaPro a bien reçu votre demande. Nous vous recontactons pour en parler et fixer une visite.',
+      parties: ['Vos coordonnées', 'Votre projet', 'Vos photos'],
     },
     contact: {
-      intro: 'Choisissez quand Salvatore vous rappelle, ou décrivez votre projet pour recevoir un devis.',
+      intro: 'Choisissez quand BetaPro vous rappelle, ou décrivez votre projet pour recevoir un devis.',
       coordonnees: 'Nos coordonnées',
       telephone: 'Téléphone',
       email: 'E-mail',
@@ -313,14 +309,15 @@ export const TEXTES: Record<Langue, Textes> = {
       navigation: 'Hoofdmenu',
       accueil: 'BetaPro, startpagina',
       services: 'Diensten',
+      lienAccueil: 'Home',
       realisations: 'Realisaties',
-      aPropos: 'Over ons',
       contact: 'Contact',
       ouvrir: 'Menu openen',
       fermer: 'Menu sluiten',
       langue: 'Taal',
     },
     piedDePage: {
+      navigation: 'Navigatie',
       contact: 'Contact',
       entreprise: 'Bedrijf',
       zone: 'In heel België',
@@ -385,7 +382,7 @@ export const TEXTES: Record<Langue, Textes> = {
     rappel: {
       titre: 'Teruggebeld worden',
       intro:
-        'Laat weten wanneer u bereikbaar bent. Salvatore belt u op dat moment, of bevestigt u het exacte uur.',
+        'Laat weten wanneer u bereikbaar bent. BetaPro belt u op dat moment, of bevestigt u het exacte uur.',
       jour: 'Dag',
       moment: 'Moment',
       precisions: 'Details toevoegen (optioneel)',
@@ -393,12 +390,22 @@ export const TEXTES: Record<Langue, Textes> = {
       attente: 'Laden…',
       succesTitre: 'Aanvraag verzonden',
       succes:
-        'Salvatore heeft uw aanvraag goed ontvangen. Hij belt u terug op {jour}, {moment}, of bevestigt u het exacte uur.',
+        'BetaPro heeft uw aanvraag goed ontvangen. Wij bellen u terug op {jour}, {moment}, of bevestigen u het exacte uur.',
+      quand: 'Wanneer terugbellen',
+      qui: 'Uw gegevens',
+      etapesTitre: 'Zo verloopt een werf',
+      etapes: [
+        { titre: 'Wij bellen u terug', texte: 'Op de gekozen dag en het gekozen moment, om uw project te begrijpen.' },
+        { titre: 'Bezoek en offerte', texte: 'Wij bekijken de ruimte, nemen de maten en bezorgen een gedetailleerde offerte.' },
+        { titre: 'De werf', texte: 'Eén ploeg coördineert alle vakken, in de juiste volgorde.' },
+        { titre: 'De oplevering', texte: 'U overloopt de werken samen met ons vóór de oplevering.' },
+      ],
     },
     accueil: {
       titre: ['Bouwen.', 'Renoveren.', 'Afwerken.'],
-      accroche: 'Bouw en renovatie in heel België. Alle bouwvakken, één ploeg.',
-      blocRouge: 'Een project? Salvatore belt u terug.',
+      accroche: ['Bouw en renovatie in heel België.', 'Alle bouwvakken, één ploeg.'],
+      ctaTitre: 'Een project?',
+      ctaTexte: 'BetaPro belt u terug op een moment dat u past.',
       ouAppelez: 'of bel',
       metiersTitre: 'Alle bouwvakken',
       metiersIntro: 'Eén offerte, één ploeg, één nummer. BetaPro coördineert elke stap van uw werf.',
@@ -430,7 +437,7 @@ export const TEXTES: Record<Langue, Textes> = {
     devis: {
       titre: 'Offerte aanvragen',
       intro:
-        "Beschrijf uw project en voeg enkele foto's toe als u die hebt. Salvatore neemt contact met u op om het te bespreken en een bezoek te plannen.",
+        "Beschrijf uw project en voeg enkele foto's toe als u die hebt. BetaPro neemt contact met u op om het te bespreken en een bezoek te plannen.",
       commune: 'Gemeente van de werf',
       travaux: 'Soort werken',
       description: 'Beschrijving van het project',
@@ -440,27 +447,11 @@ export const TEXTES: Record<Langue, Textes> = {
       retirer: 'Verwijderen',
       progression: "Foto's verzenden: {fait} van {total}",
       succesTitre: 'Offerteaanvraag verzonden',
-      succes: 'Salvatore heeft uw aanvraag goed ontvangen. Hij neemt contact met u op om ze te bespreken en een bezoek te plannen.',
-    },
-    aPropos: {
-      intro: 'Een algemene bouwonderneming, geleid door Salvatore vanuit Dilbeek.',
-      equipeTitre: 'Salvatore en zijn ploeg',
-      equipe: [
-        'Salvatore leidt BetaPro sinds {depuis}. Met zijn ploeg neemt hij bouw- en renovatiewerven op zich, van ruwbouw tot afwerking.',
-        'U houdt dezelfde contactpersoon van het eerste telefoontje tot de oplevering: hij belt u terug, bezoekt de werf en volgt elke stap op.',
-      ],
-      etapesTitre: 'Zo verloopt een werf',
-      etapes: [
-        { titre: 'Wij bellen u terug', texte: 'U kiest de dag en het moment. Salvatore belt u om uw project te begrijpen.' },
-        { titre: 'Bezoek en offerte', texte: 'Hij komt ter plaatse, neemt de maten en bezorgt u een gedetailleerde offerte.' },
-        { titre: 'De werf', texte: 'Eén ploeg coördineert alle vakken, in de volgorde waarin ze moeten tussenkomen.' },
-        { titre: 'De oplevering', texte: 'U overloopt de werken samen met Salvatore vóór de oplevering.' },
-      ],
-      zoneTitre: 'Overal in België, vanuit Dilbeek',
-      zone: 'BetaPro werkt in het hele land. Vermeld de gemeente van de werf wanneer u een terugbelverzoek of een offerte aanvraagt.',
+      succes: 'BetaPro heeft uw aanvraag goed ontvangen. Wij nemen contact met u op om ze te bespreken en een bezoek te plannen.',
+      parties: ['Uw gegevens', 'Uw project', "Uw foto's"],
     },
     contact: {
-      intro: 'Kies wanneer Salvatore u terugbelt, of beschrijf uw project om een offerte te krijgen.',
+      intro: 'Kies wanneer BetaPro u terugbelt, of beschrijf uw project om een offerte te krijgen.',
       coordonnees: 'Onze gegevens',
       telephone: 'Telefoon',
       email: 'E-mail',

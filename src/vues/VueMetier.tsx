@@ -49,7 +49,7 @@ export function VueMetier({ langue, metier: id, photos }: { langue: Langue; meti
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {chantiers.map((photo) => (
                 <figure key={photo.publicId} className="m-0">
-                  <div className="relative aspect-[4/3] overflow-hidden">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-coin">
                     <Photo
                       publicId={photo.publicId}
                       alt={photo.legende[langue]}

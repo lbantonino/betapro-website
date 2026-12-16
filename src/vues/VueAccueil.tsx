@@ -1,6 +1,6 @@
 import { Heros } from '@/components/accueil/Heros'
 import { MosaiqueRealisations } from '@/components/accueil/MosaiqueRealisations'
-import { RenovationComplete } from '@/components/accueil/RenovationComplete'
+import { ConstruireRenover } from '@/components/accueil/ConstruireRenover'
 import { SectionRappel } from '@/components/accueil/SectionRappel'
 import { TuilesMetiers } from '@/components/accueil/TuilesMetiers'
 import { connue, ENTREPRISE } from '@/content/entreprise'
@@ -50,7 +50,7 @@ export function VueAccueil({ langue, photos }: { langue: Langue; photos: Photo[]
             <p className="m-0 max-w-[420px] text-[17px] leading-[1.6] text-texte-2">{t.accueil.metiersIntro}</p>
           </div>
           <TuilesMetiers langue={langue} photos={photos} />
-          <RenovationComplete langue={langue} />
+          <ConstruireRenover langue={langue} />
         </div>
       </section>
       {galerieVisible(photos) && <MosaiqueRealisations langue={langue} photos={photos} />}

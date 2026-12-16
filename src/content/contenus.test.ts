@@ -69,13 +69,28 @@ describe('textes', () => {
   })
 })
 
+describe('textes', () => {
+  it('parlent de BetaPro, jamais de Salvatore', () => {
+    expect(JSON.stringify(TEXTES)).not.toContain('Salvatore')
+    expect(JSON.stringify(METIERS)).not.toContain('Salvatore')
+  })
+
+  it('posent la phrase du héros sur deux lignes', () => {
+    expect(TEXTES.fr.accueil.accroche).toEqual([
+      'Construction et rénovation partout en Belgique.',
+      'Tous les métiers du bâtiment, une seule équipe.',
+    ])
+    expect(TEXTES.nl.accueil.accroche).toHaveLength(2)
+  })
+})
+
 describe('entreprise', () => {
   it('porte les données connues', () => {
     expect(ENTREPRISE.bce).toBe('BE0734.976.621')
     expect(ENTREPRISE.commune).toBe('Dilbeek')
   })
 
-  it('donne les liens du téléphone, de WhatsApp et de l’e-mail de Salvatore', () => {
+  it('donne les liens du téléphone, de WhatsApp et de l’e-mail de BetaPro', () => {
     expect(lienTelephone()).toBe('tel:+32477492422')
     expect(lienWhatsApp()).toBe('https://wa.me/32477492422')
     expect(lienEmail()).toBe('mailto:betaprosrl@hotmail.com')

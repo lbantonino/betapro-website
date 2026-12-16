@@ -48,7 +48,7 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
   }
 
   const classeFiltre = (actif: boolean) =>
-    `min-h-11 border px-4 text-[15px] font-semibold transition-colors ${
+    `min-h-11 cursor-pointer rounded-coin border px-4 text-[15px] font-semibold transition-colors ${
       actif ? 'border-rouge bg-rouge text-white' : 'border-bordure text-texte-2 hover:border-white hover:text-white'
     }`
 
@@ -72,7 +72,7 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
       </div>
 
       {affichees.length === 0 ? (
-        <div className="border border-bordure p-8 md:p-12">
+        <div className="rounded-coin border border-bordure p-8 md:p-12">
           <p role="status" className="m-0 max-w-[560px] text-[17px] leading-[1.6]">
             {t.aucune}
           </p>
@@ -87,7 +87,7 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           {affichees.map((photo, i) => (
-            <figure key={photo.publicId} className="relative m-0 aspect-[4/3] overflow-hidden">
+            <figure key={photo.publicId} className="relative m-0 aspect-[4/3] overflow-hidden rounded-coin">
               <button
                 type="button"
                 aria-label={`${t.agrandir} ${photo.titre[langue]}`}
@@ -106,7 +106,7 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
                   className="h-full w-full object-cover transition-[transform,filter] duration-[600ms] ease-out [filter:grayscale(.15)] group-hover:[filter:grayscale(0)] motion-safe:group-hover:scale-[1.03]"
                 />
               </button>
-              <figcaption className="titre pointer-events-none absolute bottom-0 left-0 max-w-full bg-noir px-4 py-2.5 text-[16px] leading-tight md:text-[20px]">
+              <figcaption className="titre pointer-events-none absolute bottom-0 left-0 max-w-full rounded-tr-coin bg-noir px-4 py-2.5 text-[16px] leading-tight md:text-[20px]">
                 {photo.titre[langue]}
               </figcaption>
             </figure>

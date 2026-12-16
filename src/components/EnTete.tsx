@@ -5,47 +5,57 @@ import { liensMenu, pageDuMenu, type ContextePage } from './liens'
 import { MenuMobile } from './MenuMobile'
 import { SelecteurLangue } from './SelecteurLangue'
 
-type Props = ContextePage & { surPhoto: boolean; galerieVisible: boolean }
+type Props = ContextePage & { galerieVisible: boolean }
 
-/* L'en-tête : logo, menu, FR / NL. Posé sur la photo du haut de page quand
-   il y en a une, sinon sur fond noir avec un filet. */
-export function EnTete({ langue, page, metier, surPhoto, galerieVisible }: Props) {
+/* L'en-tête : un bandeau noir translucide qui flotte en haut de l'écran,
+   sur toutes les pages, et reste en place au défilement. Le flou est posé
+   sur un calque à part : posé sur l'en-tête lui-même, il enfermerait le
+   panneau plein écran du menu mobile dans le bandeau. */
+export function EnTete({ langue, page, metier, galerieVisible }: Props) {
   const liens = liensMenu(langue, galerieVisible)
   const courante = pageDuMenu(page)
   const t = TEXTES[langue]
   return (
-    <header
-      className={`marges z-30 py-5 md:py-7 ${surPhoto ? 'absolute inset-x-0 top-0' : 'relative border-b border-bordure bg-noir'}`}
-    >
-      <div className="conteneur flex items-center justify-between gap-6">
-        <Link
-          href={chemin('accueil', langue)}
-          aria-label={t.menu.accueil}
-          className="relative z-50 flex items-center gap-3.5 no-underline"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-          <img src="/logo/monogramme.webp" alt="" width={30} height={46} className="h-9 w-auto md:h-[46px]" />
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-          <img src="/logo/nom.webp" alt="" width={115} height={17} className="h-[14px] w-auto md:h-[17px]" />
-        </Link>
-        <nav aria-label={t.menu.navigation} className="hidden md:block">
-          <ul className="m-0 flex list-none gap-9 p-0 text-[15px] font-medium tracking-[0.04em]">
-            {liens.map((l) => (
-              <li key={l.page}>
-                <Link
-                  href={l.href}
-                  aria-current={l.page === courante ? 'page' : undefined}
-                  className={`no-underline hover:text-white ${l.page === courante ? 'text-white' : 'text-texte'}`}
-                >
-                  {l.libelle}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="relative z-50 flex items-center gap-4">
-          <SelecteurLangue langue={langue} page={page} metier={metier} />
-          <MenuMobile langue={langue} liens={liens} courante={courante} />
+    <header className="marges fixed inset-x-0 top-0 z-40 pt-3 md:pt-4">
+      <div className="conteneur relative">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 rounded-coin border border-white/10 bg-black/75 shadow-[0_10px_30px_rgba(0,0,0,.35)] backdrop-blur-md"
+        />
+        <div className="relative flex items-center justify-between gap-6 py-2.5 pr-3 pl-4 md:py-3 md:pr-4 md:pl-6">
+          <Link
+            href={chemin('accueil', langue)}
+            aria-label={t.menu.accueil}
+            className="relative z-50 flex items-center gap-3 no-underline"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
+            <img src="/logo/monogramme.webp" alt="" width={30} height={46} className="h-8 w-auto md:h-10" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
+            <img src="/logo/nom.webp" alt="" width={115} height={17} className="h-[13px] w-auto md:h-[15px]" />
+          </Link>
+          <nav aria-label={t.menu.navigation} className="hidden md:block">
+            <ul className="m-0 flex list-none gap-8 p-0 text-[15px] font-medium tracking-[0.04em] lg:gap-10">
+              {liens.map((l) => (
+                <li key={l.page}>
+                  <Link
+                    href={l.href}
+                    aria-current={l.page === courante ? 'page' : undefined}
+                    className={`relative py-1 no-underline transition-colors hover:text-white ${
+                      l.page === courante
+                        ? 'text-white after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-rouge'
+                        : 'text-texte'
+                    }`}
+                  >
+                    {l.libelle}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="relative z-50 flex items-center gap-4">
+            <SelecteurLangue langue={langue} page={page} metier={metier} />
+            <MenuMobile langue={langue} liens={liens} courante={courante} />
+          </div>
         </div>
       </div>
     </header>

@@ -24,7 +24,7 @@ export function TuilesMetiers({ langue, photos }: { langue: Langue; photos: Phot
             <Link
               href={chemin('metier', langue, id)}
               data-testid={`tuile-${id}`}
-              className="group relative block aspect-square overflow-hidden no-underline"
+              className="group relative block aspect-square overflow-hidden rounded-coin no-underline"
             >
               <Photo
                 publicId={photo?.publicId ?? image.publicId}
@@ -46,7 +46,7 @@ export function TuilesMetiers({ langue, photos }: { langue: Langue; photos: Phot
       <li>
         <a
           href="#rappel"
-          className="flex aspect-square flex-col justify-between bg-rouge p-5 no-underline transition-colors hover:bg-rouge-survol sm:p-7"
+          className="flex aspect-square flex-col justify-between rounded-coin bg-rouge p-5 no-underline transition-colors hover:bg-rouge-survol sm:p-7"
         >
           <span className="titre text-[20px] leading-[1.05] sm:text-[30px]">{t.accueil.tuileRouge}</span>
           <span className="text-[15px] font-semibold text-white sm:text-base">

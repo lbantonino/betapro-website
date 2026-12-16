@@ -68,8 +68,8 @@ describe('FormulaireRappel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Demander un rappel' }))
     await act(async () => finir({ etat: 'succes' }))
-    expect(await screen.findByText(/Salvatore a bien reçu votre demande/)).toHaveTextContent(
-      'Il vous rappelle lundi 21 décembre, soir',
+    expect(await screen.findByText(/BetaPro a bien reçu votre demande/)).toHaveTextContent(
+      'Nous vous rappelons lundi 21 décembre, soir',
     )
   })
 

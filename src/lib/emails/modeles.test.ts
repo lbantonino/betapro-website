@@ -55,11 +55,16 @@ describe('emailConfirmationClient', () => {
     expect(fr.a).toBe('jean@example.be')
     expect(fr.sujet).toBe('Votre demande de rappel chez BetaPro')
     expect(fr.texte).toContain(
-      "Salvatore a bien reçu votre demande. Il vous rappelle mardi 22 décembre, soir, ou vous confirme l'heure exacte.",
+      "BetaPro a bien reçu votre demande. Nous vous rappelons mardi 22 décembre, soir, ou vous confirmons l'heure exacte.",
     )
+    expect(fr.texte).toContain("L'équipe BetaPro")
+    expect(fr.texte + fr.html).not.toContain('Salvatore')
+    const devis = emailConfirmationClient(devisFr)!
+    expect(devis.texte + devis.html).not.toContain('Salvatore')
     const nl = emailConfirmationClient({ ...rappelNl, email: 'an@example.be' })!
     expect(nl.sujet).toBe('Uw terugbelverzoek bij BetaPro')
     expect(nl.texte).toContain('op dinsdag 22 december, avond')
+    expect(nl.texte + nl.html).not.toContain('Salvatore')
     expect(emailConfirmationClient(devisFr)!.sujet).toBe('Votre demande de devis chez BetaPro')
     expect(emailConfirmationClient({ ...devisFr, langue: 'nl' })!.sujet).toBe('Uw offerteaanvraag bij BetaPro')
   })
@@ -73,10 +78,10 @@ describe('emailConfirmationClient', () => {
 describe('WhatsApp', () => {
   it('prépare le message dans la langue du client', () => {
     expect(messageWhatsAppClient(rappelFr)).toBe(
-      'Bonjour Jean, ici Salvatore de BetaPro, suite à votre demande sur notre site.',
+      'Bonjour Jean, ici BetaPro, suite à votre demande sur notre site.',
     )
     expect(messageWhatsAppClient(rappelNl)).toBe(
-      'Goeiedag Jean, hier Salvatore van BetaPro, naar aanleiding van uw aanvraag op onze website.',
+      'Goeiedag Jean, hier BetaPro, naar aanleiding van uw aanvraag op onze website.',
     )
     expect(lienWhatsAppVers('+32470123456', 'a b')).toBe('https://wa.me/32470123456?text=a%20b')
   })

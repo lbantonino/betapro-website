@@ -5,7 +5,8 @@ import type { ContextePage } from './liens'
 import { PiedDePage } from './PiedDePage'
 
 type Props = ContextePage & {
-  /** L'en-tête est posé sur la photo du haut de page. */
+  /** La page commence par une photo : l'en-tête flotte dessus. Sinon, un
+      espace de sa hauteur garde le titre visible sous lui. */
   surPhoto: boolean
   galerieVisible: boolean
   children: React.ReactNode
@@ -23,11 +24,12 @@ export function PageSite({ langue, page, metier, surPhoto, galerieVisible, child
       >
         {TEXTES[langue].lienEvitement}
       </a>
-      <div className="relative">
-        <EnTete langue={langue} page={page} metier={metier} surPhoto={surPhoto} galerieVisible={galerieVisible} />
-        <main id="contenu">{children}</main>
-      </div>
-      <PiedDePage langue={langue} page={page} metier={metier} />
+      <EnTete langue={langue} page={page} metier={metier} galerieVisible={galerieVisible} />
+      <main id="contenu">
+        {!surPhoto && <div aria-hidden="true" className="h-16 md:h-20" />}
+        {children}
+      </main>
+      <PiedDePage langue={langue} page={page} metier={metier} galerieVisible={galerieVisible} />
       <div aria-hidden="true" className="h-16 md:hidden" />
       <BarreMobile langue={langue} />
     </>

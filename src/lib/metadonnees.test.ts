@@ -33,7 +33,7 @@ describe('metadonnees', () => {
 
   it('suit SITE_URL et décrit chaque page dans sa langue', () => {
     vi.stubEnv('SITE_URL', 'https://betapro.be/')
-    expect(metadonnees('aPropos', 'nl').alternates?.canonical).toBe('https://betapro.be/nl/over-ons')
+    expect(metadonnees('services', 'nl').alternates?.canonical).toBe('https://betapro.be/nl/diensten')
     expect(metadonnees('contact', 'nl').title).toBe('Contact · BetaPro')
     expect(metadonnees('accueil', 'fr').title).toEqual({ absolute: expect.stringContaining('BetaPro') })
   })
@@ -42,7 +42,8 @@ describe('metadonnees', () => {
 describe('sitemap', () => {
   it('liste les pages des deux langues, sans Réalisations tant que la galerie est cachée', async () => {
     const urls = (await sitemap()).map((e) => e.url)
-    expect(urls).toContain('http://localhost:3000/nl/over-ons')
+    expect(urls).toContain('http://localhost:3000/nl/contact')
+    expect(urls.some((u) => /a-propos|over-ons/.test(u))).toBe(false)
     expect(urls).toContain('http://localhost:3000/fr/services/renovation-complete')
     expect(urls.some((u) => u.includes('realisati'))).toBe(false)
     photos.liste = [p(), p(), p(), p()]

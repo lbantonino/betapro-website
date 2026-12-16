@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { p } from '@/lib/photos/essai'
 import { VueAccueil } from './VueAccueil'
@@ -19,6 +19,35 @@ describe('VueAccueil', () => {
     expect(screen.getByRole('link', { name: 'Choisir un moment' })).toHaveAttribute('href', '#rappel')
     expect(document.getElementById('rappel')).not.toBeNull()
     expect(screen.getByRole('heading', { name: 'Être rappelé' })).toBeVisible()
+  })
+
+  it('propose les deux projets : construire et rénover', () => {
+    render(<VueAccueil langue="fr" photos={[]} />)
+    const construire = screen.getByRole('heading', { level: 3, name: 'Construction neuve' }).closest('article')!
+    const renover = screen.getByRole('heading', { level: 3, name: 'Rénovation complète' }).closest('article')!
+    expect(within(construire).getByRole('link', { name: /Voir le détail/ })).toHaveAttribute(
+      'href',
+      '/fr/services/construction-neuve',
+    )
+    expect(within(renover).getByRole('link', { name: /Voir le détail/ })).toHaveAttribute(
+      'href',
+      '/fr/services/renovation-complete',
+    )
+    expect(within(construire).getByRole('link', { name: 'Parler de mon projet' })).toHaveAttribute('href', '#rappel')
+    expect(within(construire).getByRole('img').getAttribute('srcset')).toContain('betapro/site/maison-contemporaine')
+  })
+
+  it('montre les 4 étapes d’un chantier à côté du rappel', () => {
+    render(<VueAccueil langue="fr" photos={[]} />)
+    const rappel = document.getElementById('rappel')!
+    const etapes = within(rappel).getByRole('list', { name: 'Comment se passe un chantier' })
+    expect(within(etapes).getAllByRole('listitem').map((li) => li.querySelector('h3')!.textContent)).toEqual([
+      'On vous rappelle',
+      'Visite et devis',
+      'Le chantier',
+      'La réception',
+    ])
+    expect(within(rappel).getByRole('img').getAttribute('srcset')).toContain('betapro/site/plans')
   })
 
   it('montre les vraies photos et la mosaïque dès 4 photos', () => {

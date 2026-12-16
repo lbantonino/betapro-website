@@ -2,12 +2,12 @@ import type { Langue } from '@/lib/i18n'
 
 /* Les images fixes du site, toutes dans Cloudinary sous betapro/site/.
    Les changer demande une mise en production. Les photos de chantier
-   publiées par Salvatore, elles, viennent de l'admin. */
+   publiées depuis l'admin, elles, viennent de la galerie. */
 export type CleImage =
   | 'heros'
   | 'renovationComplete'
   | 'rappel'
-  | 'aPropos'
+  | 'contact'
   | 'services'
   | 'grosOeuvre'
   | 'toiture'
@@ -35,18 +35,18 @@ export const IMAGES: Record<CleImage, ImageFixe> = {
     },
   },
   rappel: {
-    publicId: 'betapro/site/maison-briques-nuit',
-    alt: {
-      fr: "Maison en briques éclairée de l'intérieur, à la tombée de la nuit",
-      nl: 'Bakstenen huis met verlichte ramen bij valavond',
-    },
-    position: 'center 80%',
-  },
-  aPropos: {
     publicId: 'betapro/site/plans',
     alt: {
       fr: 'Homme qui consulte des plans de construction dans une pièce en travaux',
       nl: 'Man die bouwplannen bekijkt in een ruimte in opbouw',
+    },
+    position: 'center 30%',
+  },
+  contact: {
+    publicId: 'betapro/site/salon-sombre',
+    alt: {
+      fr: 'Salon rénové aux tons sombres, canapé et table basse, mur à lattes éclairé',
+      nl: 'Gerenoveerde woonkamer in donkere tinten, met zetel, salontafel en verlichte latwand',
     },
   },
   services: {
