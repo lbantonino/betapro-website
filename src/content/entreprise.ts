@@ -13,8 +13,8 @@ export const ENTREPRISE = {
   telephoneE164: '+32477492422' as string | null,
   whatsappE164: '+32477492422' as string | null,
   email: 'betaprosrl@hotmail.com',
-  /** La rue et le numéro du siège, pas encore donnés. */
-  adresse: '',
+  /** La rue et le numéro du siège. */
+  adresse: 'Molenstraat 23',
   /** L'année où Salvatore a commencé. */
   depuis: '2019',
   horaires: { fr: 'Du lundi au vendredi, 07:00 à 16:30', nl: 'Maandag tot vrijdag, 07:00 tot 16:30' } as Record<Langue, string>,

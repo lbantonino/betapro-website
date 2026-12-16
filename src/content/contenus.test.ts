@@ -81,8 +81,10 @@ describe('entreprise', () => {
     expect(lienEmail()).toBe('mailto:betaprosrl@hotmail.com')
   })
 
-  it('montre la commune seule et aucun itinéraire tant que la rue n’est pas donnée', () => {
-    expect(adressePostale()).toBe('1700 Dilbeek')
-    expect(lienItineraire()).toBeNull()
+  it('donne l’adresse complète du siège et l’itinéraire vers Google Maps', () => {
+    expect(adressePostale()).toBe('Molenstraat 23, 1700 Dilbeek')
+    expect(lienItineraire()).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=Molenstraat%2023%2C%201700%20Dilbeek%2C%20Belgique',
+    )
   })
 })
