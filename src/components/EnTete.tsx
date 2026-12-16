@@ -35,12 +35,14 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
   )
   return (
     <header className="marges fixed inset-x-0 top-0 z-40 pt-3 md:pt-4">
-      <div className="conteneur relative">
+      {/* --bandeau : la hauteur du bandeau sur ordinateur, reprise par le
+          panneau des services pour placer ses carrés juste en dessous. */}
+      <div data-entete className="group/entete conteneur relative [--bandeau:84px]">
         <div
           aria-hidden="true"
-          className="absolute inset-0 rounded-[14px] bg-black/40 shadow-[0_10px_30px_rgba(0,0,0,.25)] backdrop-blur-md md:rounded-[18px]"
+          className="absolute inset-0 rounded-[14px] bg-black/40 shadow-[0_10px_30px_rgba(0,0,0,.25)] backdrop-blur-md group-has-[[data-ouvert]]/entete:invisible md:rounded-[18px]"
         />
-        <div className="relative flex items-center justify-between gap-6 py-3.5 pr-3 pl-4 md:py-5 md:pr-5 md:pl-7">
+        <div className="relative flex items-center justify-between gap-6 py-3.5 pr-3 pl-4 md:h-(--bandeau) md:py-0 md:pr-5 md:pl-7">
           <Link
             href={chemin('accueil', langue)}
             aria-label={t.menu.accueil}

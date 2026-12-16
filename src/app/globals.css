@@ -156,6 +156,23 @@ select.champ option {
   }
 }
 
+/* Le panneau des services : le bandeau du haut se déroule vers le bas,
+   de sa propre hauteur jusqu'aux carrés des métiers. Les côtés et le bas
+   du découpage s'écartent pour laisser passer l'ombre. */
+@media (prefers-reduced-motion: no-preference) {
+  .panneau-services {
+    animation: deplier-bandeau 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes deplier-bandeau {
+  from {
+    clip-path: inset(0 0 calc(100% - var(--bandeau)) 0 round 18px);
+  }
+  to {
+    clip-path: inset(0 -60px -80px -60px round 18px);
+  }
+}
+
 /* Le titre d'une section : 34 à 48 px. */
 @utility titre-section {
   font-family: var(--font-titre);
