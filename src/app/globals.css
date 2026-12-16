@@ -156,30 +156,6 @@ select.champ option {
   }
 }
 
-/* Le verre des panneaux qui s'ouvrent depuis la barre du haut : un flou,
-   un reflet fin sur le bord du haut et une ombre douce, teinté et flouté
-   par --verre-teinte et --verre-flou. Dans Chrome, Edge et Android,
-   useVerreLiquide remplit --verre-liquide : les bords tordent la photo
-   comme une lentille. Ailleurs (Safari, iPhone, Firefox), le verre reste
-   simplement dépoli. */
-@utility verre {
-  background-color: var(--verre-teinte, transparent);
-  background-image: linear-gradient(
-    120deg,
-    rgb(255 255 255 / 0.05) 0%,
-    rgb(255 255 255 / 0.01) 50%,
-    rgb(255 255 255 / 0.03) 100%
-  );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    inset 1px 0 0 rgb(255 255 255 / 0.07),
-    inset -1px 0 0 rgb(255 255 255 / 0.03),
-    inset 0 -1px 0 rgb(255 255 255 / 0.04),
-    0 8px 24px rgb(0 0 0 / 0.14);
-  -webkit-backdrop-filter: blur(var(--verre-flou, 5px)) saturate(1.2);
-  backdrop-filter: var(--verre-liquide,) blur(var(--verre-flou, 5px)) saturate(1.2);
-}
-
 /* LA BARRE SE REPLIE DANS LE BOUTON ☰ AU DÉFILEMENT, comme sur le site de
    Synode. Dès qu'on fait défiler (data-replie, posé par CadreEntete), les
    liens et FR / NL partent l'un après l'autre vers la droite, en
@@ -211,9 +187,8 @@ select.champ option {
 
 /* LE VOILE DU HAUT DE L'ÉCRAN, comme sur Synode : dès que la barre se
    replie, le haut de l'écran s'assombrit et se floute, de plus en plus vers
-   le haut, sans bord visible. Le logo et le bouton ☰ restent lisibles sur
-   les photos et les textes qui passent dessous, même le grand titre de
-   l'accueil. Trois couches de flou (2, 6 et 12 px), chacune effacée par un
+   le haut, sans bord visible. Le bouton ☰ reste lisible sur les photos et
+   les textes qui passent dessous, même le grand titre de l'accueil. Trois couches de flou (2, 6 et 12 px), chacune effacée par un
    masque en dégradé et plus courte que la précédente, puis un
    assombrissement noir effacé en courbe douce. Sous les
    panneaux ouverts, au-dessus du fond assombri du menu. Chaque couche
@@ -267,6 +242,24 @@ select.champ option {
 }
 [data-entete][data-replie] .voile-haut > span {
   opacity: 1;
+}
+
+/* Le logo s'efface vers la gauche dès que la barre se replie, et revient
+   tout en haut, avec les liens. */
+[data-entete] [data-logo] {
+  transition:
+    opacity 0.4s ease 0.3s,
+    translate 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.3s,
+    visibility 0s linear 0.3s;
+}
+[data-entete][data-replie] [data-logo] {
+  opacity: 0;
+  translate: -16px 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s ease,
+    translate 0.4s cubic-bezier(0.65, 0, 0.35, 1),
+    visibility 0s linear 0.4s;
 }
 
 /* Le bouton ☰ : trois traits blancs alignés à droite, long, court, moyen,
@@ -361,6 +354,7 @@ select.champ option {
 /* Sans mouvement : la barre et le bouton changent d'un coup. */
 @media (prefers-reduced-motion: reduce) {
   [data-entete] [data-vers-menu],
+  [data-entete] [data-logo],
   [data-entete] [data-bouton-menu],
   .voile-haut > span,
   .trait-menu {
@@ -369,20 +363,39 @@ select.champ option {
   }
 }
 
-/* Les panneaux du bandeau (services, menu du téléphone) : le bandeau se
-   déroule vers le bas, de sa propre hauteur jusqu'au bas du panneau. Les
-   côtés et le bas du découpage s'écartent pour laisser passer l'ombre. */
+/* Le panneau noir de « Services » se déroule vers le bas depuis la barre,
+   sur toute la largeur de l'écran. Le menu plein écran du bouton ☰ apparaît
+   en fondu, puis ses titres, les métiers et le bas montent en cascade
+   (--i : leur rang). */
 @media (prefers-reduced-motion: no-preference) {
-  .deplie-bandeau {
-    animation: deplier-bandeau 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  .deroule-noir {
+    animation: derouler-noir 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .menu-plein {
+    animation: apparaitre 0.3s ease;
+  }
+  .menu-plein .entree-menu {
+    animation: monter 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 60ms + 0.08s);
   }
 }
-@keyframes deplier-bandeau {
+@keyframes derouler-noir {
   from {
-    clip-path: inset(0 0 calc(100% - var(--bandeau)) 0 round 16px);
+    clip-path: inset(0 0 calc(100% - var(--bandeau) - 16px) 0);
   }
   to {
-    clip-path: inset(0 -60px -80px -60px round 16px);
+    clip-path: inset(0);
+  }
+}
+@keyframes apparaitre {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes monter {
+  from {
+    opacity: 0;
+    translate: 0 24px;
   }
 }
 

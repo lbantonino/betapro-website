@@ -5,14 +5,13 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import { SEUIL_REPLI } from './CadreEntete'
-import { FOND_PANNEAU } from './fondBandeau'
-import { useVerreLiquide } from './VerreLiquide'
 
 type Props = { langue: Langue; libelle: string; href: string; courante: boolean; vignettes: ReactNode }
 
-/* « Services » dans le menu du haut. À l'ouverture, le bandeau lui-même
-   s'agrandit vers le bas et montre un carré en photo par métier, sur toute
-   sa largeur. Il s'ouvre au survol, au clic sur la flèche ou au clavier,
+/* « Services » dans le menu du haut. À l'ouverture, un panneau noir plein
+   se déroule depuis le haut de l'écran, sur toute sa largeur, derrière la
+   barre, et montre un carré en photo par métier. Il s'ouvre au survol, au
+   clic sur la flèche ou au clavier,
    et se ferme par Échap, en sortant du bandeau, en passant sur un autre
    lien ou en suivant un lien. Les carrés arrivent tout faits du serveur. */
 export function SousMenuServices({ langue, libelle, href, courante, vignettes }: Props) {
@@ -28,7 +27,6 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
   const bouton = useRef<HTMLButtonElement>(null)
   const element = useRef<HTMLLIElement>(null)
   const id = useId()
-  const { cible: verre, filtre: filtreVerre, style: styleVerre } = useVerreLiquide<HTMLDivElement>()
 
   /* Ouvert au survol, le panneau suit la souris dans tout le bandeau : il
      reste ouvert sur le fond du bandeau, pour aller en biais vers un carré,
@@ -118,21 +116,18 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
           </svg>
         </button>
       </div>
-      {/* Le panneau couvre tout le bandeau, derrière ses liens, et descend
-          en dessous : un seul fond, qui remplace celui du bandeau tant qu'il
-          est ouvert. Les carrés commencent sous la hauteur du bandeau. */}
-      {filtreVerre}
+      {/* Le panneau part du haut de l'écran, d'un bord à l'autre, derrière
+          les liens de la barre, et descend jusque sous les carrés, alignés
+          sur la largeur du site. */}
       <div
-        ref={verre}
         id={id}
         hidden={!ouvert}
-        style={styleVerre}
         onClick={(e) => {
           if ((e.target as Element).closest('a')) fermer()
         }}
-        className={`deplie-bandeau absolute inset-x-0 top-0 -z-10 rounded-[20px] px-9 pt-(--bandeau) pb-9 ${FOND_PANNEAU}`}
+        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 bg-noir pt-[calc(var(--bandeau)+24px)] pb-12"
       >
-        {vignettes}
+        <div className="conteneur">{vignettes}</div>
       </div>
     </li>
   )

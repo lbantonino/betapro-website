@@ -4,7 +4,7 @@ import { TEXTES } from '@/content/textes'
 import { chemin } from '@/lib/routes'
 import { CadreEntete } from './CadreEntete'
 import { liensMenu, pageDuMenu, type ContextePage } from './liens'
-import { MenuMobile } from './MenuMobile'
+import { MenuPleinEcran } from './MenuPleinEcran'
 import { SelecteurLangue } from './SelecteurLangue'
 import { SousMenuServices } from './SousMenuServices'
 import { VignetteMetier } from './VignetteMetier'
@@ -12,15 +12,16 @@ import { VignetteMetier } from './VignetteMetier'
 type Props = ContextePage & { galerieVisible: boolean }
 
 /* L'en-tête : sans fond, posé sur la page, en haut de l'écran, sur toutes
-   les pages. Sur ordinateur, tout en haut : le logo, Accueil, Services,
-   Réalisations, Contact et FR / NL. Dès qu'on fait défiler, les liens et
-   FR / NL filent vers la droite et se fondent dans le bouton ☰
-   (CadreEntete) ; sur téléphone, il n'y a que le logo et le bouton ☰.
-   Replié, un voile sombre et flou en haut de l'écran garde le logo et le
-   bouton lisibles sur les photos et les textes qui passent dessous. Le
-   menu du bouton (avec FR / NL) et « Services » ouvrent un panneau de
-   verre sous la barre. Hors des liens et des panneaux, la barre laisse
-   passer les clics vers la page. */
+   les pages, alignée sur la largeur du site : le logo commence au même
+   bord que le titre du héros. Sur ordinateur, tout en haut : le logo,
+   Accueil, Services, Réalisations, Contact et FR / NL ; sur téléphone, le
+   logo et le bouton ☰. Dès qu'on fait défiler, le logo s'efface, les liens
+   et FR / NL filent vers la droite et se fondent dans le bouton ☰
+   (CadreEntete), et un voile sombre et flou en haut de l'écran garde le
+   bouton lisible ; tout en haut, tout revient. « Services » déroule un
+   panneau noir sur toute la largeur de l'écran ; le bouton ☰ ouvre un
+   menu noir plein écran (MenuPleinEcran). Hors des liens et des
+   panneaux, la barre laisse passer les clics vers la page. */
 export function EnTete({ langue, page, metier, galerieVisible }: Props) {
   const liens = liensMenu(langue, galerieVisible)
   const courante = pageDuMenu(page)
@@ -35,18 +36,21 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
       ))}
     </ul>
   )
-  const vignettesMobile = (
-    <ul className="m-0 flex list-none snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 py-0 [scrollbar-width:none]">
+  /* Dans le menu plein écran : une rangée à faire défiler du doigt sur
+     téléphone, d'un bord à l'autre de l'écran, une grille de 4 sur 2 dès
+     la tablette. */
+  const vignettesMenu = (
+    <ul className="m-0 flex list-none snap-x snap-mandatory scroll-px-[clamp(16px,4vw,56px)] gap-2 overflow-x-auto px-[clamp(16px,4vw,56px)] py-0 [scrollbar-width:none] md:grid md:grid-cols-4 md:gap-3 md:overflow-visible md:px-0">
       {METIERS.map((m) => (
-        <li key={m.id} className="w-[132px] shrink-0 snap-start">
-          {vignette(m, '132px', 'aspect-square rounded-[10px]')}
+        <li key={m.id} className="w-[132px] shrink-0 snap-start md:w-auto">
+          {vignette(m, '(min-width: 1024px) 190px, (min-width: 768px) 22vw, 132px', 'aspect-square rounded-[10px]')}
         </li>
       ))}
     </ul>
   )
   return (
-    <header className="marges pointer-events-none fixed inset-x-0 top-0 z-40 pt-3 md:pt-4 [&_:is(a,button,.deplie-bandeau)]:pointer-events-auto">
-      {/* --bandeau : la hauteur du bandeau, reprise par les panneaux qui
+    <header className="marges pointer-events-none fixed inset-x-0 top-0 z-40 pt-3 md:pt-4 [&_:is(a,button)]:pointer-events-auto">
+      {/* --bandeau : la hauteur de la barre, reprise par les panneaux qui
           s'ouvrent pour placer leur contenu juste en dessous. */}
       <CadreEntete className="conteneur relative [--bandeau:72px] md:[--bandeau:96px]">
         <div aria-hidden="true" className="voile-haut">
@@ -55,12 +59,17 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
           <span />
           <span />
         </div>
-        <div className="relative flex h-(--bandeau) items-center justify-between gap-6 pr-3 pl-4 [text-shadow:0_1px_10px_rgb(0_0_0/0.45)] md:px-9">
-          <Link href={chemin('accueil', langue)} aria-label={t.menu.accueil} className="flex items-center gap-3 no-underline">
+        <div className="relative flex h-(--bandeau) items-center justify-between gap-6 [text-shadow:0_1px_10px_rgb(0_0_0/0.45)]">
+          <Link
+            href={chemin('accueil', langue)}
+            aria-label={t.menu.accueil}
+            data-logo
+            className="flex items-center gap-2.5 no-underline md:gap-3"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-            <img src="/logo/monogramme.webp" alt="" width={30} height={46} className="h-9 w-auto md:h-11" />
+            <img src="/logo/monogramme.webp" alt="" width={30} height={46} className="h-8 w-auto md:h-9" />
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-            <img src="/logo/nom.webp" alt="" width={115} height={17} className="h-[14px] w-auto md:h-[16px]" />
+            <img src="/logo/nom.webp" alt="" width={115} height={17} className="h-[12px] w-auto md:h-[14px]" />
           </Link>
           <nav aria-label={t.menu.navigation} className="hidden md:block">
             <ul className="m-0 flex list-none items-center gap-8 p-0 text-[15px] font-semibold tracking-[0.03em] lg:gap-11">
@@ -93,14 +102,14 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
             </ul>
           </nav>
           <div className="flex items-center gap-4">
-            <div data-vers-menu className="hidden md:block">
+            <div data-vers-menu className="hidden md:-mr-2 md:block">
               <SelecteurLangue langue={langue} page={page} metier={metier} />
             </div>
-            <MenuMobile
+            <MenuPleinEcran
               langue={langue}
               liens={liens}
               courante={courante}
-              vignettes={vignettesMobile}
+              vignettes={vignettesMenu}
               langues={<SelecteurLangue langue={langue} page={page} metier={metier} />}
             />
           </div>

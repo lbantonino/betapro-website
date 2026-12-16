@@ -76,7 +76,7 @@ describe('PageSite', () => {
     expect(bouton).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('montre chaque métier sous Services dans le menu mobile', async () => {
+  it('montre chaque métier dans le menu plein écran du bouton ☰', async () => {
     const user = userEvent.setup()
     render(
       <PageSite langue="nl" page="accueil" surPhoto galerieVisible>

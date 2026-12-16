@@ -47,7 +47,7 @@ export function BandeauPage({ langue, titre, intro, image, photo, actions, encar
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.7)_0%,rgba(0,0,0,0)_70%),linear-gradient(180deg,rgba(0,0,0,.35)_0%,rgba(0,0,0,0)_30%,rgba(0,0,0,0)_65%,rgba(0,0,0,.5)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.7)_0%,rgba(0,0,0,0)_70%),linear-gradient(180deg,rgba(0,0,0,.55)_0%,rgba(0,0,0,.42)_7%,rgba(0,0,0,.28)_14%,rgba(0,0,0,.16)_21%,rgba(0,0,0,.07)_28%,rgba(0,0,0,0)_35%,rgba(0,0,0,0)_65%,rgba(0,0,0,.5)_100%)]"
       />
       <div className="marges relative flex flex-1 flex-col pt-32 pb-24 md:pb-16">
         <div className="conteneur flex flex-1 flex-col justify-end gap-10 lg:flex-row lg:items-end lg:justify-between">

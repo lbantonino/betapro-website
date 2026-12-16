@@ -36,7 +36,7 @@ export function Heros({ langue }: { langue: Langue }) {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.45)_0%,rgba(0,0,0,0)_25%,rgba(0,0,0,0)_62%,rgba(0,0,0,.6)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.62)_0%,rgba(0,0,0,.48)_7%,rgba(0,0,0,.32)_14%,rgba(0,0,0,.18)_21%,rgba(0,0,0,.08)_28%,rgba(0,0,0,0)_35%,rgba(0,0,0,0)_62%,rgba(0,0,0,.6)_100%)]"
       />
       <div className="marges relative flex flex-1 flex-col pt-24 pb-20 md:pt-32 md:pb-10">
         <div className="conteneur relative flex flex-1 flex-col gap-8 md:gap-10">
