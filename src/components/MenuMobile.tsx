@@ -48,7 +48,7 @@ export function MenuMobile({ langue, liens, courante, vignettes }: Props) {
         aria-controls={id}
         aria-label={ouvert ? t.menu.fermer : t.menu.ouvrir}
         onClick={() => setOuvert((o) => !o)}
-        className="-mr-1.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-noir transition-colors hover:bg-black/5 md:hidden"
+        className="-mr-1.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-white transition-colors hover:bg-white/10 md:hidden"
       >
         {ouvert ? <IconeFermer /> : <IconeMenu />}
       </button>
@@ -71,7 +71,7 @@ export function MenuMobile({ langue, liens, courante, vignettes }: Props) {
                 <Link
                   href={l.href}
                   aria-current={l.page === courante ? 'page' : undefined}
-                  className="titre mx-4 flex min-h-[52px] items-center justify-between gap-4 text-[30px] leading-none text-noir no-underline"
+                  className="titre mx-4 flex min-h-[52px] items-center justify-between gap-4 text-[30px] leading-none text-white no-underline"
                 >
                   {l.libelle}
                   {l.page === courante && <span aria-hidden="true" className="h-[3px] w-7 shrink-0 bg-rouge" />}

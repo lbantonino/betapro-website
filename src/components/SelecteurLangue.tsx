@@ -11,7 +11,7 @@ export function SelecteurLangue({ langue, page, metier }: ContextePage) {
       {LANGUES.map((l, i) => (
         <span key={l} className="flex items-center gap-2.5">
           {i > 0 && (
-            <span aria-hidden="true" className="text-[#b9b2b2]">
+            <span aria-hidden="true" className="text-white/30">
               /
             </span>
           )}
@@ -20,7 +20,7 @@ export function SelecteurLangue({ langue, page, metier }: ContextePage) {
             hrefLang={LOCALE[l]}
             lang={LOCALE[l]}
             aria-current={l === langue ? 'true' : undefined}
-            className={`inline-flex min-h-11 min-w-8 items-center justify-center no-underline ${l === langue ? 'text-noir' : 'text-[#8a8282] hover:text-noir'}`}
+            className={`inline-flex min-h-11 min-w-8 items-center justify-center no-underline ${l === langue ? 'text-white' : 'text-white/55 hover:text-white'}`}
           >
             {l.toUpperCase()}
           </a>

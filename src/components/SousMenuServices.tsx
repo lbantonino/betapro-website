@@ -69,10 +69,10 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
         <Link
           href={href}
           aria-current={courante ? 'page' : undefined}
-          className={`relative py-1 no-underline transition-colors hover:text-noir ${
+          className={`relative py-1 no-underline transition-colors hover:text-white ${
             courante
-              ? 'text-noir after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-rouge'
-              : 'text-[#5b5454]'
+              ? 'text-white after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-rouge'
+              : 'text-white/70'
           }`}
         >
           {libelle}
@@ -84,7 +84,7 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
           aria-controls={id}
           aria-label={TEXTES[langue].menu.afficherServices}
           onClick={() => setClic((c) => !c)}
-          className="-mr-2 inline-flex size-8 cursor-pointer items-center justify-center rounded-coin text-[#5b5454] transition-colors hover:text-noir"
+          className="-mr-2 inline-flex size-8 cursor-pointer items-center justify-center rounded-coin text-white/70 transition-colors hover:text-white"
         >
           <svg
             aria-hidden="true"

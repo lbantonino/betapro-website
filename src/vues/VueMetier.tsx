@@ -1,6 +1,6 @@
 import { SectionRappel } from '@/components/accueil/SectionRappel'
 import { BandeauPage } from '@/components/BandeauPage'
-import { Photo } from '@/components/Photo'
+import { ChantiersMetier } from '@/components/ChantiersMetier'
 import { metierParId, type MetierId } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
@@ -58,26 +58,7 @@ export function VueMetier({ langue, metier: id, photos }: { langue: Langue; meti
             <h2 id="titre-chantiers" className="titre-section m-0 mb-10 md:mb-12">
               {t.metier.photos}
             </h2>
-            <div className={`grid gap-6 sm:grid-cols-2 ${chantiers.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-              {chantiers.map((photo) => (
-                <figure key={photo.publicId} className="m-0">
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-coin">
-                    <Photo
-                      publicId={photo.publicId}
-                      alt={photo.legende[langue]}
-                      ratio={4 / 3}
-                      largeurs={[400, 640, 960]}
-                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                      className="absolute inset-0 h-full w-full object-cover [filter:grayscale(.15)]"
-                    />
-                  </div>
-                  <figcaption className="pt-4">
-                    <span className="titre block text-[22px] leading-tight">{photo.titre[langue]}</span>
-                    <span className="mt-1.5 block text-[15px] leading-[1.5] text-texte-2">{photo.legende[langue]}</span>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
+            <ChantiersMetier langue={langue} photos={chantiers} />
           </div>
         </section>
       )}

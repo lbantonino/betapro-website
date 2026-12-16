@@ -2,7 +2,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MetierId } from '@/content/metiers'
 import { p } from '@/lib/photos/essai'
 import { chemin } from '@/lib/routes'
 import { VueAccueil } from './VueAccueil'
@@ -43,19 +42,15 @@ describe('VueAccueil', () => {
     for (const c of [construire, renover, unService]) {
       expect(within(c).getByRole('link', { name: 'Parler de mon projet' })).toHaveAttribute('href', '#rappel')
     }
-    expect(within(unService).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(
-      expect.arrayContaining(
-        ['gros-oeuvre', 'toiture', 'carrelage', 'plomberie-chauffage', 'electricite', 'plafonnage-peinture-isolation'].map(
-          (id) => chemin('metier', 'fr', id as MetierId),
-        ),
-      ),
+    expect(within(unService).getByRole('link', { name: 'Voir tous les services' })).toHaveAttribute(
+      'href',
+      chemin('services', 'fr'),
     )
     expect(within(construire).getByRole('img').getAttribute('srcset')).toContain('betapro/site/maconnerie-blocs')
-    const vignettes = within(unService)
-      .getAllByRole('link')
-      .filter((lien) => lien.querySelector('img'))
-    expect(vignettes).toHaveLength(6)
-    expect(vignettes[2].querySelector('img')!.getAttribute('srcset')).toContain('betapro/site/sdb-carrelage-gris')
+    // Le fond de la carte « Un seul service » : les photos des 6 métiers qu'on peut demander seuls, en carrés.
+    const carres = unService.querySelectorAll('img')
+    expect(carres).toHaveLength(6)
+    expect(carres[2].getAttribute('srcset')).toContain('betapro/site/sdb-carrelage-gris')
   })
 
   it('montre les 4 étapes d’un chantier en haut de la section rappel', () => {
@@ -78,6 +73,11 @@ describe('VueAccueil', () => {
     render(<VueAccueil langue="nl" photos={vraies} />)
     expect(screen.getByRole('heading', { name: 'Realisaties' })).toBeVisible()
     expect(screen.getAllByRole('figure')).toHaveLength(4)
+    const mosaique = screen.getByRole('heading', { name: 'Realisaties' }).closest('section')!
+    expect(within(mosaique).getByRole('link', { name: /Alle realisaties bekijken/ })).toHaveAttribute(
+      'href',
+      chemin('realisations', 'nl'),
+    )
     expect(screen.getByTestId('tuile-toiture').querySelector('img')!.getAttribute('srcset')).toContain(
       'betapro/realisations/vraie',
     )
@@ -91,9 +91,13 @@ describe('VueAccueil', () => {
     await user.click(screen.getByRole('button', { name: 'Agrandir Cuisine ouverte' }))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByRole('heading', { name: 'Cuisine ouverte' })).toBeVisible()
-    expect(dialog).toHaveTextContent('2 / 5')
+    expect(dialog).toHaveTextContent('2 / 4')
     await user.click(within(dialog).getByRole('button', { name: 'Photo suivante' }))
     expect(within(dialog).getByRole('heading', { name: 'Salon' })).toBeVisible()
+    await user.click(within(dialog).getByRole('button', { name: 'Photo suivante' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Photo suivante' }))
+    // Seules les 4 photos de l'accueil défilent : après la quatrième, on revient à la première.
+    expect(within(dialog).getByRole('heading', { name: 'Salle de bain en marbre' })).toBeVisible()
   })
 
   it('rassemble les questions fréquentes sur l’accueil', () => {

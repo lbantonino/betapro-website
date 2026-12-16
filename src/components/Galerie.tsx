@@ -1,12 +1,12 @@
 'use client'
 
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import { METIERS, metierDepuisSlug, metierParId, type MetierId } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import type { Photo as PhotoSite } from '@/lib/photos/types'
 import { Photo } from './Photo'
-import { Visionneuse } from './Visionneuse'
+import { useVisionneuse, Visionneuse } from './Visionneuse'
 
 /* Le filtre vit dans l'adresse (?metier=<slug>) : un lien vers les
    réalisations d'un métier se partage tel quel. */
@@ -28,8 +28,7 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
   const t = TEXTES[langue].galerie
   const slug = useSyncExternalStore(sAbonner, slugDeLAdresse, aucunSlug)
   const filtre = slug ? metierDepuisSlug(slug, langue) : null
-  const [ouverte, setOuverte] = useState<number | null>(null)
-  const declencheur = useRef<HTMLButtonElement | null>(null)
+  const visionneuse = useVisionneuse()
 
   const metiers = METIERS.filter((m) => photos.some((photo) => photo.metier === m.id))
   const affichees = filtre ? photos.filter((photo) => photo.metier === filtre) : photos
@@ -40,11 +39,6 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
     else url.searchParams.delete('metier')
     window.history.replaceState(null, '', url)
     window.dispatchEvent(new Event(CHANGEMENT_FILTRE))
-  }
-
-  function fermer() {
-    setOuverte(null)
-    declencheur.current?.focus()
   }
 
   const classeFiltre = (actif: boolean) =>
@@ -91,10 +85,7 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
               <button
                 type="button"
                 aria-label={`${t.agrandir} ${photo.titre[langue]}`}
-                onClick={(e) => {
-                  declencheur.current = e.currentTarget
-                  setOuverte(i)
-                }}
+                onClick={(e) => visionneuse.ouvrir(i, e.currentTarget)}
                 className="group absolute inset-0 block h-full w-full cursor-zoom-in"
               >
                 <Photo
@@ -114,8 +105,13 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
         </div>
       )}
 
-      {ouverte !== null && (
-        <Visionneuse photos={affichees} indexDepart={ouverte} langue={langue} surFermer={fermer} />
+      {visionneuse.ouverte !== null && (
+        <Visionneuse
+          photos={affichees}
+          indexDepart={visionneuse.ouverte}
+          langue={langue}
+          surFermer={visionneuse.fermer}
+        />
       )}
     </>
   )

@@ -109,7 +109,7 @@ export type Textes = {
     projets: {
       construire: { titre: string; texte: string; lien: string }
       renover: { titre: string; texte: string; lien: string }
-      unService: { titre: string; texte: string }
+      unService: { titre: string; texte: string; lien: string }
     }
     /** Les questions fréquentes, sur l'accueil seulement. */
     questions: { titre: string; liste: { question: string; reponse: string }[] }
@@ -282,6 +282,7 @@ export const TEXTES: Record<Langue, Textes> = {
           titre: 'Un seul service',
           texte:
             'Vous avez seulement besoin d’un électricien, d’un plombier ou d’un carreleur ? Faites appel à BetaPro pour un seul métier.',
+          lien: 'Voir tous les services',
         },
       },
       questions: {
@@ -488,6 +489,7 @@ export const TEXTES: Record<Langue, Textes> = {
           titre: 'Eén dienst',
           texte:
             'Hebt u enkel een elektricien, een loodgieter of een tegelzetter nodig? Doe voor één vak een beroep op BetaPro.',
+          lien: 'Alle diensten bekijken',
         },
       },
       questions: {

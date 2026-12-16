@@ -7,18 +7,32 @@ import { FormulaireRappel } from '../FormulaireRappel'
 import { IconeTelephone } from '../Icones'
 import { Photo } from '../Photo'
 
-/* « Être rappelé » : en haut, les quatre étapes d'un chantier en frise,
-   du premier appel à la réception ; en dessous, la photo à gauche et le
-   formulaire à droite. Sur téléphone, le formulaire passe avant la photo.
-   Sert sur l'accueil et sur la page Contact (variante plus détaillée). */
+/* « Être rappelé » : tout le bloc est posé sur une photo. En haut, les
+   quatre étapes d'un chantier en frise, du premier appel à la réception ;
+   en dessous, le formulaire à droite, la photo laissée visible à gauche.
+   Le voile sombre s'épaissit là où il y a du texte. Sur téléphone, le
+   voile est uniforme. Sert sur l'accueil, les pages métier et la page
+   Contact (variante plus détaillée). */
 export function SectionRappel({ langue, variante = 'accueil' }: { langue: Langue; variante?: 'accueil' | 'contact' }) {
   const t = TEXTES[langue]
   const tel = lienTelephone()
   const etapes = t.rappel.etapes
   return (
     <section id="rappel" aria-labelledby="titre-rappel" className="marges pb-20 md:pb-28">
-      <div className="conteneur overflow-hidden rounded-coin bg-surface">
-        <div className="bg-[#0f0e0e] px-6 py-8 sm:px-10 lg:px-14 lg:py-10">
+      <div className="conteneur relative overflow-hidden rounded-coin">
+        <Photo
+          publicId={IMAGES.rappel.publicId}
+          alt={IMAGES.rappel.alt[langue]}
+          largeurs={[640, 960, 1280, 1920]}
+          sizes="(min-width: 1280px) 1280px, 100vw"
+          position={IMAGES.rappel.position}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 bg-black/80 md:bg-transparent md:bg-[linear-gradient(180deg,rgba(0,0,0,.82)_0%,rgba(0,0,0,.5)_22%,rgba(0,0,0,0)_40%),linear-gradient(90deg,rgba(0,0,0,.2)_0%,rgba(0,0,0,.45)_30%,rgba(0,0,0,.88)_46%,rgba(0,0,0,.9)_100%)]"
+        />
+        <div className="relative px-6 py-8 sm:px-10 lg:px-14 lg:py-10">
           <p id={`etapes-${variante}`} className="titre m-0 text-[20px] leading-tight tracking-[0.02em] text-texte-2">
             {t.rappel.etapesTitre}
           </p>
@@ -48,14 +62,14 @@ export function SectionRappel({ langue, variante = 'accueil' }: { langue: Langue
           </ol>
         </div>
 
-        <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div className="p-6 sm:p-10 md:order-2 lg:p-14">
+        <div className="relative grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="p-6 sm:p-10 md:col-start-2 lg:p-14">
             <h2 id="titre-rappel" className="titre-section m-0">
               {t.rappel.titre}
             </h2>
             <p className="mt-4 mb-0 max-w-[560px] text-[17px] leading-[1.6] text-texte-2">{t.rappel.intro}</p>
             <FormulaireRappel langue={langue} variante={variante} action={envoyerRappel} />
-            <p className="mt-8 mb-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-bordure pt-6 text-[15px] text-texte-2">
+            <p className="mt-8 mb-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/15 pt-6 text-[15px] text-texte-2">
               {t.formulaire.preferAppeler}
               {tel ? (
                 <a
@@ -69,17 +83,6 @@ export function SectionRappel({ langue, variante = 'accueil' }: { langue: Langue
                 <span className="font-semibold text-white">{ENTREPRISE.telephoneAffiche}</span>
               )}
             </p>
-          </div>
-
-          <div className="relative min-h-[280px] md:order-1 md:min-h-0">
-            <Photo
-              publicId={IMAGES.rappel.publicId}
-              alt={IMAGES.rappel.alt[langue]}
-              largeurs={[480, 800, 1200]}
-              sizes="(min-width: 768px) 42vw, 100vw"
-              position={IMAGES.rappel.position}
-              className="absolute inset-0 h-full w-full object-cover [filter:grayscale(.5)_brightness(.8)]"
-            />
           </div>
         </div>
       </div>

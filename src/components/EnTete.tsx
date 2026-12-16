@@ -11,11 +11,11 @@ import { VignetteMetier } from './VignetteMetier'
 
 type Props = ContextePage & { galerieVisible: boolean }
 
-/* L'en-tête : un bandeau blanc givré qui flotte en haut de l'écran, sur
+/* L'en-tête : un bandeau noir presque transparent qui flotte en haut de l'écran, sur
    toutes les pages, et reste en place au défilement. Le fond est posé sur
    un calque à part. « Services » (sur ordinateur) et le bouton du menu (sur
    téléphone) agrandissent le bandeau vers le bas : son calque s'efface et
-   le panneau ouvert, du même blanc, prend le relais. */
+   le panneau ouvert, du même fond, prend le relais. */
 export function EnTete({ langue, page, metier, galerieVisible }: Props) {
   const liens = liensMenu(langue, galerieVisible)
   const courante = pageDuMenu(page)
@@ -53,7 +53,7 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
             <img src="/logo/monogramme.webp" alt="" width={30} height={46} className="h-9 w-auto md:h-11" />
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-            <img src="/logo/nom-sombre.webp" alt="" width={115} height={17} className="h-[14px] w-auto md:h-[16px]" />
+            <img src="/logo/nom.webp" alt="" width={115} height={17} className="h-[14px] w-auto md:h-[16px]" />
           </Link>
           <nav aria-label={t.menu.navigation} className="hidden md:block">
             <ul className="m-0 flex list-none items-center gap-8 p-0 text-[15px] font-semibold tracking-[0.03em] lg:gap-11">
@@ -72,10 +72,10 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
                     <Link
                       href={l.href}
                       aria-current={l.page === courante ? 'page' : undefined}
-                      className={`relative py-1 no-underline transition-colors hover:text-noir ${
+                      className={`relative py-1 no-underline transition-colors hover:text-white ${
                         l.page === courante
-                          ? 'text-noir after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-rouge'
-                          : 'text-[#5b5454]'
+                          ? 'text-white after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-rouge'
+                          : 'text-white/70'
                       }`}
                     >
                       {l.libelle}

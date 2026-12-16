@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateStaticParams as paramsFr } from '@/app/(fr)/fr/services/[metier]/page'
 import { generateStaticParams as paramsNl } from '@/app/(nl)/nl/diensten/[metier]/page'
@@ -40,6 +41,18 @@ describe('VueMetier', () => {
     expect(document.querySelectorAll('details')).toHaveLength(0)
     expect(screen.queryByRole('heading', { name: 'Questions fréquentes' })).toBeNull()
     expect(screen.getByRole('heading', { name: 'Être rappelé' })).toBeVisible()
+  })
+
+  it("ouvre les photos des chantiers dans la visionneuse, comme les réalisations", async () => {
+    const user = userEvent.setup()
+    const photos = ['Toit refait', 'Gouttières', 'Lucarne'].map((t) => p({ metier: 'toiture', titre: { fr: t, nl: t } }))
+    render(<VueMetier langue="fr" metier="toiture" photos={photos} />)
+    await user.click(screen.getByRole('button', { name: 'Agrandir Gouttières' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: 'Gouttières' })).toBeVisible()
+    expect(dialog).toHaveTextContent('2 / 3')
+    await user.click(within(dialog).getByRole('button', { name: 'Photo suivante' }))
+    expect(within(dialog).getByRole('heading', { name: 'Lucarne' })).toBeVisible()
   })
 
   it('cache la section des chantiers sous 3 photos du métier', () => {

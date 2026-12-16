@@ -18,11 +18,31 @@ const SEUIL_GLISSEMENT = 50
 const LARGEURS = [800, 1200, 1600, 2000]
 const TAILLES = '(min-width: 1024px) 66vw, 100vw'
 
+/* Pour une grille de photos : quelle photo est ouverte, et le bouton qui
+   l'a ouverte, qui reprend le focus à la fermeture. */
+export function useVisionneuse() {
+  const [ouverte, setOuverte] = useState<number | null>(null)
+  const declencheur = useRef<HTMLElement | null>(null)
+  return {
+    ouverte,
+    ouvrir(index: number, bouton: HTMLElement) {
+      declencheur.current = bouton
+      setOuverte(index)
+    },
+    fermer() {
+      setOuverte(null)
+      declencheur.current?.focus()
+    },
+  }
+}
+
 /* La photo en plein écran, avec son titre et sa légende à droite (en
-   dessous sur téléphone). On passe d'une photo à l'autre par les flèches
-   de chaque côté de la photo, les flèches du clavier ou un glissement du
-   doigt ; Échap ferme. Le focus reste dans la visionneuse tant qu'elle est
-   ouverte. */
+   dessous sur téléphone). On passe d'une photo à l'autre par les flèches,
+   les flèches du clavier ou un glissement du doigt ; Échap ferme. Les
+   flèches ne bougent pas d'une photo à l'autre, quel que soit son format :
+   sur ordinateur, aux bords de l'espace de la photo ; sur téléphone, en bas
+   de l'écran, sous le pouce. Le focus reste dans la visionneuse tant
+   qu'elle est ouverte. */
 export function Visionneuse({ photos, indexDepart, langue, surFermer }: Props) {
   const t = TEXTES[langue].galerie
   const [index, setIndex] = useState(indexDepart)
@@ -76,7 +96,7 @@ export function Visionneuse({ photos, indexDepart, langue, surFermer }: Props) {
   }, [surFermer, total])
 
   const fleche =
-    'absolute top-1/2 z-10 flex size-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white shadow-[0_6px_20px_rgba(0,0,0,.35)] backdrop-blur-sm transition-colors hover:bg-rouge md:size-14'
+    'fixed bottom-5 z-10 flex size-14 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white shadow-[0_6px_20px_rgba(0,0,0,.35)] backdrop-blur-sm transition-colors hover:bg-rouge lg:absolute lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 lg:bg-black/60'
   const ratio = photo.largeur > 0 && photo.hauteur > 0 ? photo.largeur / photo.hauteur : 4 / 3
 
   return (
@@ -111,11 +131,10 @@ export function Visionneuse({ photos, indexDepart, langue, surFermer }: Props) {
           <IconeFermer />
         </button>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col justify-center gap-6 overflow-y-auto px-[clamp(12px,3vw,48px)] pb-6 lg:flex-row lg:items-center lg:gap-12 lg:overflow-visible lg:pb-10">
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-6 overflow-y-auto px-[clamp(12px,3vw,48px)] pb-28 lg:flex-row lg:items-center lg:gap-12 lg:overflow-visible lg:pb-10">
         {/* La photo, à sa taille dans l'espace libre (sur téléphone, au plus
-            62 % de la hauteur, la légende juste en dessous), avec une flèche
-            sur chacun de ses bords. */}
-        <div className="flex shrink-0 justify-center lg:min-h-0 lg:flex-1 lg:items-center lg:self-stretch lg:[container-type:size]">
+            62 % de la hauteur, la légende juste en dessous). */}
+        <div className="relative flex shrink-0 justify-center lg:min-h-0 lg:flex-1 lg:items-center lg:self-stretch lg:[container-type:size]">
           <div
             className="relative w-[min(100%,calc(62svh*var(--ratio)))] lg:w-[min(100cqw,calc(100cqh*var(--ratio)))]"
             style={{ aspectRatio: `${ratio}`, ['--ratio' as string]: ratio }}
@@ -130,27 +149,27 @@ export function Visionneuse({ photos, indexDepart, langue, surFermer }: Props) {
               draggable={false}
               className="absolute inset-0 h-full w-full rounded-coin bg-surface object-cover select-none"
             />
-            {total > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => aller(-1)}
-                  aria-label={t.precedente}
-                  className={`${fleche} left-3 lg:left-0 lg:-translate-x-1/2`}
-                >
-                  <Chevron sens="gauche" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => aller(1)}
-                  aria-label={t.suivante}
-                  className={`${fleche} right-3 lg:right-0 lg:translate-x-1/2`}
-                >
-                  <Chevron sens="droite" />
-                </button>
-              </>
-            )}
           </div>
+          {total > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => aller(-1)}
+                aria-label={t.precedente}
+                className={`${fleche} left-5 lg:left-4`}
+              >
+                <Chevron sens="gauche" />
+              </button>
+              <button
+                type="button"
+                onClick={() => aller(1)}
+                aria-label={t.suivante}
+                className={`${fleche} right-5 lg:right-4`}
+              >
+                <Chevron sens="droite" />
+              </button>
+            </>
+          )}
         </div>
         {/* Le titre et, s'il y en a une, la légende écrite dans l'admin. */}
         <div className="shrink-0 lg:w-[340px] xl:w-[380px]">

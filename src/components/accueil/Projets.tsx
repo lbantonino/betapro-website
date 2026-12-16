@@ -1,55 +1,86 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { IMAGES, type CleImage } from '@/content/images'
-import { METIERS, type MetierId } from '@/content/metiers'
+import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import { chemin } from '@/lib/routes'
 import { Photo } from '../Photo'
-import { VignetteMetier } from '../VignetteMetier'
 
 /* Les métiers qu'on peut demander seuls, sans construire ni tout rénover. */
 const METIERS_SEULS = METIERS.filter((m) => m.id !== 'construction-neuve' && m.id !== 'renovation-complete')
 
 const bouton =
-  'inline-flex min-h-12 items-center rounded-coin border border-rouge px-6 text-base font-semibold text-white no-underline transition-colors hover:bg-rouge'
+  'inline-flex min-h-12 items-center rounded-coin bg-rouge px-6 text-base font-semibold text-white no-underline transition-colors hover:bg-rouge-survol'
 const lienTexte =
   'text-base font-semibold text-white underline decoration-rouge decoration-2 underline-offset-[6px] hover:decoration-white'
 
-function Carte({ haut, titre, texte, actions }: { haut: ReactNode; titre: string; texte: string; actions: ReactNode }) {
+/* Une carte : la photo en fond sur toute la carte, un dégradé sombre vers
+   le bas, et le texte posé dessus, comme sur la page Services. */
+function Carte({ fond, titre, texte, actions }: { fond: ReactNode; titre: string; texte: string; actions: ReactNode }) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-coin bg-surface">
-      {haut}
-      <div className="flex flex-1 flex-col p-7 md:p-9">
-        <h3 className="titre m-0 text-[clamp(30px,2.6vw,38px)] leading-[1.05]">{titre}</h3>
-        <div aria-hidden="true" className="my-5 h-[3px] w-14 bg-rouge" />
-        <p className="m-0 text-[17px] leading-[1.6] text-texte-2">{texte}</p>
-        <div className="mt-auto flex flex-wrap items-center gap-x-7 gap-y-4 pt-8">{actions}</div>
+    <article className="group relative flex h-full min-h-[480px] flex-col justify-end overflow-hidden rounded-coin p-7 sm:min-h-[520px] md:p-9 lg:min-h-[580px]">
+      {fond}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.05)_0%,rgba(0,0,0,.4)_38%,rgba(0,0,0,.92)_100%)]"
+      />
+      <div className="relative">
+        <h3 className="titre m-0 text-[clamp(30px,2.6vw,40px)] leading-[1.02]">{titre}</h3>
+        <div aria-hidden="true" className="my-5 h-[3px] w-12 bg-rouge transition-[width] duration-300 group-hover:w-20" />
+        <p className="m-0 max-w-[520px] text-[16px] leading-[1.6] text-white/85 md:text-[17px]">{texte}</p>
+        <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-4">{actions}</div>
       </div>
     </article>
   )
 }
 
-function PhotoCarte({ cle, langue }: { cle: CleImage; langue: Langue }) {
+const zoomPhoto = 'transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.04]'
+
+function FondPhoto({ cle, langue }: { cle: CleImage; langue: Langue }) {
   const image = IMAGES[cle]
   return (
-    <div className="relative aspect-[3/2] overflow-hidden">
-      <Photo
-        publicId={image.publicId}
-        alt={image.alt[langue]}
-        largeurs={[480, 800, 1200]}
-        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-        position={image.position}
-        className="absolute inset-0 h-full w-full object-cover transition-[transform,filter] duration-[600ms] ease-out [filter:grayscale(.4)_brightness(.8)] group-hover:[filter:grayscale(0)_brightness(.85)] motion-safe:group-hover:scale-[1.02]"
-      />
+    <Photo
+      publicId={image.publicId}
+      alt={image.alt[langue]}
+      largeurs={[480, 800, 1200]}
+      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+      position={image.position}
+      className={`absolute inset-0 h-full w-full object-cover ${zoomPhoto}`}
+    />
+  )
+}
+
+/* Le fond de la carte « Un seul service » : les photos des métiers qu'on
+   peut demander seuls, en carrés. Les métiers ont leurs liens juste
+   au-dessus, dans les tuiles : ici, les carrés ne sont qu'une image. */
+function FondMetiers() {
+  return (
+    <div
+      aria-hidden="true"
+      className={`absolute inset-0 grid grid-cols-2 grid-rows-3 gap-[3px] sm:grid-cols-3 sm:grid-rows-2 lg:grid-cols-2 lg:grid-rows-3 ${zoomPhoto}`}
+    >
+      {METIERS_SEULS.map((m) => {
+        const image = IMAGES[m.image]
+        return (
+          <div key={m.id} className="relative min-h-0 overflow-hidden">
+            <Photo
+              publicId={image.publicId}
+              alt=""
+              largeurs={[240, 400, 640]}
+              sizes="(min-width: 1024px) 17vw, (min-width: 640px) 33vw, 50vw"
+              position={image.position}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          </div>
+        )
+      })}
     </div>
   )
 }
 
 /* Sous les métiers, les trois façons de faire appel à BetaPro : construire,
-   tout rénover, ou un seul service. La troisième carte montre, en petits
-   carrés, les métiers qu'on peut demander seuls ; sur grand écran, ses
-   carrés prennent la même hauteur que les photos des deux autres. */
+   tout rénover, ou un seul service. */
 export function Projets({ langue }: { langue: Langue }) {
   const t = TEXTES[langue]
   const p = t.accueil.projets
@@ -58,54 +89,46 @@ export function Projets({ langue }: { langue: Langue }) {
       {t.boutons.parlerProjet}
     </a>
   )
-  const voir = (id: MetierId, libelle: string) => (
-    <Link href={chemin('metier', langue, id)} className={lienTexte}>
+  const voir = (href: string, libelle: string) => (
+    <Link href={href} className={lienTexte}>
       {libelle}
     </Link>
   )
   return (
-    <div className="mt-12 grid gap-4 sm:grid-cols-2 md:mt-16 lg:grid-cols-3">
+    <div className="mt-12 grid gap-4 sm:grid-cols-2 md:mt-16 md:gap-5 lg:grid-cols-3">
       <Carte
-        haut={<PhotoCarte cle="services" langue={langue} />}
+        fond={<FondPhoto cle="services" langue={langue} />}
         titre={p.construire.titre}
         texte={p.construire.texte}
         actions={
           <>
             {parler}
-            {voir('construction-neuve', p.construire.lien)}
+            {voir(chemin('metier', langue, 'construction-neuve'), p.construire.lien)}
           </>
         }
       />
       <Carte
-        haut={<PhotoCarte cle="renovationComplete" langue={langue} />}
+        fond={<FondPhoto cle="renovationComplete" langue={langue} />}
         titre={p.renover.titre}
         texte={p.renover.texte}
         actions={
           <>
             {parler}
-            {voir('renovation-complete', p.renover.lien)}
+            {voir(chemin('metier', langue, 'renovation-complete'), p.renover.lien)}
           </>
         }
       />
-      <div className="sm:col-span-2 lg:col-span-1 [&>article]:h-full">
+      <div className="sm:col-span-2 lg:col-span-1">
         <Carte
-          haut={
-            <ul className="m-0 grid list-none grid-cols-3 gap-1 p-0 sm:grid-cols-6 lg:aspect-[3/2] lg:grid-cols-3 lg:grid-rows-2">
-              {METIERS_SEULS.map((m) => (
-                <li key={m.id} className="min-h-0">
-                  <VignetteMetier
-                    metier={m}
-                    langue={langue}
-                    sizes="(min-width: 1024px) 140px, (min-width: 640px) 16vw, 33vw"
-                    className="aspect-square lg:aspect-auto lg:h-full"
-                  />
-                </li>
-              ))}
-            </ul>
-          }
+          fond={<FondMetiers />}
           titre={p.unService.titre}
           texte={p.unService.texte}
-          actions={parler}
+          actions={
+            <>
+              {parler}
+              {voir(chemin('services', langue), p.unService.lien)}
+            </>
+          }
         />
       </div>
     </div>
