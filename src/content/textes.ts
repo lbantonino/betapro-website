@@ -33,6 +33,10 @@ export type Textes = {
     ouvrir: string
     fermer: string
     langue: string
+    /** Au-dessus de la rangée des métiers du menu ☰, sur téléphone. */
+    metiers: string
+    /** L'invitation à faire défiler cette rangée du doigt. */
+    glisser: string
   }
   piedDePage: {
     navigation: string
@@ -170,6 +174,8 @@ export const TEXTES: Record<Langue, Textes> = {
       ouvrir: 'Ouvrir le menu',
       fermer: 'Fermer le menu',
       langue: 'Langue',
+      metiers: 'Nos 8 métiers',
+      glisser: 'Glissez',
     },
     piedDePage: {
       navigation: 'Navigation',
@@ -373,6 +379,8 @@ export const TEXTES: Record<Langue, Textes> = {
       ouvrir: 'Menu openen',
       fermer: 'Menu sluiten',
       langue: 'Taal',
+      metiers: 'Onze 8 vakgebieden',
+      glisser: 'Swipe',
     },
     piedDePage: {
       navigation: 'Navigatie',

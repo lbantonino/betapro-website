@@ -5,6 +5,7 @@ import { chemin } from '@/lib/routes'
 import { CadreEntete } from './CadreEntete'
 import { liensMenu, pageDuMenu, type ContextePage } from './liens'
 import { MenuPleinEcran } from './MenuPleinEcran'
+import { RangeeGlissable } from './RangeeGlissable'
 import { SelecteurLangue } from './SelecteurLangue'
 import { SousMenuServices } from './SousMenuServices'
 import { VignetteMetier } from './VignetteMetier'
@@ -36,17 +37,21 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
       ))}
     </ul>
   )
-  /* Dans le menu plein écran : une rangée à faire défiler du doigt sur
-     téléphone, d'un bord à l'autre de l'écran, une grille de 4 sur 2 dès
-     la tablette. */
+  /* Dans le menu plein écran : sur téléphone, une rangée à faire défiler du
+     doigt, d'un bord à l'autre de l'écran, avec « Nos 8 métiers »,
+     « Glissez → » et une barre qui avance (RangeeGlissable) ; on en voit
+     deux et demie, la troisième coupée annonce la suite. Une grille de 4
+     sur 2 dès la tablette. */
   const vignettesMenu = (
-    <ul className="m-0 flex list-none snap-x snap-mandatory scroll-px-[clamp(16px,4vw,56px)] gap-2 overflow-x-auto px-[clamp(16px,4vw,56px)] py-0 [scrollbar-width:none] md:grid md:grid-cols-4 md:gap-3 md:overflow-visible md:px-0">
-      {METIERS.map((m) => (
-        <li key={m.id} className="w-[132px] shrink-0 snap-start md:w-auto">
-          {vignette(m, '(min-width: 1024px) 190px, (min-width: 768px) 22vw, 132px', 'aspect-square rounded-[10px]')}
-        </li>
-      ))}
-    </ul>
+    <RangeeGlissable titre={t.menu.metiers} indice={t.menu.glisser}>
+      <ul className="m-0 flex list-none snap-x snap-mandatory scroll-px-[clamp(16px,4vw,56px)] gap-2 overflow-x-auto px-[clamp(16px,4vw,56px)] py-0 [scrollbar-width:none] md:grid md:grid-cols-4 md:gap-3 md:overflow-visible md:px-0">
+        {METIERS.map((m) => (
+          <li key={m.id} className="w-[min(calc((100vw-32px)/2.5),200px)] shrink-0 snap-start md:w-auto">
+            {vignette(m, '(min-width: 1024px) 190px, (min-width: 768px) 22vw, 200px', 'aspect-square rounded-[10px]')}
+          </li>
+        ))}
+      </ul>
+    </RangeeGlissable>
   )
   return (
     <header className="marges pointer-events-none fixed inset-x-0 top-0 z-40 pt-3 md:pt-4 [&_:is(a,button)]:pointer-events-auto">

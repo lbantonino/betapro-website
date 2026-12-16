@@ -91,6 +91,8 @@ describe('PageSite', () => {
       .getAllByRole('link')
       .filter((lien) => lien.querySelector('img'))
     expect(vignettes).toHaveLength(8)
+    expect(within(panneau).getByText('Onze 8 vakgebieden')).toBeVisible()
+    expect(within(panneau).getByText('Swipe')).toBeVisible()
   })
 
   it('met FR / NL dans le menu du bouton ☰', async () => {
