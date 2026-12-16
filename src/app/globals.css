@@ -22,7 +22,7 @@
 html {
   /* L'en-tête flotte au-dessus de la page : une ancre (#rappel, #devis)
      s'arrête juste en dessous. */
-  scroll-padding-top: 104px;
+  scroll-padding-top: 124px;
   background: var(--color-noir);
   color: var(--color-texte);
   font-family: var(--font-texte);

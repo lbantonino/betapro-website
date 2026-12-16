@@ -4,8 +4,8 @@ Site vitrine de **Betapro SRL**, entreprise générale du bâtiment basée à Di
 
 ## Fonctionnalités
 
-- **Accueil** : héros plein écran, 7 tuiles métiers, construction neuve et rénovation complète, mosaïque des dernières réalisations, formulaire « Être rappelé » avec les 4 étapes d'un chantier.
-- **Services** : vue d'ensemble, puis une page par métier (8 au total) avec ce qui est compris, les photos de chantier du métier et les questions fréquentes.
+- **Accueil** : héros plein écran, 7 tuiles métiers, trois façons de faire appel à BetaPro (construire, tout rénover, un seul service), mosaïque des dernières réalisations, formulaire « Être rappelé » avec les 4 étapes d'un chantier.
+- **Services** : vue d'ensemble, puis une page par métier (8 au total) avec ce qui est compris, les photos de chantier du métier (à partir de 3) et les questions fréquentes. Le menu « Services » s'ouvre sur la liste des métiers.
 - **Réalisations** : galerie filtrable par métier (filtre gardé dans l'adresse), visionneuse plein écran au clavier et au doigt. La page n'existe qu'à partir de 4 photos publiées.
 - **Être rappelé** : le visiteur choisit un jour ouvrable (10 jours proposés, sans les jours fériés belges) et un moment de la journée.
 - **Demande de devis** : coordonnées, commune, types de travaux, description et jusqu'à 5 photos, envoyées directement du navigateur vers Cloudinary.

@@ -4,13 +4,15 @@ import { chemin } from '@/lib/routes'
 import { liensMenu, pageDuMenu, type ContextePage } from './liens'
 import { MenuMobile } from './MenuMobile'
 import { SelecteurLangue } from './SelecteurLangue'
+import { SousMenuServices } from './SousMenuServices'
 
 type Props = ContextePage & { galerieVisible: boolean }
 
 /* L'en-tête : un bandeau noir translucide qui flotte en haut de l'écran,
    sur toutes les pages, et reste en place au défilement. Le flou est posé
    sur un calque à part : posé sur l'en-tête lui-même, il enfermerait le
-   panneau plein écran du menu mobile dans le bandeau. */
+   panneau plein écran du menu mobile dans le bandeau. « Services » ouvre la
+   liste des métiers. */
 export function EnTete({ langue, page, metier, galerieVisible }: Props) {
   const liens = liensMenu(langue, galerieVisible)
   const courante = pageDuMenu(page)
@@ -20,36 +22,46 @@ export function EnTete({ langue, page, metier, galerieVisible }: Props) {
       <div className="conteneur relative">
         <div
           aria-hidden="true"
-          className="absolute inset-0 rounded-coin border border-white/10 bg-black/75 shadow-[0_10px_30px_rgba(0,0,0,.35)] backdrop-blur-md"
+          className="absolute inset-0 rounded-coin border border-white/12 bg-black/40 shadow-[0_10px_30px_rgba(0,0,0,.25)] backdrop-blur-md"
         />
-        <div className="relative flex items-center justify-between gap-6 py-2.5 pr-3 pl-4 md:py-3 md:pr-4 md:pl-6">
+        <div className="relative flex items-center justify-between gap-6 py-3.5 pr-3 pl-4 md:py-5 md:pr-5 md:pl-7">
           <Link
             href={chemin('accueil', langue)}
             aria-label={t.menu.accueil}
             className="relative z-50 flex items-center gap-3 no-underline"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-            <img src="/logo/monogramme.webp" alt="" width={30} height={46} className="h-8 w-auto md:h-10" />
+            <img src="/logo/monogramme.webp" alt="" width={30} height={46} className="h-9 w-auto md:h-11" />
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-            <img src="/logo/nom.webp" alt="" width={115} height={17} className="h-[13px] w-auto md:h-[15px]" />
+            <img src="/logo/nom.webp" alt="" width={115} height={17} className="h-[14px] w-auto md:h-[16px]" />
           </Link>
           <nav aria-label={t.menu.navigation} className="hidden md:block">
-            <ul className="m-0 flex list-none gap-8 p-0 text-[15px] font-medium tracking-[0.04em] lg:gap-10">
-              {liens.map((l) => (
-                <li key={l.page}>
-                  <Link
+            <ul className="m-0 flex list-none items-center gap-8 p-0 text-[15px] font-medium tracking-[0.04em] lg:gap-10">
+              {liens.map((l) =>
+                l.page === 'services' ? (
+                  <SousMenuServices
+                    key={l.page}
+                    langue={langue}
+                    libelle={l.libelle}
                     href={l.href}
-                    aria-current={l.page === courante ? 'page' : undefined}
-                    className={`relative py-1 no-underline transition-colors hover:text-white ${
-                      l.page === courante
-                        ? 'text-white after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-rouge'
-                        : 'text-texte'
-                    }`}
-                  >
-                    {l.libelle}
-                  </Link>
-                </li>
-              ))}
+                    courante={l.page === courante}
+                  />
+                ) : (
+                  <li key={l.page}>
+                    <Link
+                      href={l.href}
+                      aria-current={l.page === courante ? 'page' : undefined}
+                      className={`relative py-1 no-underline transition-colors hover:text-white ${
+                        l.page === courante
+                          ? 'text-white after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-rouge'
+                          : 'text-texte'
+                      }`}
+                    >
+                      {l.libelle}
+                    </Link>
+                  </li>
+                ),
+              )}
             </ul>
           </nav>
           <div className="relative z-50 flex items-center gap-4">

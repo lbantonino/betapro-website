@@ -4,6 +4,10 @@ import type { Photo } from './types'
 /** Le nombre de vraies photos qu'il faut pour montrer la galerie. */
 export const MINIMUM_GALERIE = 4
 
+/** Le nombre de photos d'un métier qu'il faut pour montrer « Nos chantiers »
+    sur sa page : en dessous, la section paraîtrait vide. */
+export const MINIMUM_CHANTIERS = 3
+
 type Ressource = {
   public_id: string
   width: number

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MetierId } from '@/content/metiers'
 import { p } from '@/lib/photos/essai'
+import { chemin } from '@/lib/routes'
 import { VueAccueil } from './VueAccueil'
 
 beforeEach(() => vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'demo'))
@@ -21,23 +23,34 @@ describe('VueAccueil', () => {
     expect(screen.getByRole('heading', { name: 'Être rappelé' })).toBeVisible()
   })
 
-  it('propose les deux projets : construire et rénover', () => {
+  it('propose de construire, de tout rénover ou un seul service', () => {
     render(<VueAccueil langue="fr" photos={[]} />)
-    const construire = screen.getByRole('heading', { level: 3, name: 'Construction neuve' }).closest('article')!
-    const renover = screen.getByRole('heading', { level: 3, name: 'Rénovation complète' }).closest('article')!
-    expect(within(construire).getByRole('link', { name: /Voir le détail/ })).toHaveAttribute(
+    const carte = (nom: string) => screen.getByRole('heading', { level: 3, name: nom }).closest('article')!
+    const construire = carte('Construire')
+    const renover = carte('Tout rénover')
+    const unService = carte('Un seul service')
+    expect(within(construire).getByRole('link', { name: /construction neuve/i })).toHaveAttribute(
       'href',
       '/fr/services/construction-neuve',
     )
-    expect(within(renover).getByRole('link', { name: /Voir le détail/ })).toHaveAttribute(
+    expect(within(renover).getByRole('link', { name: /rénovation complète/i })).toHaveAttribute(
       'href',
       '/fr/services/renovation-complete',
     )
-    expect(within(construire).getByRole('link', { name: 'Parler de mon projet' })).toHaveAttribute('href', '#rappel')
-    expect(within(construire).getByRole('img').getAttribute('srcset')).toContain('betapro/site/maison-contemporaine')
+    for (const c of [construire, renover, unService]) {
+      expect(within(c).getByRole('link', { name: 'Parler de mon projet' })).toHaveAttribute('href', '#rappel')
+    }
+    expect(within(unService).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(
+      expect.arrayContaining(
+        ['gros-oeuvre', 'toiture', 'carrelage', 'plomberie-chauffage', 'electricite', 'plafonnage-peinture-isolation'].map(
+          (id) => chemin('metier', 'fr', id as MetierId),
+        ),
+      ),
+    )
+    expect(within(construire).getByRole('img').getAttribute('srcset')).toContain('betapro/site/maconnerie-blocs')
   })
 
-  it('montre les 4 étapes d’un chantier à côté du rappel', () => {
+  it('montre les 4 étapes d’un chantier en haut de la section rappel', () => {
     render(<VueAccueil langue="fr" photos={[]} />)
     const rappel = document.getElementById('rappel')!
     const etapes = within(rappel).getByRole('list', { name: 'Comment se passe un chantier' })
@@ -47,6 +60,8 @@ describe('VueAccueil', () => {
       'Le chantier',
       'La réception',
     ])
+    const formulaire = within(rappel).getByRole('button', { name: 'Demander un rappel' })
+    expect(etapes.compareDocumentPosition(formulaire) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(rappel).getByRole('img').getAttribute('srcset')).toContain('betapro/site/plans')
   })
 

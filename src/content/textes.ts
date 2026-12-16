@@ -26,6 +26,8 @@ export type Textes = {
     services: string
     /** Le lien « Accueil » du menu (le logo garde son nom complet). */
     lienAccueil: string
+    /** Le bouton qui ouvre la liste des métiers sous « Services ». */
+    afficherServices: string
     realisations: string
     contact: string
     ouvrir: string
@@ -103,6 +105,12 @@ export type Textes = {
     metiersIntro: string
     tuileRouge: string
     tuileRougeSuite: string
+    /** Les trois façons de faire appel à BetaPro, sous les métiers. */
+    projets: {
+      construire: { titre: string; texte: string; lien: string }
+      renover: { titre: string; texte: string; lien: string }
+      unService: { titre: string; texte: string }
+    }
   }
   services: { titre: string; intro: string; voir: string }
   metier: { compris: string; photos: string; questions: string }
@@ -153,6 +161,7 @@ export const TEXTES: Record<Langue, Textes> = {
       accueil: 'BetaPro, accueil',
       services: 'Services',
       lienAccueil: 'Accueil',
+      afficherServices: 'Afficher les services',
       realisations: 'Réalisations',
       contact: 'Contact',
       ouvrir: 'Ouvrir le menu',
@@ -254,6 +263,25 @@ export const TEXTES: Record<Langue, Textes> = {
       metiersIntro: 'Un seul devis, une seule équipe, un seul numéro. BetaPro coordonne chaque étape de votre chantier.',
       tuileRouge: 'Votre chantier mélange plusieurs métiers ?',
       tuileRougeSuite: "C'est notre quotidien.",
+      projets: {
+        construire: {
+          titre: 'Construire',
+          texte:
+            'Une maison, une extension, une annexe : nous la bâtissons de A à Z, des fondations et de la maçonnerie jusqu’à la toiture et aux finitions.',
+          lien: 'Voir la construction neuve',
+        },
+        renover: {
+          titre: 'Tout rénover',
+          texte:
+            'Vous rénovez une maison entière ? Nous enchaînons tous les métiers dans le bon ordre, sans temps mort entre les équipes. Clé sur porte.',
+          lien: 'Voir la rénovation complète',
+        },
+        unService: {
+          titre: 'Un seul service',
+          texte:
+            'Vous avez seulement besoin d’un électricien, d’un plombier ou d’un carreleur ? Faites appel à BetaPro pour un seul métier.',
+        },
+      },
     },
     services: {
       titre: 'Nos services',
@@ -310,6 +338,7 @@ export const TEXTES: Record<Langue, Textes> = {
       accueil: 'BetaPro, startpagina',
       services: 'Diensten',
       lienAccueil: 'Home',
+      afficherServices: 'Diensten tonen',
       realisations: 'Realisaties',
       contact: 'Contact',
       ouvrir: 'Menu openen',
@@ -411,6 +440,25 @@ export const TEXTES: Record<Langue, Textes> = {
       metiersIntro: 'Eén offerte, één ploeg, één nummer. BetaPro coördineert elke stap van uw werf.',
       tuileRouge: 'Combineert uw werf meerdere vakken?',
       tuileRougeSuite: 'Dat is ons dagelijks werk.',
+      projets: {
+        construire: {
+          titre: 'Bouwen',
+          texte:
+            'Een woning, een uitbreiding, een bijgebouw: wij bouwen van A tot Z, van fundering en metselwerk tot dak en afwerking.',
+          lien: 'Nieuwbouw bekijken',
+        },
+        renover: {
+          titre: 'Alles renoveren',
+          texte:
+            'Renoveert u een volledige woning? Wij laten alle vakken in de juiste volgorde op elkaar volgen, zonder wachttijd tussen de ploegen. Sleutel op de deur.',
+          lien: 'Totaalrenovatie bekijken',
+        },
+        unService: {
+          titre: 'Eén dienst',
+          texte:
+            'Hebt u enkel een elektricien, een loodgieter of een tegelzetter nodig? Doe voor één vak een beroep op BetaPro.',
+        },
+      },
     },
     services: {
       titre: 'Onze diensten',

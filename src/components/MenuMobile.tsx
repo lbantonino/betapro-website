@@ -2,15 +2,18 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
+import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
+import { chemin } from '@/lib/routes'
 import { IconeFermer, IconeMenu } from './Icones'
 import { lienRappel, type LienMenu } from './liens'
 
 type Props = { langue: Langue; liens: LienMenu[]; courante: string }
 
 /* Le menu des petits écrans : un bouton qui ouvre un panneau plein écran,
-   fermé par Échap, par le bouton ou en suivant un lien. */
+   fermé par Échap, par le bouton ou en suivant un lien. Les métiers sont
+   listés sous « Services ». */
 export function MenuMobile({ langue, liens, courante }: Props) {
   const [ouvert, setOuvert] = useState(false)
   const bouton = useRef<HTMLButtonElement>(null)
@@ -64,6 +67,22 @@ export function MenuMobile({ langue, liens, courante }: Props) {
                 >
                   {l.libelle}
                 </Link>
+                {l.page === 'services' && (
+                  <ul className="m-0 grid list-none grid-cols-1 gap-x-6 border-b border-bordure py-2 pl-0 min-[420px]:grid-cols-2">
+                    {METIERS.map((m) => (
+                      <li key={m.id}>
+                        <Link
+                          href={chemin('metier', langue, m.id)}
+                          onClick={() => setOuvert(false)}
+                          className="flex min-h-11 items-center gap-3 text-[15px] leading-tight text-texte no-underline hover:text-white"
+                        >
+                          <span aria-hidden="true" className="h-[3px] w-3 shrink-0 bg-rouge" />
+                          {m.nom[langue]}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>

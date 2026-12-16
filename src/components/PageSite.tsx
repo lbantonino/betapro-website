@@ -26,7 +26,7 @@ export function PageSite({ langue, page, metier, surPhoto, galerieVisible, child
       </a>
       <EnTete langue={langue} page={page} metier={metier} galerieVisible={galerieVisible} />
       <main id="contenu">
-        {!surPhoto && <div aria-hidden="true" className="h-16 md:h-20" />}
+        {!surPhoto && <div aria-hidden="true" className="h-20 md:h-28" />}
         {children}
       </main>
       <PiedDePage langue={langue} page={page} metier={metier} galerieVisible={galerieVisible} />

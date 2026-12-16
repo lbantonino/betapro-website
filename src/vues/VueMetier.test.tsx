@@ -24,14 +24,25 @@ describe('VueMetier', () => {
       <VueMetier
         langue="fr"
         metier="toiture"
-        photos={[p({ metier: 'toiture', titre: { fr: 'Toit refait', nl: 'Dak' } }), p({ metier: 'carrelage' })]}
+        photos={[
+          p({ metier: 'toiture', titre: { fr: 'Toit refait', nl: 'Dak' } }),
+          p({ metier: 'toiture' }),
+          p({ metier: 'toiture' }),
+          p({ metier: 'carrelage' }),
+        ]}
       />,
     )
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Toiture')
     expect(screen.getByText('Toit refait')).toBeVisible()
-    expect(screen.getAllByRole('figure')).toHaveLength(1)
+    expect(screen.getAllByRole('figure')).toHaveLength(3)
     expect(screen.getAllByRole('group').filter((g) => g.tagName === 'DETAILS')).toHaveLength(3)
     expect(screen.getByRole('heading', { name: 'Être rappelé' })).toBeVisible()
+  })
+
+  it('cache la section des chantiers sous 3 photos du métier', () => {
+    render(<VueMetier langue="fr" metier="toiture" photos={[p({ metier: 'toiture' }), p({ metier: 'toiture' })]} />)
+    expect(screen.queryByRole('heading', { name: 'Nos chantiers' })).toBeNull()
+    expect(screen.queryAllByRole('figure')).toHaveLength(0)
   })
 
   it("n'a pas de section photos quand le métier n'en a aucune", () => {

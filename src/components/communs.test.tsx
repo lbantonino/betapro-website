@@ -51,6 +51,37 @@ describe('PageSite', () => {
     ])
   })
 
+  it('ouvre le sous-menu des services avec chaque métier', async () => {
+    const user = userEvent.setup()
+    render(
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible>
+        <p>x</p>
+      </PageSite>,
+    )
+    const bouton = screen.getByRole('button', { name: 'Afficher les services' })
+    expect(bouton).toHaveAttribute('aria-expanded', 'false')
+    await user.click(bouton)
+    expect(bouton).toHaveAttribute('aria-expanded', 'true')
+    const sousMenu = document.getElementById(bouton.getAttribute('aria-controls')!)!
+    expect(within(sousMenu).getAllByRole('link')).toHaveLength(8)
+    expect(within(sousMenu).getByRole('link', { name: 'Électricité' })).toHaveAttribute('href', '/fr/services/electricite')
+    await user.keyboard('{Escape}')
+    expect(bouton).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('montre chaque métier sous Services dans le menu mobile', async () => {
+    const user = userEvent.setup()
+    render(
+      <PageSite langue="nl" page="accueil" surPhoto galerieVisible>
+        <p>x</p>
+      </PageSite>,
+    )
+    const burger = screen.getByRole('button', { name: 'Menu openen' })
+    await user.click(burger)
+    const panneau = document.getElementById(burger.getAttribute('aria-controls')!)!
+    expect(within(panneau).getByRole('link', { name: 'Dakwerken' })).toHaveAttribute('href', '/nl/diensten/dakwerken')
+  })
+
   it('range le pied de page en logo, navigation, contact et entreprise', () => {
     render(
       <PageSite langue="nl" page="contact" surPhoto={false} galerieVisible>

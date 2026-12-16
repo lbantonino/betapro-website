@@ -6,8 +6,8 @@ import { IconeRappel } from '../Icones'
 import { Photo } from '../Photo'
 
 /* Le haut de l'accueil : toute la hauteur de l'écran, « Bâtir. Rénover.
-   Finir. » en grand au centre de la photo, et, à droite, une carte en
-   verre fumé (la matière de l'en-tête) qui mène au rappel. */
+   Finir. » en grand, aligné à gauche et centré en hauteur, et, en bas à
+   droite, une carte en verre fumé qui mène au rappel. */
 export function Heros({ langue }: { langue: Langue }) {
   const t = TEXTES[langue]
   const tel = lienTelephone()
@@ -22,11 +22,11 @@ export function Heros({ langue }: { langue: Langue }) {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_50%_48%,rgba(0,0,0,.5)_0%,rgba(0,0,0,0)_100%),linear-gradient(180deg,rgba(0,0,0,.35)_0%,rgba(0,0,0,0)_30%,rgba(0,0,0,0)_60%,rgba(0,0,0,.65)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.6)_0%,rgba(0,0,0,.15)_55%,rgba(0,0,0,0)_80%),linear-gradient(180deg,rgba(0,0,0,.35)_0%,rgba(0,0,0,0)_30%,rgba(0,0,0,0)_60%,rgba(0,0,0,.65)_100%)]"
       />
       <div className="marges relative flex flex-1 flex-col pt-24 pb-20 md:pt-32 md:pb-10">
         <div className="conteneur relative flex flex-1 flex-col gap-8 md:gap-10">
-          <div className="flex flex-1 flex-col items-center justify-center text-center">
+          <div className="flex flex-1 flex-col items-start justify-center">
             <h1
               id="titre-heros"
               className="titre m-0 text-[clamp(54px,8.4vw,150px)] leading-[0.88] tracking-[0.005em] [text-shadow:0_2px_30px_rgba(0,0,0,.35)]"

@@ -4,11 +4,12 @@ import { Photo } from '@/components/Photo'
 import { metierParId, type MetierId } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
-import { photoDuMetier } from '@/lib/photos/selection'
+import { MINIMUM_CHANTIERS, photoDuMetier } from '@/lib/photos/selection'
 import type { Photo as PhotoSite } from '@/lib/photos/types'
 
 /* La page d'un métier : bandeau, ce qui est compris, les chantiers de ce
-   métier (seulement s'il y en a), les questions fréquentes, le rappel. */
+   métier (à partir de 3 photos publiées), les questions fréquentes, le
+   rappel. */
 export function VueMetier({ langue, metier: id, photos }: { langue: Langue; metier: MetierId; photos: PhotoSite[] }) {
   const t = TEXTES[langue]
   const metier = metierParId(id)
@@ -40,7 +41,7 @@ export function VueMetier({ langue, metier: id, photos }: { langue: Langue; meti
         </div>
       </section>
 
-      {chantiers.length > 0 && (
+      {chantiers.length >= MINIMUM_CHANTIERS && (
         <section aria-labelledby="titre-chantiers" className="marges bg-surface py-20 md:py-28">
           <div className="conteneur">
             <h2 id="titre-chantiers" className="titre-section m-0 mb-10 md:mb-12">

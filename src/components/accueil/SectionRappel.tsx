@@ -7,71 +7,79 @@ import { FormulaireRappel } from '../FormulaireRappel'
 import { IconeTelephone } from '../Icones'
 import { Photo } from '../Photo'
 
-/* « Être rappelé » : le formulaire à droite ; à gauche, la photo et les
-   quatre étapes d'un chantier, du premier appel à la réception. Sur
-   téléphone, le formulaire passe en premier. Sert sur l'accueil et sur la
-   page Contact (variante plus détaillée). */
+/* « Être rappelé » : en haut, les quatre étapes d'un chantier en frise,
+   du premier appel à la réception ; en dessous, la photo à gauche et le
+   formulaire à droite. Sur téléphone, le formulaire passe avant la photo.
+   Sert sur l'accueil et sur la page Contact (variante plus détaillée). */
 export function SectionRappel({ langue, variante = 'accueil' }: { langue: Langue; variante?: 'accueil' | 'contact' }) {
   const t = TEXTES[langue]
   const tel = lienTelephone()
+  const etapes = t.rappel.etapes
   return (
     <section id="rappel" aria-labelledby="titre-rappel" className="marges pb-20 md:pb-28">
-      <div className="conteneur grid overflow-hidden rounded-coin border border-bordure bg-surface md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="p-6 sm:p-10 md:order-2 lg:p-14">
-          <h2 id="titre-rappel" className="titre-section m-0">
-            {t.rappel.titre}
-          </h2>
-          <p className="mt-4 mb-0 max-w-[560px] text-[17px] leading-[1.6] text-texte-2">{t.rappel.intro}</p>
-          <FormulaireRappel langue={langue} variante={variante} action={envoyerRappel} />
-          <p className="mt-8 mb-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-bordure pt-6 text-[15px] text-texte-2">
-            {t.formulaire.preferAppeler}
-            {tel ? (
-              <a
-                href={tel}
-                className="inline-flex items-center gap-2 font-semibold text-white no-underline hover:underline"
-              >
-                <IconeTelephone className="size-4" />
-                {ENTREPRISE.telephoneAffiche}
-              </a>
-            ) : (
-              <span className="font-semibold text-white">{ENTREPRISE.telephoneAffiche}</span>
-            )}
+      <div className="conteneur overflow-hidden rounded-coin border border-bordure bg-surface">
+        <div className="border-b border-bordure bg-[#0f0e0e] px-6 py-8 sm:px-10 lg:px-14 lg:py-10">
+          <p id={`etapes-${variante}`} className="titre m-0 text-[20px] leading-tight tracking-[0.02em] text-texte-2">
+            {t.rappel.etapesTitre}
           </p>
-        </div>
-
-        <div className="relative flex min-h-[520px] flex-col justify-end md:order-1">
-          <Photo
-            publicId={IMAGES.rappel.publicId}
-            alt={IMAGES.rappel.alt[langue]}
-            largeurs={[480, 800, 1200]}
-            sizes="(min-width: 768px) 42vw, 100vw"
-            position={IMAGES.rappel.position}
-            className="absolute inset-0 h-full w-full object-cover [filter:grayscale(.6)_brightness(.75)]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.05)_0%,rgba(0,0,0,.55)_40%,rgba(0,0,0,.92)_100%)]"
-          />
-          <div className="relative p-6 sm:p-10 lg:p-12">
-            <p id={`etapes-${variante}`} className="titre m-0 text-[22px] leading-tight tracking-[0.02em]">
-              {t.rappel.etapesTitre}
-            </p>
-            <ol aria-labelledby={`etapes-${variante}`} className="m-0 mt-6 grid list-none gap-5 p-0">
-              {t.rappel.etapes.map((etape, i) => (
-                <li key={etape.titre} className="grid grid-cols-[32px_minmax(0,1fr)] gap-4">
+          <ol
+            aria-labelledby={`etapes-${variante}`}
+            className="m-0 mt-6 grid list-none grid-cols-1 gap-x-8 gap-y-7 p-0 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-0"
+          >
+            {etapes.map((etape, i) => (
+              <li key={etape.titre} className="grid grid-cols-[36px_minmax(0,1fr)] gap-x-4 lg:block">
+                <div className="flex items-center self-start">
                   <span
                     aria-hidden="true"
-                    className="titre flex size-8 items-center justify-center rounded-coin bg-rouge text-[17px] leading-none"
+                    className="titre flex size-9 shrink-0 items-center justify-center rounded-coin bg-rouge text-[18px] leading-none"
                   >
                     {i + 1}
                   </span>
-                  <div>
-                    <h3 className="titre m-0 text-[19px] leading-tight">{etape.titre}</h3>
-                    <p className="mt-1 mb-0 text-[15px] leading-[1.5] text-texte">{etape.texte}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+                  {i < etapes.length - 1 && (
+                    <span aria-hidden="true" className="ml-4 hidden h-px flex-1 bg-bordure-champ lg:block" />
+                  )}
+                </div>
+                <div className="lg:mt-5 lg:pr-8">
+                  <h3 className="titre m-0 text-[20px] leading-tight">{etape.titre}</h3>
+                  <p className="mt-1.5 mb-0 text-[15px] leading-[1.5] text-texte-2">{etape.texte}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="p-6 sm:p-10 md:order-2 lg:p-14">
+            <h2 id="titre-rappel" className="titre-section m-0">
+              {t.rappel.titre}
+            </h2>
+            <p className="mt-4 mb-0 max-w-[560px] text-[17px] leading-[1.6] text-texte-2">{t.rappel.intro}</p>
+            <FormulaireRappel langue={langue} variante={variante} action={envoyerRappel} />
+            <p className="mt-8 mb-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-bordure pt-6 text-[15px] text-texte-2">
+              {t.formulaire.preferAppeler}
+              {tel ? (
+                <a
+                  href={tel}
+                  className="inline-flex items-center gap-2 font-semibold text-white no-underline hover:underline"
+                >
+                  <IconeTelephone className="size-4" />
+                  {ENTREPRISE.telephoneAffiche}
+                </a>
+              ) : (
+                <span className="font-semibold text-white">{ENTREPRISE.telephoneAffiche}</span>
+              )}
+            </p>
+          </div>
+
+          <div className="relative min-h-[280px] md:order-1 md:min-h-0">
+            <Photo
+              publicId={IMAGES.rappel.publicId}
+              alt={IMAGES.rappel.alt[langue]}
+              largeurs={[480, 800, 1200]}
+              sizes="(min-width: 768px) 42vw, 100vw"
+              position={IMAGES.rappel.position}
+              className="absolute inset-0 h-full w-full object-cover [filter:grayscale(.5)_brightness(.8)]"
+            />
           </div>
         </div>
       </div>
