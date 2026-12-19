@@ -1,0 +1,167 @@
+import type { StockageJson } from '@/lib/stockage'
+import type { Limiteur } from '@/lib/anti-spam/limiteur'
+import type { Expediteur } from '@/lib/emails/envoi'
+import { emailAlerteConnexion, emailLienConnexion } from './emails'
+import { empreinte, nouveauJeton } from './jetons'
+import { normaliserEmail, trouverPersonne, type Personne } from './personnes'
+
+/* La connexion par lien e-mail, les sessions et la coupure d'urgence.
+   Tout passe par des dépendances injectées : le module ne connaît ni Next,
+   ni le réseau. Le magasin ne garde que des empreintes : jamais un jeton
+   ni un identifiant de session en clair. */
+
+const MINUTE = 60_000
+const DUREE_LIEN = 15 * MINUTE
+const DUREE_LIEN_COUPURE = 7 * 24 * 60 * MINUTE
+const DUREE_SESSION = 30 * 24 * 60 * MINUTE
+
+export type DependancesAcces = {
+  stockage: StockageJson
+  personnes: Personne[]
+  expediteur: Expediteur
+  limiteurIp: Limiteur
+  limiteurEmail: Limiteur
+  verifierJeton(jeton: string, ip: string | null): Promise<boolean> // Turnstile
+  maintenant: () => Date
+  urlSite: string
+}
+
+export type Session = { personne: Personne; creeeLe: string; expireLe: string }
+
+type Jeton = { usage: 'connexion' | 'coupure'; email: string; expireLe: string }
+type SessionStockee = { email: string; creeeLe: string; expireLe: string }
+
+const CLE_BLOCAGE = 'acces/blocage'
+
+/* Un jeton ou une session vaut jusqu'à l'instant d'expiration exclu. */
+const expire = (expireLe: string, d: DependancesAcces) => d.maintenant().getTime() >= new Date(expireLe).getTime()
+
+async function creerJeton(usage: Jeton['usage'], email: string, duree: number, d: DependancesAcces): Promise<string> {
+  const jeton = nouveauJeton()
+  const valeur: Jeton = { usage, email, expireLe: new Date(d.maintenant().getTime() + duree).toISOString() }
+  await d.stockage.ecrire(`jetons/${empreinte(jeton)}`, valeur)
+  return jeton
+}
+
+/* Lit un jeton du bon usage, l'efface aussitôt (il ne sert qu'une fois),
+   puis le rend seulement s'il n'a pas expiré. */
+async function consommerJeton(jeton: string, usage: Jeton['usage'], d: DependancesAcces): Promise<Jeton | null> {
+  const cle = `jetons/${empreinte(jeton)}`
+  const valeur = await d.stockage.lire<Jeton>(cle)
+  if (!valeur || valeur.usage !== usage) return null
+  await d.stockage.supprimer(cle)
+  return expire(valeur.expireLe, d) ? null : valeur
+}
+
+async function clientBloque(d: DependancesAcces): Promise<boolean> {
+  return (await d.stockage.lire(CLE_BLOCAGE)) !== null
+}
+
+export async function demanderLien(
+  email: string,
+  jetonTurnstile: string,
+  ip: string | null,
+  d: DependancesAcces,
+): Promise<'message' | 'anti_spam' | 'trop_de_demandes'> {
+  if (!(await d.verifierJeton(jetonTurnstile, ip))) return 'anti_spam'
+  if (!(await d.limiteurIp.autoriser(ip, d.maintenant()))) return 'trop_de_demandes'
+  const adresse = normaliserEmail(email)
+  if (!(await d.limiteurEmail.autoriser(adresse, d.maintenant()))) return 'trop_de_demandes'
+
+  /* Même réponse pour une adresse inconnue, autorisée ou bloquée : rien ne
+     révèle qui a le droit d'entrer. */
+  const personne = trouverPersonne(adresse, d.personnes)
+  if (!personne) return 'message'
+  if (personne.role === 'client' && (await clientBloque(d))) return 'message'
+
+  const jeton = await creerJeton('connexion', personne.email, DUREE_LIEN, d)
+  await d.expediteur.envoyer(emailLienConnexion(personne.email, personne.prenom, `${d.urlSite}/admin/lien#${jeton}`))
+  return 'message'
+}
+
+export async function ouvrirSession(
+  jeton: string,
+  appareil: string,
+  d: DependancesAcces,
+): Promise<{ ok: true; cookie: string; expireLe: Date } | { ok: false }> {
+  const valeur = await consommerJeton(jeton, 'connexion', d)
+  if (!valeur) return { ok: false }
+  const personne = trouverPersonne(valeur.email, d.personnes)
+  if (!personne) return { ok: false }
+  /* Un lien envoyé avant la coupure ne doit pas rouvrir la porte. */
+  if (personne.role === 'client' && (await clientBloque(d))) return { ok: false }
+
+  const cree = d.maintenant()
+  const expireLe = new Date(cree.getTime() + DUREE_SESSION)
+  const cookie = nouveauJeton()
+  const session: SessionStockee = { email: personne.email, creeeLe: cree.toISOString(), expireLe: expireLe.toISOString() }
+  await d.stockage.ecrire(`sessions/${empreinte(cookie)}`, session)
+
+  /* Sans développeur configuré, la session s'ouvre quand même, sans alerte. */
+  const dev = d.personnes.find((p) => p.role === 'developpeur')
+  if (dev) {
+    const coupure = await creerJeton('coupure', dev.email, DUREE_LIEN_COUPURE, d)
+    await d.expediteur.envoyer(
+      emailAlerteConnexion(dev.email, {
+        prenom: personne.prenom,
+        quand: cree,
+        appareil,
+        lienCouper: `${d.urlSite}/admin/couper#${coupure}`,
+      }),
+    )
+  }
+  return { ok: true, cookie, expireLe }
+}
+
+export async function lireSession(cookie: string | undefined, d: DependancesAcces): Promise<Session | null> {
+  if (!cookie) return null
+  const s = await d.stockage.lire<SessionStockee>(`sessions/${empreinte(cookie)}`)
+  if (!s || expire(s.expireLe, d)) return null
+  const personne = trouverPersonne(s.email, d.personnes)
+  if (!personne) return null
+  /* Une session ouverte avant la coupure ne survit pas non plus. */
+  if (personne.role === 'client' && (await clientBloque(d))) return null
+  return { personne, creeeLe: s.creeeLe, expireLe: s.expireLe }
+}
+
+export async function fermerSession(cookie: string | undefined, d: DependancesAcces): Promise<void> {
+  if (!cookie) return
+  await d.stockage.supprimer(`sessions/${empreinte(cookie)}`)
+}
+
+/* Efface toutes les sessions (celle du développeur aussi : il se reconnecte
+   par un lien) et bloque les liens de l'adresse cliente. */
+export async function couperTout(d: DependancesAcces): Promise<void> {
+  for (const cle of await d.stockage.lister('sessions/')) await d.stockage.supprimer(cle)
+  await d.stockage.ecrire(CLE_BLOCAGE, { depuis: d.maintenant().toISOString() })
+}
+
+export async function couperDepuisLien(jeton: string, d: DependancesAcces): Promise<boolean> {
+  if (!(await consommerJeton(jeton, 'coupure', d))) return false
+  await couperTout(d)
+  return true
+}
+
+export async function etatAcces(d: DependancesAcces): Promise<{ clientBloqueDepuis: string | null }> {
+  const b = await d.stockage.lire<{ depuis: string }>(CLE_BLOCAGE)
+  return { clientBloqueDepuis: b?.depuis ?? null }
+}
+
+export async function rouvrirAcces(s: Session, d: DependancesAcces): Promise<void> {
+  if (s.personne.role !== 'developpeur') throw new Error('interdit')
+  await d.stockage.supprimer(CLE_BLOCAGE)
+}
+
+/* Efface les jetons et les sessions expirés ; rend leur nombre. */
+export async function nettoyerAcces(d: DependancesAcces): Promise<number> {
+  let efface = 0
+  for (const prefixe of ['jetons/', 'sessions/']) {
+    for (const cle of await d.stockage.lister(prefixe)) {
+      const v = await d.stockage.lire<{ expireLe: string }>(cle)
+      if (v && !expire(v.expireLe, d)) continue
+      await d.stockage.supprimer(cle)
+      efface++
+    }
+  }
+  return efface
+}
