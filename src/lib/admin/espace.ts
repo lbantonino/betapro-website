@@ -11,7 +11,11 @@ export type Espace = {
   magasin: 'admin' | 'admin-essai'
 }
 
-export function espaceAdmin(env: Record<string, string | undefined> = process.env): Espace {
+/* Par défaut, on écrit « process.env.ESPACE_ADMIN » en toutes lettres :
+   Next ne remplace à la construction que cette forme exacte (réglée dans
+   next.config.ts). Lire tout l'objet process.env donnerait, sur Netlify,
+   une variable absente à l'exécution, et le site resterait en essai. */
+export function espaceAdmin(env: Record<string, string | undefined> = { ESPACE_ADMIN: process.env.ESPACE_ADMIN }): Espace {
   /* Seule la valeur exacte « production » ouvre la production. */
   if (env.ESPACE_ADMIN === 'production') {
     return {

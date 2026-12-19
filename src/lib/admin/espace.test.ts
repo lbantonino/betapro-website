@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { espaceAdmin } from './espace'
 
 describe('espaceAdmin', () => {
@@ -24,5 +24,19 @@ describe('espaceAdmin', () => {
 
   it('reste en essai si la valeur n’est pas exacte', () => {
     expect(espaceAdmin({ ESPACE_ADMIN: 'Production ' }).nom).toBe('essai')
+  })
+
+  describe('sans argument (valeur figée à la construction)', () => {
+    afterEach(() => vi.unstubAllEnvs())
+
+    it('lit process.env.ESPACE_ADMIN', () => {
+      vi.stubEnv('ESPACE_ADMIN', 'production')
+      expect(espaceAdmin().nom).toBe('production')
+    })
+
+    it('reste en essai si la variable est vide', () => {
+      vi.stubEnv('ESPACE_ADMIN', '')
+      expect(espaceAdmin().nom).toBe('essai')
+    })
   })
 })
