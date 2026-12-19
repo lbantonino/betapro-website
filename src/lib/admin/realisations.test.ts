@@ -236,6 +236,33 @@ describe('modifierRealisation', () => {
     expect(contextes(ecritures)[0].contexte).toMatchObject({ legende_nl: 'Très belle', nl_a_verifier: '1' })
   })
 
+  it('titre NL vidé : retraduit, jamais écrit vide', async () => {
+    const { d, ecritures, envoyes } = monde([photo()])
+    expect(await modifierRealisation('cuisine', { ...modif, titreNl: '  ' }, d)).toEqual({ etat: 'ok' })
+    expect(envoyes).toEqual([['Cuisine']])
+    expect(contextes(ecritures)[0].contexte).toMatchObject({ titre_nl: 'NL:Cuisine', legende_nl: 'Mooi' })
+  })
+
+  it('titre NL vidé et quota épuisé : nl_manquant, rien d’écrit', async () => {
+    const { d, ecritures } = monde([photo()], { epuise: true })
+    expect(await modifierRealisation('cuisine', { ...modif, titreNl: '' }, d)).toEqual({ etat: 'refuse', raison: 'nl_manquant' })
+    expect(ecritures).toEqual([])
+  })
+
+  it('légende NL vidée alors que la légende FR existe : retraduite', async () => {
+    const { d, ecritures, envoyes } = monde([photo()])
+    await modifierRealisation('cuisine', { ...modif, legendeNl: '' }, d)
+    expect(envoyes).toEqual([['Belle']])
+    expect(contextes(ecritures)[0].contexte).toMatchObject({ titre_nl: 'Keuken', legende_nl: 'NL:Belle' })
+  })
+
+  it('légende FR et NL vidées : écrites vides, sans traduction', async () => {
+    const { d, ecritures, envoyes } = monde([photo()])
+    await modifierRealisation('cuisine', { ...modif, legendeFr: '', legendeNl: '' }, d)
+    expect(envoyes).toEqual([])
+    expect(contextes(ecritures)[0].contexte).toMatchObject({ legende_fr: '', legende_nl: '' })
+  })
+
   it('valide les textes et retrouve la photo', async () => {
     const { d, ecritures } = monde([photo(), p({ publicId: id('vieille'), corbeilleLe: '2026-12-01T00:00:00Z' })])
     expect(await modifierRealisation('cuisine', { ...modif, titreFr: '' }, d)).toEqual({ etat: 'refuse', raison: 'texte_manquant' })

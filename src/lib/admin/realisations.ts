@@ -185,17 +185,20 @@ export async function modifierRealisation(nom: string, m: ModificationRealisatio
   // Un français devenu vide donne un néerlandais vide ; sinon on retraduit en un seul appel.
   let flag = photo.nlAVerifier ? '1' : ''
   if (champs.some((c) => c.decision === 'garder' && c.nl !== c.avant.nl)) flag = ''
-  const aTraduire = champs.filter((c) => c.decision === 'retraduire')
-  for (const c of aTraduire) if (!c.fr) c.nl = ''
-  const envoyes = aTraduire.filter((c) => c.fr)
+  for (const c of champs) if (!c.fr) c.nl = ''
+  // Un néerlandais vidé alors que le français existe se retraduit aussi : jamais écrit vide
+  // (une photo sans titre néerlandais disparaîtrait de l'admin).
+  const envoyes = champs.filter((c) => c.fr && (c.decision === 'retraduire' || !c.nl))
   if (envoyes.length > 0) {
     const r = await traduireVersNl(
       envoyes.map((c) => c.fr),
       d.traduction,
     )
-    // Quota épuisé : on garde le néerlandais saisi, à vérifier (pas de refus).
-    if (r.etat === 'epuise') flag = '1'
-    else {
+    if (r.etat === 'epuise') {
+      // Un champ vide ne peut pas rester vide : on refuse. Un néerlandais périmé est gardé, à vérifier.
+      if (envoyes.some((c) => !c.nl)) return refus('nl_manquant')
+      flag = '1'
+    } else {
       envoyes.forEach((c, k) => {
         c.nl = r.textes[k]
       })
