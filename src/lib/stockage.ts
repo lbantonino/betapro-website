@@ -109,7 +109,7 @@ export function surNetlify(
   return Boolean(global.netlifyBlobsContext || env.NETLIFY_BLOBS_CONTEXT || env.NETLIFY || env.SITE_ID)
 }
 
-export function stockageParDefaut(nom: 'demandes' | 'limites'): StockageJson {
+export function stockageParDefaut(nom: 'demandes' | 'limites' | 'admin' | 'admin-essai'): StockageJson {
   if (surNetlify()) return stockageBlobs(nom)
   return stockageFichiers(join(process.cwd(), '.data', nom))
 }

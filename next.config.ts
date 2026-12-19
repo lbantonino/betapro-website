@@ -28,8 +28,14 @@ const nextConfig: NextConfig = {
   devIndicators: false,
 
   /* Le nom du compte Cloudinary est public (il figure dans chaque adresse
-     d'image) : il est aussi fourni aux composants du navigateur. */
-  env: { CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME ?? '' },
+     d'image) : il est aussi fourni aux composants du navigateur.
+     ESPACE_ADMIN : Netlify donne CONTEXT pendant la construction, et la
+     valeur est figée dans le code construit. En local et sur les aperçus,
+     l'admin travaille donc dans l'espace d'essai. */
+  env: {
+    CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME ?? '',
+    ESPACE_ADMIN: process.env.ESPACE_ADMIN || (process.env.CONTEXT === 'production' ? 'production' : 'essai'),
+  },
 
   /* Les photos sont déjà optimisées par Cloudinary (f_auto, q_auto) :
      l'optimiseur de Next, payant chez Netlify, n'est pas utilisé. */
