@@ -41,6 +41,8 @@ export function depuisRessource(r: Ressource): Photo | null {
     ordre: Number.parseInt(c.ordre ?? '', 10) || 0,
     demo: r.tags?.includes('demo') ?? false,
     creeeLe: r.created_at,
+    corbeilleLe: c.corbeille?.trim() || null,
+    nlAVerifier: c.nl_a_verifier === '1',
   }
 }
 
@@ -49,7 +51,7 @@ export function trierPhotos(p: Photo[]): Photo[] {
 }
 
 export function photosVisibles(p: Photo[], o: { demoVisibles: boolean }): Photo[] {
-  return trierPhotos(p.filter((x) => x.publiee && (o.demoVisibles || !x.demo)))
+  return trierPhotos(p.filter((x) => x.publiee && !x.corbeilleLe && (o.demoVisibles || !x.demo)))
 }
 
 /** La galerie (menu, section de l'accueil, page) n'apparaît qu'à partir de 4 photos. */

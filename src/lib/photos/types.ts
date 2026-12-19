@@ -15,6 +15,10 @@ export type Photo = {
   ordre: number
   demo: boolean
   creeeLe: string
+  /** La date (ISO) de la mise à la corbeille, ou null. */
+  corbeilleLe: string | null
+  /** La traduction néerlandaise vient d'une panne de DeepL : elle est à relire. */
+  nlAVerifier: boolean
 }
 
 export type SignatureEnvoi = {

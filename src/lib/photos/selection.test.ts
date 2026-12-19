@@ -42,7 +42,19 @@ describe('depuisRessource', () => {
       ordre: 3,
       demo: true,
       creeeLe: '2026-12-01T10:00:00Z',
+      corbeilleLe: null,
+      nlAVerifier: false,
     })
+  })
+
+  it('lit la corbeille et la traduction à vérifier', () => {
+    const photo = depuisRessource({
+      ...ressource,
+      context: { custom: { ...ctx, corbeille: '2026-12-18T10:00:00Z', nl_a_verifier: '1' } },
+    })
+    expect(photo?.corbeilleLe).toBe('2026-12-18T10:00:00Z')
+    expect(photo?.nlAVerifier).toBe(true)
+    expect(depuisRessource({ ...ressource, context: { custom: { ...ctx, corbeille: '' } } })?.corbeilleLe).toBeNull()
   })
 
   it('lit aussi le contexte à plat, comme le renvoie la recherche', () => {
@@ -73,6 +85,11 @@ describe('photosVisibles', () => {
     const photos = [p({ demo: true }), p({ publiee: false }), p({})]
     expect(photosVisibles(photos, { demoVisibles: false })).toHaveLength(1)
     expect(photosVisibles(photos, { demoVisibles: true })).toHaveLength(2)
+  })
+
+  it('écarte les photos à la corbeille', () => {
+    const photos = [p({ corbeilleLe: '2026-12-18T10:00:00Z' }), p({})]
+    expect(photosVisibles(photos, { demoVisibles: true })).toHaveLength(1)
   })
 })
 
