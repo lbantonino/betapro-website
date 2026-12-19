@@ -198,8 +198,13 @@ describe('couper et rouvrir', () => {
     const d = preparer()
     const r = await ouvrirSession(await lienPour(CLIENT.email, d), 'x', d)
     if (!r.ok) throw new Error('session attendue')
+    const rDev = await ouvrirSession(await lienPour(DEV.email, d, '4.4.4.1'), 'x', d)
+    if (!rDev.ok) throw new Error('session attendue')
+    expect(await d.stockage.lister('sessions/')).toHaveLength(2)
     await couperTout(d)
+    expect(await d.stockage.lister('sessions/')).toEqual([])
     expect(await lireSession(r.cookie, d)).toBeNull()
+    expect(await lireSession(rDev.cookie, d)).toBeNull()
     expect((await etatAcces(d)).clientBloqueDepuis).toBe(maintenant.toISOString())
     messages = []
     expect(await demanderLien(CLIENT.email, 'ok', '4.4.4.4', d)).toBe('message')
@@ -247,11 +252,15 @@ describe('couper et rouvrir', () => {
 
   it('rouvrir : le développeur peut, le client non', async () => {
     const d = preparer()
+    const r = await ouvrirSession(await lienPour(CLIENT.email, d), 'x', d)
+    if (!r.ok) throw new Error('session attendue')
     await couperTout(d)
     await expect(rouvrirAcces({ personne: CLIENT, creeeLe: '', expireLe: '' }, d)).rejects.toThrow('interdit')
     expect((await etatAcces(d)).clientBloqueDepuis).not.toBeNull()
     await rouvrirAcces({ personne: DEV, creeeLe: '', expireLe: '' }, d)
     expect((await etatAcces(d)).clientBloqueDepuis).toBeNull()
+    /* L'ancienne session ne doit pas revivre à la réouverture. */
+    expect(await lireSession(r.cookie, d)).toBeNull()
   })
 })
 
