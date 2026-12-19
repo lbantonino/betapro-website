@@ -46,7 +46,7 @@ function dateHeure(iso: string): string {
 
 /* ---- La mise en page commune : une colonne, fond blanc, boutons rouges. */
 
-function gabarit(langue: Langue, corps: string): string {
+export function gabarit(langue: Langue, corps: string): string {
   return `<!doctype html>
 <html lang="${LOCALE[langue]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
 <body style="margin:0;background:#f2f2f2;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a">
@@ -58,11 +58,11 @@ function gabarit(langue: Langue, corps: string): string {
 </table></td></tr></table></body></html>`
 }
 
-function bouton(href: string, libelle: string): string {
+export function bouton(href: string, libelle: string): string {
   return `<a href="${echapperHtml(href)}" style="display:inline-block;background:#A23333;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 22px;margin:0 8px 8px 0">${echapperHtml(libelle)}</a>`
 }
 
-function paragraphe(texte: string): string {
+export function paragraphe(texte: string): string {
   return `<p style="margin:0 0 16px">${echapperHtml(texte).replaceAll('\n', '<br>')}</p>`
 }
 
