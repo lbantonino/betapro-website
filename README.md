@@ -116,10 +116,13 @@ Deux personnes, définies par quatre variables d'environnement : `ADMIN_CLIENT_E
 - À chaque connexion, le développeur reçoit un e-mail d'alerte avec un lien « Déconnecter tous les appareils », valable **7 jours**, à usage unique.
 - **Couper et verrouiller** : « Déconnecter tous les appareils » (dans l'admin ou depuis l'e-mail) efface toutes les sessions et bloque les liens de l'adresse du client. Le développeur garde son accès et seul lui voit « Rouvrir l'accès », à utiliser quand le client a sécurisé sa boîte e-mail.
 - Une demande de lien est limitée à 5 par heure et par adresse IP, 3 par heure et par adresse e-mail. Le message de réponse est le même pour toute adresse.
+- **Adresse des liens** : les liens des e-mails (connexion, « Déconnecter tous les appareils ») partent de l'adresse du déploiement qui les envoie, jamais de l'en-tête `Host` de la requête. Elle est figée à la construction dans `next.config.ts` (`URL_ADMIN`, lue par `urlAdmin()` de `src/lib/site.ts`) : en production `SITE_URL`, sinon `URL` ; sur un aperçu ou une branche Netlify `DEPLOY_PRIME_URL`, l'adresse de ce déploiement ; en local `SITE_URL` (ou `http://localhost:3000`). À l'exécution, Netlify ne donne que `URL`, l'adresse principale : sans cela, un lien demandé sur un aperçu mènerait à la production, qui ne connaît pas le jeton rangé dans le magasin d'essai.
 
 ### Espace d'essai
 
 En local et sur les aperçus Netlify, l'admin écrit dans un espace séparé : dossiers Cloudinary `essai/betapro/realisations` et `essai/betapro/site`, étiquette `essai-realisation`, magasin `admin-essai`. En production, il écrit dans `betapro/realisations`, `betapro/site`, l'étiquette `realisation` et le magasin `admin`. Seule la valeur `ESPACE_ADMIN=production` ouvre la production ; vide, l'espace est déduit (production seulement sur le site en ligne). Les photos par défaut (`IMAGES`, dans `betapro/site`) servent aux deux espaces.
+
+**Ne jamais définir `ESPACE_ADMIN=production` pour tous les contextes de Netlify** : les aperçus et les branches écriraient alors sur le vrai site (photos masquées, supprimées ou remplacées pour de bon). Le laisser vide suffit ; s'il faut le fixer, le limiter au contexte « Production ».
 
 Pour remplir l'espace d'essai avec les réalisations de démonstration, sans recharger les photos fixes :
 
@@ -129,7 +132,16 @@ node --env-file=.env.local scripts/charger-photos-demo.mts --essai
 
 ### Traduction et quota
 
-Le français est traduit en néerlandais par DeepL, côté serveur seulement (`DEEPL_API_KEY`, clé du compte gratuit, qui se termine par `:fx`). Sans clé, le néerlandais reprend le français et la fiche affiche « Traduction à vérifier ». Un e-mail part vers le développeur à **90 %** du quota, une seule fois. Quand le quota est épuisé, les champs néerlandais deviennent visibles et obligatoires. Cet état est **définitif** : après un passage à une offre payante, supprimer la clé `traduction/etat` du magasin de l'admin (`admin-essai` ou `admin`) pour le lever.
+Le français est traduit en néerlandais par DeepL, côté serveur seulement (`DEEPL_API_KEY`, clé du compte gratuit, qui se termine par `:fx`). Sans clé, le néerlandais reprend le français et la fiche affiche « Traduction à vérifier ». Un e-mail part vers le développeur à **90 %** du quota, une seule fois. Quand le quota est épuisé, les champs néerlandais deviennent visibles et obligatoires. Cet état est **définitif** : après un passage à une offre payante, supprimer la clé `traduction/etat` du magasin de l'admin pour le lever, avec la CLI de Netlify, depuis le dossier lié au site (`netlify link`) :
+
+```bash
+netlify blobs:delete admin traduction/etat        # production
+netlify blobs:delete admin-essai traduction/etat  # espace d'essai
+```
+
+Vérifier d'abord la syntaxe avec `netlify blobs:delete --help` (elle dépend de la version de la CLI). En local, supprimer le fichier `.data/admin-essai/traduction/etat.json`.
+
+Une panne de DeepL (clé fausse, service indisponible, délai dépassé) est notée dans le journal du serveur avec son seul statut HTTP, jamais la clé ni les textes.
 
 ### Entretien mensuel
 
@@ -139,7 +151,11 @@ La fonction `netlify/functions/entretien-mensuel.mts` tourne le 1er de chaque mo
 - les photos fixes remplacées il y a plus de 30 jours (« Revenir à la photo d'avant » est possible pendant ces 30 jours) ;
 - les sessions et les jetons expirés.
 
-Une photo encore citée dans `IMAGES` n'est jamais effacée de Cloudinary (`heros` et `constructionNeuve` partagent le même fichier).
+Une photo encore citée dans `IMAGES` n'est jamais effacée de Cloudinary (`heros` et `constructionNeuve` partagent le même fichier). Avant tout effacement, l'identifiant doit être directement dans le dossier attendu (`betapro/site` pour les photos fixes, `betapro/realisations` pour les réalisations) : sinon rien n'est effacé et le journal le note.
+
+**Budget de temps** : Netlify coupe une fonction planifiée au bout de 30 secondes. Les réalisations sont effacées par lots de 100, et passé **20 secondes** le ménage s'arrête : le reste attend le mois suivant, mais les compteurs anti-abus sont vidés et le point mensuel part quand même. Le journal le signale (« budget de temps atteint »).
+
+**« Run now » agit sur la production** : la fonction travaille toujours dans l'espace de production (magasins `admin`, `demandes` et `limites`, dossiers Cloudinary `betapro/…`), même lancée avec « Run now » depuis un aperçu ou une branche. Les magasins Netlify Blobs sont communs à tous les déploiements du site. Ne la lancer à la main qu'en le sachant.
 
 ### Avant la mise en ligne
 
@@ -160,7 +176,7 @@ npx playwright install chromium   # une seule fois : le navigateur des parcours
 npm run test:e2e     # parcours réels (Playwright, ordinateur et téléphone)
 ```
 
-Les parcours démarrent le site construit sur le port 3100, vident `.data/` et utilisent les clés de test de Turnstile. Les parcours de l'admin (`e2e/admin.spec.ts`) utilisent des identités d'essai (`client@essai.test`, `dev@essai.test`) : `npm run build`, puis `npx playwright test e2e/admin.spec.ts`. Celui qui publie une photo n'a lieu que si les clés Cloudinary sont dans `.env.local` ; il écrit dans `essai/…` et efface sa photo à la fin. Ils ont besoin d'Internet : le widget Turnstile se charge depuis Cloudflare.
+Les parcours démarrent le site construit sur le port 3100, vident `.data/` et utilisent les clés de test de Turnstile. Les parcours de l'admin (`e2e/admin.spec.ts`) utilisent des identités d'essai (`client@essai.test`, `dev@essai.test`) : `npm run build`, puis `npx playwright test e2e/admin.spec.ts`. Celui qui publie une photo n'a lieu que si les clés Cloudinary sont dans `.env.local` ; il écrit dans `essai/…` et efface sa photo à la fin. Il est sauté si le site construit n'écrit pas dans l'espace d'essai (`ESPACE_ADMIN=production`). Ils ont besoin d'Internet : le widget Turnstile se charge depuis Cloudflare.
 
 ## Déploiement (Netlify)
 
