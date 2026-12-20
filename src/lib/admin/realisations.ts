@@ -68,8 +68,13 @@ export type DependancesRealisations = {
   maintenant: () => Date
 }
 
+/* Après une publication, ce qu'il est advenu du néerlandais : traduit par
+   DeepL, à vérifier (pas de clé, ou panne : il reprend le français), ou tout
+   écrit à la main. L'écran ne dit « traduit tout seul » que dans le premier cas. */
+export type NlPublication = 'traduit' | 'a_verifier' | 'saisi'
+
 export type ResultatAdmin =
-  | { etat: 'ok' }
+  | { etat: 'ok'; /** Publication seulement. */ nl?: NlPublication }
   | {
       etat: 'refuse'
       raison:
@@ -140,6 +145,7 @@ export async function publierRealisations(saisies: SaisieRealisation[], d: Depen
     if (!x.legendeNl && x.legendeFr) manquants.push({ saisie: i, champ: 'legendeNl', fr: x.legendeFr })
   })
   const aVerifier = new Set<number>()
+  let nl: NlPublication = 'saisi'
   if (manquants.length > 0) {
     const r = await traduireVersNl(
       manquants.map((m) => m.fr),
@@ -150,6 +156,7 @@ export async function publierRealisations(saisies: SaisieRealisation[], d: Depen
       t[m.saisie][m.champ] = r.textes[k]
       if (r.aVerifier) aVerifier.add(m.saisie)
     })
+    nl = r.aVerifier ? 'a_verifier' : 'traduit'
   }
 
   // Les nouvelles photos passent devant toutes les autres : ordres m - n, …, m - 1.
@@ -170,7 +177,7 @@ export async function publierRealisations(saisies: SaisieRealisation[], d: Depen
     })
     await d.ecrivain.etiqueter(s.publicId, d.espace.etiquetteRealisation)
   }
-  return { etat: 'ok' }
+  return { etat: 'ok', nl }
 }
 
 export async function modifierRealisation(nom: string, m: ModificationRealisation, d: DependancesRealisations): Promise<ResultatAdmin> {

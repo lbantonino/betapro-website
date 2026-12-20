@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { METIERS } from '@/content/metiers'
-import type { ResultatAdmin, SaisieRealisation } from '@/lib/admin/realisations'
+import type { NlPublication, ResultatAdmin, SaisieRealisation } from '@/lib/admin/realisations'
 import type { reduirePhoto } from '@/lib/admin/reduction'
 import type { SignatureEnvoi } from '@/lib/photos/types'
 import { classeBoutonPlein } from './CadreAdmin'
@@ -92,6 +92,8 @@ export function FormulaireAjout({ traductionEpuisee, envoyer }: { traductionEpui
   const [progres, setProgres] = useState({ n: 0, total: 0, publication: false })
   const [probleme, setProbleme] = useState<'session' | 'technique' | 'limite' | null>(null)
   const [publiees, setPubliees] = useState(0)
+  /* Ce que le serveur a fait du néerlandais : la phrase de fin n'affirme que ce qui a eu lieu. */
+  const [nlPublie, setNlPublie] = useState<NlPublication | undefined>(undefined)
   const prochainId = useRef(1)
   const enCours = useRef(false)
   /* Les photos déjà envoyées à Cloudinary : un nouvel essai ne les renvoie pas. */
@@ -212,6 +214,7 @@ export function FormulaireAjout({ traductionEpuisee, envoyer }: { traductionEpui
       if (r.etat === 'ok') {
         photos.forEach((p) => liberer(p.apercu))
         setPubliees(total)
+        setNlPublie(r.nl)
         setPhase('fini')
       } else if (r.etat === 'session_expiree') {
         setProbleme('session')
@@ -274,7 +277,8 @@ export function FormulaireAjout({ traductionEpuisee, envoyer }: { traductionEpui
           <h1 className="titre m-0 text-[30px] leading-[1.1]">{pluriel(publiees)} publiée{publiees > 1 ? 's' : ''}</h1>
           <p className="m-0 text-base leading-normal text-texte">
             {publiees > 1 ? 'Elles sont sur le site' : 'Elle est sur le site'}, en premier dans les réalisations.
-            {quota ? '' : ' Le néerlandais a été traduit tout seul.'}
+            {nlPublie === 'traduit' && ' Le néerlandais a été traduit tout seul.'}
+            {nlPublie === 'a_verifier' && ` Vérifiez le néerlandais ${publiees > 1 ? 'dans les fiches' : 'dans la fiche'}.`}
           </p>
           <Link href="/admin/realisations" className={`${classeBoutonPlein} no-underline`}>
             Voir mes réalisations

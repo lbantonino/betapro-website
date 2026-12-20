@@ -227,7 +227,8 @@ describe('actions de l’admin', () => {
         expect(etat.updateTag).not.toHaveBeenCalled()
         return
       }
-      expect(r).toEqual({ etat: 'ok' })
+      // La publication dit aussi ce qu'il est advenu du néerlandais.
+      expect(r).toMatchObject({ etat: 'ok' })
       expect(etat.updateTag.mock.calls).toEqual([[cas.etiquette]])
       const ecritures =
         cas.etiquette === 'photos' ? ecrivain.ecrireContexte.mock.calls.length : (stockage.ecrire as ReturnType<typeof vi.fn>).mock.calls.length

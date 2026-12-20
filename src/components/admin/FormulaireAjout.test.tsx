@@ -41,6 +41,33 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('FormulaireAjout', () => {
+  async function publierUne(publier: Envoi['publier']) {
+    const user = userEvent.setup()
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={faux({ publier })} />)
+    await choisir(user, 'a.jpg')
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine ouverte')
+    await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+    await screen.findByText('1 photo publiée')
+  }
+
+  it('dit que le néerlandais a été traduit tout seul seulement quand la traduction a eu lieu', async () => {
+    await publierUne(vi.fn(async () => ({ etat: 'ok' as const, nl: 'traduit' as const })))
+    expect(screen.getByText(/Le néerlandais a été traduit tout seul\./)).toBeVisible()
+    expect(screen.queryByText(/Vérifiez le néerlandais/)).toBeNull()
+  })
+
+  it('sans clé DeepL ou après une panne : « Vérifiez le néerlandais dans la fiche »', async () => {
+    await publierUne(vi.fn(async () => ({ etat: 'ok' as const, nl: 'a_verifier' as const })))
+    expect(screen.getByText(/Vérifiez le néerlandais dans la fiche\./)).toBeVisible()
+    expect(screen.queryByText(/traduit tout seul/)).toBeNull()
+  })
+
+  it('néerlandais écrit à la main : ni l’une ni l’autre phrase', async () => {
+    await publierUne(vi.fn(async () => ({ etat: 'ok' as const, nl: 'saisi' as const })))
+    expect(screen.queryByText(/traduit tout seul/)).toBeNull()
+    expect(screen.queryByText(/Vérifiez le néerlandais/)).toBeNull()
+  })
+
   it("refuse une photo sans titre, sous son champ, et n'envoie rien", async () => {
     const user = userEvent.setup()
     const envoyer = faux()

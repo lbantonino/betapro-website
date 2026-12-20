@@ -84,11 +84,36 @@ describe('nomDepuisPublicId', () => {
   })
 })
 
+describe('publierRealisations : ce qu’il advient du néerlandais', () => {
+  it('« traduit » quand DeepL a traduit les champs manquants', async () => {
+    const { d } = monde()
+    expect(await publierRealisations([saisie('a')], d)).toEqual({ etat: 'ok', nl: 'traduit' })
+  })
+
+  it('« a_verifier » sans clé DeepL (le néerlandais reprend le français)', async () => {
+    const { d } = monde([], { traducteur: null })
+    expect(await publierRealisations([saisie('a')], d)).toEqual({ etat: 'ok', nl: 'a_verifier' })
+  })
+
+  it('« a_verifier » après une panne de DeepL', async () => {
+    const { d } = monde([], {
+      traducteur: { traduire: async () => ({ etat: 'panne' }), usage: async () => null },
+    })
+    expect(await publierRealisations([saisie('a')], d)).toEqual({ etat: 'ok', nl: 'a_verifier' })
+  })
+
+  it('« saisi » quand tout le néerlandais a été écrit à la main', async () => {
+    const { d, envoyes } = monde()
+    expect(await publierRealisations([saisie('a', { titreNl: 'Titel', legendeNl: 'Bijschrift' })], d)).toEqual({ etat: 'ok', nl: 'saisi' })
+    expect(envoyes).toHaveLength(0)
+  })
+})
+
 describe('publierRealisations', () => {
   it('publie deux saisies en tête, traduites, avec l’étiquette de l’espace', async () => {
     const { d, ecritures, envoyes } = monde(existantes())
     const r = await publierRealisations([saisie('a'), saisie('b')], d)
-    expect(r).toEqual({ etat: 'ok' })
+    expect(r).toEqual({ etat: 'ok', nl: 'traduit' })
     expect(envoyes).toHaveLength(1)
     const c = contextes(ecritures)
     expect(c.map((x) => x.publicId)).toEqual([id('a'), id('b')])
@@ -136,7 +161,7 @@ describe('publierRealisations', () => {
     expect(await publierRealisations([saisie('a', { titreFr: 'x'.repeat(81) })], d)).toEqual({ etat: 'refuse', raison: 'texte_trop_long', index: 0 })
     expect(await publierRealisations([saisie('a', { legendeFr: 'x'.repeat(301) })], d)).toMatchObject({ raison: 'texte_trop_long' })
     expect(await publierRealisations([saisie('a', { titreNl: 'x'.repeat(81) })], d)).toMatchObject({ raison: 'texte_trop_long' })
-    expect(await publierRealisations([saisie('a', { titreFr: 'x'.repeat(80) })], d)).toEqual({ etat: 'ok' })
+    expect(await publierRealisations([saisie('a', { titreFr: 'x'.repeat(80) })], d)).toEqual({ etat: 'ok', nl: 'traduit' })
     expect(contextes(ecritures)).toHaveLength(1)
   })
 
@@ -166,14 +191,14 @@ describe('publierRealisations', () => {
   it('quota épuisé : exige la légende NL seulement si la légende française existe', async () => {
     const m = monde([], { epuise: true })
     expect(await publierRealisations([saisie('a', { titreNl: 'Titel' })], m.d)).toMatchObject({ raison: 'nl_manquant', index: 0 })
-    expect(await publierRealisations([saisie('a', { titreNl: 'Titel', legendeFr: '' })], m.d)).toEqual({ etat: 'ok' })
-    expect(await publierRealisations([saisie('b', { titreNl: 'Titel', legendeNl: 'Bijschrift' })], m.d)).toEqual({ etat: 'ok' })
+    expect(await publierRealisations([saisie('a', { titreNl: 'Titel', legendeFr: '' })], m.d)).toEqual({ etat: 'ok', nl: 'saisi' })
+    expect(await publierRealisations([saisie('b', { titreNl: 'Titel', legendeNl: 'Bijschrift' })], m.d)).toEqual({ etat: 'ok', nl: 'saisi' })
   })
 
   it('titres NL fournis : publie sans appeler DeepL', async () => {
     const { d, ecritures, envoyes } = monde()
     const r = await publierRealisations([saisie('a', { titreNl: 'Titel', legendeNl: 'Bijschrift' })], d)
-    expect(r).toEqual({ etat: 'ok' })
+    expect(r).toEqual({ etat: 'ok', nl: 'saisi' })
     expect(envoyes).toEqual([])
     expect(contextes(ecritures)[0].contexte).toMatchObject({ titre_nl: 'Titel', legende_nl: 'Bijschrift', nl_a_verifier: '' })
   })
@@ -182,7 +207,7 @@ describe('publierRealisations', () => {
     const panne: Traducteur = { traduire: async () => ({ etat: 'panne' }), usage: async () => null }
     const { d, ecritures } = monde([], { traducteur: panne })
     const r = await publierRealisations([saisie('a', { titreNl: 'Titel' }), saisie('b')], d)
-    expect(r).toEqual({ etat: 'ok' })
+    expect(r).toEqual({ etat: 'ok', nl: 'a_verifier' })
     const c = contextes(ecritures)
     expect(c[0].contexte).toMatchObject({ titre_nl: 'Titel', legende_nl: 'Légende a', nl_a_verifier: '1' })
     expect(c[1].contexte).toMatchObject({ titre_nl: 'Titre b', nl_a_verifier: '1' })
