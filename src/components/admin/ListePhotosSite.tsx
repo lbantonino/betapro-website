@@ -1,13 +1,8 @@
 import Link from 'next/link'
 import { IMAGES, type CleImage } from '@/content/images'
 import { urlImage } from '@/lib/photos/url'
-import { EMPLACEMENTS, GROUPES, type ChoixPhoto } from '@/lib/photosSite/choix'
-
-/* « Photo de démo » tant que la photo est celle livrée avec le site, y compris
-   quand le client est revenu à elle ; « Votre photo » sinon. */
-export function estPhotoDeDemo(cle: CleImage, choix: ChoixPhoto | undefined): boolean {
-  return !choix || choix.publicId === IMAGES[cle].publicId
-}
+import type { ChoixPhoto } from '@/lib/photosSite/choix'
+import { EMPLACEMENTS, estPhotoDeDemo, GROUPES } from '@/lib/photosSite/emplacements'
 
 function Ligne({ cle, choix }: { cle: CleImage; choix: ChoixPhoto | undefined }) {
   const demo = estPhotoDeDemo(cle, choix)

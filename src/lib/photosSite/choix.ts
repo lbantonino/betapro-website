@@ -6,6 +6,11 @@ import type { ResultatAdmin } from '../admin/realisations'
 import { decisionNl } from '../admin/retraduction'
 import { traduireVersNl, type DependancesTraduction } from '../admin/traduction'
 import type { StockageJson } from '../stockage'
+import { estCleImage, SEUILS } from './emplacements'
+
+/* Ces valeurs vivent dans un module sans code serveur, pour que les écrans du
+   navigateur les importent sans tirer Cloudinary ; on les garde exportées ici. */
+export { EMPLACEMENTS, estCleImage, estPhotoDeDemo, GROUPES, SEUILS } from './emplacements'
 
 export type ImagesSite = Record<CleImage, ImageFixe>
 
@@ -21,60 +26,9 @@ export type ChoixPhoto = Version & {
   aEffacer: { publicId: string; depuis: string }[]
 }
 
-/* Largeur minimale, en pixels : les grandes photos de haut de page sont plus exigeantes. */
-export const SEUILS: Record<CleImage, number> = {
-  heros: 1600,
-  herosRenover: 1600,
-  herosFinir: 1600,
-  services: 1600,
-  contact: 1600,
-  rappel: 800,
-  grosOeuvre: 800,
-  toiture: 800,
-  carrelage: 800,
-  plomberie: 800,
-  electricite: 800,
-  plafonnage: 800,
-  constructionNeuve: 800,
-  renovationComplete: 800,
-}
-
-export const GROUPES: { nom: 'Accueil' | 'Pages' | 'Métiers'; cles: CleImage[] }[] = [
-  { nom: 'Accueil', cles: ['heros', 'herosRenover', 'herosFinir', 'rappel'] },
-  { nom: 'Pages', cles: ['services', 'contact'] },
-  {
-    nom: 'Métiers',
-    cles: ['grosOeuvre', 'toiture', 'carrelage', 'plomberie', 'electricite', 'plafonnage', 'constructionNeuve', 'renovationComplete'],
-  },
-]
-
-/* Les noms et textes de la maquette « Photos du site ». */
-const OU_METIER = 'Tuile de l’accueil, menu, page Services, haut de sa page'
-
-export const EMPLACEMENTS: Record<CleImage, { nom: string; ou: string }> = {
-  heros: { nom: 'Héros « Bâtir »', ou: '1re photo du haut de l’accueil, aperçu quand on partage le site' },
-  herosRenover: { nom: 'Héros « Rénover »', ou: '2e photo du haut de l’accueil' },
-  herosFinir: { nom: 'Héros « Finir »', ou: '3e photo du haut de l’accueil' },
-  rappel: { nom: 'Être rappelé', ou: 'Section « Être rappelé » de l’accueil et des pages des métiers' },
-  services: { nom: 'Construire', ou: 'Carte « Construire » de l’accueil, haut de la page Services' },
-  contact: { nom: 'Contact', ou: 'Haut de la page Contact' },
-  grosOeuvre: { nom: 'Gros œuvre et maçonnerie', ou: OU_METIER },
-  toiture: { nom: 'Toiture', ou: OU_METIER },
-  carrelage: { nom: 'Carrelage', ou: OU_METIER },
-  plomberie: { nom: 'Plomberie et chauffage', ou: OU_METIER },
-  electricite: { nom: 'Électricité', ou: OU_METIER },
-  plafonnage: { nom: 'Plafonnage, peinture, isolation', ou: OU_METIER },
-  constructionNeuve: { nom: 'Construction neuve', ou: OU_METIER },
-  renovationComplete: { nom: 'Rénovation complète', ou: OU_METIER + ', fond de la carte « Rénover » de l’accueil' },
-}
-
 const PREFIXE = 'photos-site/'
 const ALT_MAX = 160
 const POSITION = /^(\d{1,3})% (\d{1,3})%$/
-
-export function estCleImage(s: string): s is CleImage {
-  return Object.hasOwn(IMAGES, s)
-}
 
 /** Le choix d'une seule clé, lu à l'instant. */
 export async function lireChoixDe(s: StockageJson, cle: string): Promise<ChoixPhoto | null> {

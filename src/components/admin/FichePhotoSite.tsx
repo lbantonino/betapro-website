@@ -7,10 +7,10 @@ import { IMAGES, type CleImage } from '@/content/images'
 import { conservationDepassee } from '@/lib/admin/conservation'
 import type { ResultatAdmin } from '@/lib/admin/realisations'
 import { urlImage } from '@/lib/photos/url'
-import { EMPLACEMENTS, type ChoixPhoto } from '@/lib/photosSite/choix'
+import type { ChoixPhoto } from '@/lib/photosSite/choix'
+import { EMPLACEMENTS, estPhotoDeDemo } from '@/lib/photosSite/emplacements'
 import { ApercusRecadrage } from './ApercusRecadrage'
 import { classeBoutonPlein } from './CadreAdmin'
-import { estPhotoDeDemo } from './ListePhotosSite'
 
 type Reponse = ResultatAdmin | { etat: 'session_expiree' } | { etat: 'erreur_technique' }
 

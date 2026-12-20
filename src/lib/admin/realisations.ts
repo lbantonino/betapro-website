@@ -4,6 +4,7 @@ import { trierPhotos } from '../photos/selection'
 import type { Photo } from '../photos/types'
 import { conservationDepassee } from './conservation'
 import type { Espace } from './espace'
+import { nomDepuisPublicId } from './noms'
 import { decisionNl } from './retraduction'
 import { traduireVersNl, type DependancesTraduction } from './traduction'
 
@@ -78,10 +79,6 @@ type Raison = Refus['raison']
 
 const TITRE_MAX = 80
 const LEGENDE_MAX = 300
-
-export function nomDepuisPublicId(publicId: string): string {
-  return publicId.slice(publicId.lastIndexOf('/') + 1)
-}
 
 const refus = (raison: Raison, index?: number): Refus => (index === undefined ? { etat: 'refuse', raison } : { etat: 'refuse', raison, index })
 
@@ -263,3 +260,6 @@ export async function restaurerRealisation(nom: string, d: DependancesRealisatio
   await d.ecrivain.ecrireContexte(photo.publicId, { corbeille: '' })
   return { etat: 'ok' }
 }
+
+// Réexporté : le module vit à part pour rester utilisable dans le navigateur.
+export { nomDepuisPublicId }
