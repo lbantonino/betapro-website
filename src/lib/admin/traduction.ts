@@ -23,12 +23,22 @@ export function traducteurDeepl(cle: string, fetcher: Fetcher = fetch): Traducte
           signal: AbortSignal.timeout(10_000),
         })
         if (reponse.status === 456) return { etat: 'quota' }
-        if (!reponse.ok) return { etat: 'panne' }
+        /* Une clé fausse (403) ou un DeepL en panne (5xx) doit se voir dans le
+           journal : le statut seul, jamais la clé ni les textes. */
+        if (!reponse.ok) {
+          console.error(`DeepL a refusé la traduction (statut HTTP ${reponse.status}).`)
+          return { etat: 'panne' }
+        }
         const corps = (await reponse.json()) as { translations?: { text: string }[] }
         const traduits = corps.translations?.map((t) => t.text)
-        if (!traduits || traduits.length !== textes.length) return { etat: 'panne' }
+        if (!traduits || traduits.length !== textes.length) {
+          console.error('DeepL a rendu une réponse inattendue.')
+          return { etat: 'panne' }
+        }
         return { etat: 'ok', textes: traduits }
-      } catch {
+      } catch (e) {
+        // Réseau coupé, délai dépassé : le nom de l'erreur seulement.
+        console.error(`DeepL ne répond pas (${e instanceof Error ? e.name : 'erreur inconnue'}).`)
         return { etat: 'panne' }
       }
     },
