@@ -1,0 +1,232 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CleImage } from '@/content/images'
+import type { SignatureEnvoi } from '@/lib/photos/types'
+import { FormulaireRemplacement, type Envoi } from './FormulaireRemplacement'
+
+const SIGNATURE: SignatureEnvoi = {
+  cloudName: 'demo',
+  apiKey: '123',
+  timestamp: 1,
+  signature: 'abc',
+  dossier: 'essai/betapro/site',
+  type: 'upload',
+  formats: 'jpg',
+}
+
+function faux(surcharge: Partial<Envoi> = {}) {
+  return {
+    signer: vi.fn<Envoi['signer']>(async () => SIGNATURE),
+    preparer: vi.fn<Envoi['preparer']>(async () => ({ etat: 'pret', envoi: new Blob(['x']), largeurOrigine: 2400 })),
+    televerser: vi.fn<Envoi['televerser']>(async () => 'essai/betapro/site/nouvelle'),
+    remplacer: vi.fn<Envoi['remplacer']>(async () => ({ etat: 'ok' })),
+    ...surcharge,
+  }
+}
+
+function rendre(envoyer: Envoi, cle: CleImage = 'heros', traductionEpuisee = false) {
+  return render(<FormulaireRemplacement cle={cle} traductionEpuisee={traductionEpuisee} envoyer={envoyer} />)
+}
+
+async function choisir(user: ReturnType<typeof userEvent.setup>) {
+  await user.upload(screen.getByLabelText('Choisir dans la galerie'), new File(['x'], 'a.jpg', { type: 'image/jpeg' }))
+}
+
+/* jsdom ne fait pas de mise en page : la zone de la photo mesure 200 × 100. */
+function mesurerZone() {
+  const zone = screen.getByTestId('zone-point')
+  vi.spyOn(zone, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 200, height: 100 } as DOMRect)
+  return zone
+}
+
+beforeEach(() => {
+  URL.createObjectURL = vi.fn(() => 'blob:apercu')
+  URL.revokeObjectURL = vi.fn()
+})
+afterEach(() => vi.restoreAllMocks())
+
+describe('FormulaireRemplacement', () => {
+  it('avant le choix d’une photo, seule l’étape 1 est visible', () => {
+    rendre(faux())
+    expect(screen.getByRole('heading', { name: /Choisissez une photo/ })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: /Touchez le point important/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull()
+  })
+
+  it('toucher la photo place le repère et recadre les deux aperçus', async () => {
+    const user = userEvent.setup()
+    rendre(faux())
+    await choisir(user)
+    const repere = await screen.findByRole('button', { name: 'Point important' })
+    expect(screen.getByTestId('apercu-telephone')).toHaveStyle({ objectPosition: '50% 50%' })
+
+    fireEvent.click(mesurerZone(), { clientX: 92, clientY: 52 })
+
+    expect(repere).toHaveStyle({ left: '46%', top: '52%' })
+    expect(screen.getByTestId('apercu-telephone')).toHaveStyle({ objectPosition: '46% 52%' })
+    expect(screen.getByTestId('apercu-ordinateur')).toHaveStyle({ objectPosition: '46% 52%' })
+  })
+
+  it('les flèches du clavier bougent le repère de 5 %', async () => {
+    const user = userEvent.setup()
+    rendre(faux())
+    await choisir(user)
+    const repere = await screen.findByRole('button', { name: 'Point important' })
+    repere.focus()
+    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowDown}{ArrowLeft}')
+    expect(screen.getByTestId('apercu-ordinateur')).toHaveStyle({ objectPosition: '55% 55%' })
+  })
+
+  it('photo trop petite connue d’avance : message du haut de l’accueil, rien d’envoyé', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux({ preparer: vi.fn(async () => ({ etat: 'pret' as const, envoi: new Blob(['x']), largeurOrigine: 1000 })) })
+    rendre(envoyer)
+    await choisir(user)
+    expect(
+      await screen.findByText(
+        "Cette photo est trop petite pour le haut de l'accueil, elle serait floue. Choisissez une photo d'au moins 1600 px de large.",
+      ),
+    ).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull()
+    expect(envoyer.signer).not.toHaveBeenCalled()
+  })
+
+  it('le serveur répond « trop petite » : le même message, le champ texte reste', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux({ remplacer: vi.fn(async () => ({ etat: 'refuse' as const, raison: 'trop_petite' as const })) })
+    rendre(envoyer)
+    await choisir(user)
+    await user.type(await screen.findByLabelText('En une phrase'), 'Maison en briques')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(
+      await screen.findByText(
+        "Cette photo est trop petite pour le haut de l'accueil, elle serait floue. Choisissez une photo d'au moins 1600 px de large.",
+      ),
+    ).toBeVisible()
+    expect(screen.getByLabelText('En une phrase')).toHaveValue('Maison en briques')
+  })
+
+  it('le message d’une photo de métier nomme la page et le seuil de 800 px', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux({ preparer: vi.fn(async () => ({ etat: 'pret' as const, envoi: new Blob(['x']), largeurOrigine: 500 })) })
+    rendre(envoyer, 'toiture')
+    await choisir(user)
+    expect(
+      await screen.findByText(
+        "Cette photo est trop petite pour la page du métier « Toiture », elle serait floue. Choisissez une photo d'au moins 800 px de large.",
+      ),
+    ).toBeVisible()
+  })
+
+  it('envoie dans l’ordre : réduire, signer, téléverser, enregistrer avec le point', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux()
+    rendre(envoyer)
+    await choisir(user)
+    fireEvent.click(mesurerZone(), { clientX: 92, clientY: 52 })
+    await user.type(await screen.findByLabelText('En une phrase'), '  Maison neuve  ')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    expect(await screen.findByText("Enregistré. Sur le site en moins d'une minute.")).toBeVisible()
+    expect(envoyer.signer).toHaveBeenCalledTimes(1)
+    expect(envoyer.televerser).toHaveBeenCalledWith(expect.any(Blob), SIGNATURE)
+    expect(envoyer.remplacer).toHaveBeenCalledWith('heros', {
+      publicId: 'essai/betapro/site/nouvelle',
+      position: '46% 52%',
+      altFr: 'Maison neuve',
+    })
+    expect(screen.getByRole('link', { name: 'Retour à la photo' })).toHaveAttribute('href', '/admin/photos/heros')
+  })
+
+  it('un double clic sur « Enregistrer » n’envoie qu’une photo', async () => {
+    const user = userEvent.setup()
+    let liberer: () => void = () => {}
+    const envoyer = faux({ televerser: vi.fn(() => new Promise<string>((r) => (liberer = () => r('essai/betapro/site/x')))) })
+    rendre(envoyer)
+    await choisir(user)
+    await user.type(await screen.findByLabelText('En une phrase'), 'Maison')
+    const bouton = screen.getByRole('button', { name: 'Enregistrer' })
+    await user.dblClick(bouton)
+    await waitFor(() => expect(bouton).toBeDisabled())
+    liberer()
+    await screen.findByText("Enregistré. Sur le site en moins d'une minute.")
+    expect(envoyer.signer).toHaveBeenCalledTimes(1)
+    expect(envoyer.televerser).toHaveBeenCalledTimes(1)
+    expect(envoyer.remplacer).toHaveBeenCalledTimes(1)
+  })
+
+  it('sans phrase, demande de décrire la photo et n’envoie rien', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux()
+    rendre(envoyer)
+    await choisir(user)
+    await user.click(await screen.findByRole('button', { name: 'Enregistrer' }))
+    expect(screen.getByText('Décrivez la photo.')).toBeVisible()
+    expect(envoyer.signer).not.toHaveBeenCalled()
+  })
+
+  it('traduction épuisée : le néerlandais est obligatoire et envoyé', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux()
+    rendre(envoyer, 'heros', true)
+    await choisir(user)
+    await user.type(await screen.findByLabelText('En une phrase'), 'Maison')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(screen.getByText('Écrivez aussi le texte en néerlandais.')).toBeVisible()
+    expect(envoyer.signer).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText('En néerlandais'), 'Huis')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await screen.findByText("Enregistré. Sur le site en moins d'une minute.")
+    expect(envoyer.remplacer).toHaveBeenCalledWith('heros', expect.objectContaining({ altNl: 'Huis' }))
+  })
+
+  it('le serveur réclame le néerlandais : le champ apparaît avec le message', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux({ remplacer: vi.fn(async () => ({ etat: 'refuse' as const, raison: 'nl_manquant' as const })) })
+    rendre(envoyer)
+    await choisir(user)
+    await user.type(await screen.findByLabelText('En une phrase'), 'Maison')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByText('Écrivez aussi le texte en néerlandais.')).toBeVisible()
+    expect(screen.getByLabelText('En néerlandais')).toBeVisible()
+  })
+
+  it('session expirée : message, lien de reconnexion, phrase gardée', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux({ signer: vi.fn(async () => ({ etat: 'session_expiree' as const })) })
+    rendre(envoyer)
+    await choisir(user)
+    await user.type(await screen.findByLabelText('En une phrase'), 'Maison')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByText(/Votre session a expiré\./)).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Reconnectez-vous.' })).toHaveAttribute('href', '/admin/connexion')
+    expect(screen.getByLabelText('En une phrase')).toHaveValue('Maison')
+    expect(envoyer.televerser).not.toHaveBeenCalled()
+  })
+
+  it('erreur technique : message à réessayer, bouton de nouveau actif, sans renvoyer la photo', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const remplacer = vi.fn<Envoi['remplacer']>().mockRejectedValueOnce(new Error('réseau')).mockResolvedValueOnce({ etat: 'ok' })
+    const envoyer = faux({ remplacer })
+    rendre(envoyer)
+    await choisir(user)
+    await user.type(await screen.findByLabelText('En une phrase'), 'Maison')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByText('Un problème est survenu. Réessayez dans un instant.')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await screen.findByText("Enregistré. Sur le site en moins d'une minute.")
+    expect(envoyer.televerser).toHaveBeenCalledTimes(1)
+  })
+
+  it('photo trop lourde même réduite : message clair', async () => {
+    const user = userEvent.setup()
+    rendre(faux({ preparer: vi.fn(async () => ({ etat: 'trop_lourde' as const })) }))
+    await choisir(user)
+    expect(await screen.findByText('Cette photo dépasse 10 Mo, même réduite. Choisissez-en une autre.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull()
+  })
+})

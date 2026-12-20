@@ -1,5 +1,6 @@
 import { expediteurParDefaut } from '@/lib/emails/envoi'
 import { chercherRealisations } from '@/lib/photos/chercher'
+import { type DependancesPhotosSite } from '@/lib/photosSite/choix'
 import { stockageParDefaut } from '@/lib/stockage'
 import { espaceAdmin } from './espace'
 import { personnesAutorisees } from './personnes'
@@ -25,6 +26,16 @@ export function dependancesRealisations(): DependancesRealisations {
   return {
     lister: () => chercherRealisations(espace),
     ecrivain: ecrivainCloudinary(),
+    espace,
+    traduction: dependancesTraduction(),
+    maintenant: () => new Date(),
+  }
+}
+
+export function dependancesPhotosSite(): DependancesPhotosSite {
+  const espace = espaceAdmin()
+  return {
+    stockage: stockageParDefaut(espace.magasin),
     espace,
     traduction: dependancesTraduction(),
     maintenant: () => new Date(),
