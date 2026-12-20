@@ -5,6 +5,7 @@ import { espaceAdmin } from '@/lib/admin/espace'
 import { exigerSession } from '@/lib/admin/serveur'
 import { traductionEpuisee } from '@/lib/admin/traduction'
 import { chercherRealisations } from '@/lib/photos/chercher'
+import { photosDemoAffichees } from '@/lib/photos/selection'
 import { changerPublicationAction, corbeilleAction, modifierAction, restaurerAction } from '../../actions-realisations'
 
 /* La fiche d'une réalisation. Un nom inconnu donne la page 404 ; une photo à la
@@ -21,6 +22,8 @@ export default async function PageFiche({ params }: { params: Promise<{ nom: str
       nom={nom}
       traductionEpuisee={await traductionEpuisee(dependancesTraduction())}
       actions={{ modifier: modifierAction, changerPublication: changerPublicationAction, corbeille: corbeilleAction, restaurer: restaurerAction }}
+      demoVisibles={photosDemoAffichees()}
+      maintenant={new Date()}
     />
   )
 }

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { unstable_rethrow, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { METIERS, type MetierId } from '@/content/metiers'
+import { conservationDepassee } from '@/lib/admin/conservation'
 import type { ModificationRealisation, ResultatAdmin } from '@/lib/admin/realisations'
 import type { Photo } from '@/lib/photos/types'
 import { urlImage } from '@/lib/photos/url'
@@ -51,7 +52,23 @@ function Alerte({ probleme }: { probleme: string }) {
   )
 }
 
-export function FicheRealisation({ photo, nom, traductionEpuisee, actions }: { photo: Photo; nom: string; traductionEpuisee: boolean; actions: ActionsFiche }) {
+/* demoVisibles : PHOTOS_DEMO, lu par la page ; maintenant : l'heure du serveur,
+   pour la même borne de 30 jours que « Restaurer » côté serveur. */
+export function FicheRealisation({
+  photo,
+  nom,
+  traductionEpuisee,
+  actions,
+  demoVisibles,
+  maintenant,
+}: {
+  photo: Photo
+  nom: string
+  traductionEpuisee: boolean
+  actions: ActionsFiche
+  demoVisibles: boolean
+  maintenant: Date
+}) {
   const router = useRouter()
   const [metier, setMetier] = useState<MetierId>(photo.metier)
   const [titreFr, setTitreFr] = useState(photo.titre.fr)
@@ -59,11 +76,14 @@ export function FicheRealisation({ photo, nom, traductionEpuisee, actions }: { p
   const [titreNl, setTitreNl] = useState(photo.titre.nl)
   const [legendeNl, setLegendeNl] = useState(photo.legende.nl)
   const [publiee, setPubliee] = useState(photo.publiee)
+  /* Une démo publiée n'est pas sur le site quand PHOTOS_DEMO les masque. */
+  const demoMasquee = photo.demo && !demoVisibles
   const [confirmation, setConfirmation] = useState(false)
   const [enCours, setEnCours] = useState(false)
   const [enregistre, setEnregistre] = useState(false)
   /* L'écran de la corbeille vient du serveur : la page relue montre la photo supprimée. */
   const supprimee = !!photo.corbeilleLe
+  const tropTard = !!photo.corbeilleLe && conservationDepassee(photo.corbeilleLe, maintenant)
   const [probleme, setProbleme] = useState<string | 'session' | null>(null)
 
   /* Après un enregistrement, le serveur renvoie le néerlandais retraduit :
@@ -153,16 +173,23 @@ export function FicheRealisation({ photo, nom, traductionEpuisee, actions }: { p
       {supprimee ? (
         <main className="flex flex-col gap-[18px] px-6 pt-24">
           <h1 className="titre m-0 text-[30px] leading-[1.1]">Photo mise à la corbeille</h1>
-          <p className="m-0 text-base leading-normal text-texte">Elle n&apos;est plus sur le site. Vous pouvez la restaurer pendant 30 jours.</p>
+          <p className="m-0 text-base leading-normal text-texte">
+            Elle n&apos;est plus sur le site.{tropTard ? '' : ' Vous pouvez la restaurer pendant 30 jours.'}
+          </p>
           {probleme && <Alerte probleme={probleme} />}
-          <button
-            type="button"
-            onClick={restaurer}
-            disabled={enCours}
-            className="min-h-[52px] cursor-pointer rounded-coin border border-bordure-champ bg-transparent text-base font-medium text-white disabled:cursor-wait disabled:opacity-70"
-          >
-            Restaurer
-          </button>
+          {/* Passé 30 jours, le serveur refuse : pas de bouton qui échouerait. */}
+          {tropTard ? (
+            <p className="m-0 text-base leading-normal text-texte">Ne peut plus être restaurée.</p>
+          ) : (
+            <button
+              type="button"
+              onClick={restaurer}
+              disabled={enCours}
+              className="min-h-[52px] cursor-pointer rounded-coin border border-bordure-champ bg-transparent text-base font-medium text-white disabled:cursor-wait disabled:opacity-70"
+            >
+              Restaurer
+            </button>
+          )}
           <Link href="/admin/realisations" className={`${classeBoutonPlein} no-underline`}>
             Retour à mes réalisations
           </Link>
@@ -176,13 +203,16 @@ export function FicheRealisation({ photo, nom, traductionEpuisee, actions }: { p
             <img
               src={urlImage(photo.publicId, { largeur: 800, hauteur: 600 })}
               alt={photo.titre.fr}
-              className={`block aspect-[4/3] w-full rounded-coin object-cover ${publiee ? '' : 'opacity-50'}`}
+              className={`block aspect-[4/3] w-full rounded-coin object-cover ${publiee && !demoMasquee ? '' : 'opacity-50'}`}
             />
             <span className="absolute top-2.5 left-2.5 flex gap-1.5">
-              <span className="rounded-[3px] bg-black/75 px-[9px] py-1 text-[13px] font-medium text-white">{publiee ? 'Publiée' : 'Masquée du site'}</span>
+              <span className="rounded-[3px] bg-black/75 px-[9px] py-1 text-[13px] font-medium text-white">
+                {publiee && !demoMasquee ? 'Publiée' : 'Masquée du site'}
+              </span>
               {photo.demo && <span className="rounded-[3px] bg-black/75 px-[9px] py-1 text-[13px] text-texte">Démo</span>}
             </span>
           </div>
+          {demoMasquee && <p className="m-0 -mt-2 text-sm leading-[1.45] text-[#969696]">Les photos de démo ne sont plus affichées sur le site.</p>}
 
           {traductionEpuisee && (
             <p role="status" className="m-0 rounded-coin border border-[#f2a0a0] bg-surface px-4 py-3.5 text-[15px] leading-[1.45] text-white">

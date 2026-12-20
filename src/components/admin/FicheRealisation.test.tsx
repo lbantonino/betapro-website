@@ -24,7 +24,14 @@ const PHOTO: Photo = {
   nlAVerifier: false,
 }
 
-function rendre(sur: Partial<Photo> = {}, quota = false, actions: Partial<ActionsFiche> = {}) {
+const MAINTENANT = new Date('2026-12-18T10:00:00.000Z')
+
+function rendre(
+  sur: Partial<Photo> = {},
+  quota = false,
+  actions: Partial<ActionsFiche> = {},
+  { demoVisibles = true }: { demoVisibles?: boolean } = {},
+) {
   const a: ActionsFiche = {
     modifier: vi.fn(async () => ({ etat: 'ok' as const })),
     changerPublication: vi.fn(async () => ({ etat: 'ok' as const })),
@@ -32,7 +39,16 @@ function rendre(sur: Partial<Photo> = {}, quota = false, actions: Partial<Action
     restaurer: vi.fn(async () => ({ etat: 'ok' as const })),
     ...actions,
   }
-  render(<FicheRealisation photo={{ ...PHOTO, ...sur }} nom="cuisine" traductionEpuisee={quota} actions={a} />)
+  render(
+    <FicheRealisation
+      photo={{ ...PHOTO, ...sur }}
+      nom="cuisine"
+      traductionEpuisee={quota}
+      actions={a}
+      demoVisibles={demoVisibles}
+      maintenant={MAINTENANT}
+    />,
+  )
   return a
 }
 
@@ -160,9 +176,31 @@ describe('FicheRealisation', () => {
     await waitFor(() => expect(refresh).toHaveBeenCalled())
   })
 
-  it('« Restaurer » dit quand la photo n’existe plus (corbeille de plus de 30 jours)', async () => {
+  it('après 30 jours à la corbeille, plus de « Restaurer » : la photo ne peut plus être restaurée', () => {
+    rendre({ corbeilleLe: '2026-11-18T10:00:00.000Z' })
+    expect(screen.getByText('Photo mise à la corbeille')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Restaurer' })).toBeNull()
+    expect(screen.getByText('Ne peut plus être restaurée.')).toBeTruthy()
+    expect(screen.queryByText(/Vous pouvez la restaurer pendant 30 jours/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Retour à mes réalisations' })).toBeTruthy()
+  })
+
+  it('une démo publiée, alors que les démos sont masquées du site, n’est pas dite « Publiée »', () => {
+    rendre({ demo: true }, false, {}, { demoVisibles: false })
+    expect(screen.queryByText('Publiée')).toBeNull()
+    expect(screen.getByText('Masquée du site')).toBeTruthy()
+    expect(screen.getByText("Les photos de démo ne sont plus affichées sur le site.")).toBeTruthy()
+  })
+
+  it('une démo publiée, démos affichées : « Publiée »', () => {
+    rendre({ demo: true })
+    expect(screen.getByText('Publiée')).toBeTruthy()
+    expect(screen.queryByText("Les photos de démo ne sont plus affichées sur le site.")).toBeNull()
+  })
+
+  it('« Restaurer » dit quand la photo n’existe plus (refus du serveur)', async () => {
     const user = userEvent.setup()
-    rendre({ corbeilleLe: '2026-10-01T10:00:00.000Z' }, false, {
+    rendre({ corbeilleLe: '2026-11-25T10:00:00.000Z' }, false, {
       restaurer: vi.fn(async () => ({ etat: 'refuse' as const, raison: 'introuvable' as const })),
     })
     await user.click(screen.getByRole('button', { name: 'Restaurer' }))

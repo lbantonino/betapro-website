@@ -31,13 +31,20 @@ function photo(nom: string, titre: string, sur: Partial<Photo> = {}): Photo {
   }
 }
 
-function rendre(photos: Photo[], filtre: MetierId | null = null, sur: Partial<ActionsListe> = {}) {
+const MAINTENANT = new Date('2026-12-18T10:00:00.000Z')
+
+function rendre(
+  photos: Photo[],
+  filtre: MetierId | null = null,
+  sur: Partial<ActionsListe> = {},
+  { demoVisibles = true, maintenant = MAINTENANT }: { demoVisibles?: boolean; maintenant?: Date } = {},
+) {
   const actions = {
     deplacer: vi.fn<ActionsListe['deplacer']>(async () => ({ etat: 'ok' })),
     restaurer: vi.fn<ActionsListe['restaurer']>(async () => ({ etat: 'ok' })),
     ...sur,
   }
-  render(<ListeRealisations photos={photos} filtre={filtre} actions={actions} />)
+  render(<ListeRealisations photos={photos} filtre={filtre} actions={actions} demoVisibles={demoVisibles} maintenant={maintenant} />)
   return actions
 }
 
@@ -99,6 +106,34 @@ describe('ListeRealisations', () => {
     expect(screen.getByText('Effacée pour de bon après le 9 janvier 2027')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Restaurer' }))
     expect(actions.restaurer).toHaveBeenCalledWith('d')
+  })
+
+  it('après 30 jours à la corbeille, plus de « Restaurer » : la photo ne peut plus être restaurée', () => {
+    const recente = photo('d', 'Salle de bain grise', { corbeilleLe: '2026-11-19T10:00:00.000Z' })
+    const ancienne = photo('e', 'Façade', { corbeilleLe: '2026-11-18T10:00:00.000Z' })
+    rendre([...trois, recente, ancienne])
+    expect(screen.getAllByRole('button', { name: 'Restaurer' })).toHaveLength(1)
+    const ligne = screen.getByText('Façade').closest('div')!
+    expect(within(ligne).queryByRole('button', { name: 'Restaurer' })).toBeNull()
+    expect(within(ligne).getByText('Ne peut plus être restaurée.')).toBeTruthy()
+    expect(within(screen.getByText('Salle de bain grise').closest('div')!).getByRole('button', { name: 'Restaurer' })).toBeTruthy()
+  })
+
+  it('photos de démo masquées du site (PHOTOS_DEMO=masquees) : ni comptées « sur le site », ni « Publiée »', () => {
+    const demoPubliee = photo('d', 'Toiture en ardoise', { ordre: 4, demo: true })
+    rendre([...trois, demoPubliee], null, {}, { demoVisibles: false })
+    expect(screen.getByText('4 photos, 2 sur le site')).toBeTruthy()
+    const ligne = screen.getAllByRole('listitem')[3]
+    expect(within(ligne).getByText('Masquée')).toBeTruthy()
+    expect(within(ligne).queryByText('Publiée')).toBeNull()
+    expect(within(ligne).getByText('Démo')).toBeTruthy()
+  })
+
+  it('photos de démo affichées : une démo publiée est « Publiée » et comptée', () => {
+    const demoPubliee = photo('d', 'Toiture en ardoise', { ordre: 4, demo: true })
+    rendre([...trois, demoPubliee])
+    expect(screen.getByText('4 photos, 3 sur le site')).toBeTruthy()
+    expect(within(screen.getAllByRole('listitem')[3]).getByText('Publiée')).toBeTruthy()
   })
 
   it('sans photo à la corbeille, la section est absente', () => {

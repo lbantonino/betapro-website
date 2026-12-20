@@ -5,9 +5,10 @@ import { unstable_rethrow, useRouter } from 'next/navigation'
 import { useRef, useState, type FormEvent } from 'react'
 import { metierParId, type MetierId } from '@/content/metiers'
 import { FUSEAU } from '@/lib/temps'
+import { conservationDepassee } from '@/lib/admin/conservation'
 import { nomDepuisPublicId } from '@/lib/admin/noms'
 import type { ResultatAdmin } from '@/lib/admin/realisations'
-import { trierPhotos } from '@/lib/photos/selection'
+import { photosVisibles, trierPhotos } from '@/lib/photos/selection'
 import type { Photo } from '@/lib/photos/types'
 import { urlImage } from '@/lib/photos/url'
 import { FiltreMetier } from './FiltreMetier'
@@ -97,7 +98,22 @@ function Vignette({ p, taille, opacite }: { p: Photo; taille: number; opacite: s
   )
 }
 
-export function ListeRealisations({ photos, filtre, actions }: { photos: Photo[]; filtre: MetierId | null; actions: ActionsListe }) {
+/* demoVisibles : PHOTOS_DEMO, lu par la page, pour dire « sur le site » comme
+   l'accueil du site. maintenant : l'heure du serveur, pour la même borne de
+   30 jours que « Restaurer » côté serveur. */
+export function ListeRealisations({
+  photos,
+  filtre,
+  actions,
+  demoVisibles,
+  maintenant,
+}: {
+  photos: Photo[]
+  filtre: MetierId | null
+  actions: ActionsListe
+  demoVisibles: boolean
+  maintenant: Date
+}) {
   const router = useRouter()
   const [enCours, setEnCours] = useState(false)
   const [probleme, setProbleme] = useState<Probleme | null>(null)
@@ -128,7 +144,9 @@ export function ListeRealisations({ photos, filtre, actions }: { photos: Photo[]
   const actives = trierPhotos(photos.filter((p) => !p.corbeilleLe))
   const corbeille = photos.filter((p) => p.corbeilleLe)
   const liste = filtre ? actives.filter((p) => p.metier === filtre) : actives
-  const surLeSite = actives.filter((p) => p.publiee).length
+  /* La même règle que le site : une démo masquée par PHOTOS_DEMO n'y est pas. */
+  const visibles = new Set(photosVisibles(actives, { demoVisibles }).map((p) => p.publicId))
+  const surLeSite = visibles.size
   const s = actives.length > 1 ? 's' : ''
 
   return (
@@ -170,18 +188,19 @@ export function ListeRealisations({ photos, filtre, actions }: { photos: Photo[]
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {liste.map((p, i) => {
           const nom = nomDepuisPublicId(p.publicId)
+          const visible = visibles.has(p.publicId)
           return (
             <li key={p.publicId} className="flex items-stretch gap-1 rounded-coin border border-bordure bg-surface py-2 pr-1 pl-2">
               <Link href={`/admin/realisations/${nom}`} className="flex min-w-0 flex-1 items-center gap-3 text-white no-underline">
-                <Vignette p={p} taille={72} opacite={p.publiee ? '' : 'opacity-50'} />
+                <Vignette p={p} taille={72} opacite={visible ? '' : 'opacity-50'} />
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="text-base leading-tight font-semibold">{p.titre.fr}</span>
                   <span className="text-sm text-[#969696]">{metierParId(p.metier).nom.fr}</span>
                   <span className="flex gap-1.5">
                     <span
-                      className={`rounded-[3px] border px-[7px] py-0.5 text-xs font-medium text-white ${p.publiee ? 'border-bordure-champ' : 'border-[#5a5353] bg-bordure'}`}
+                      className={`rounded-[3px] border px-[7px] py-0.5 text-xs font-medium text-white ${visible ? 'border-bordure-champ' : 'border-[#5a5353] bg-bordure'}`}
                     >
-                      {p.publiee ? 'Publiée' : 'Masquée'}
+                      {visible ? 'Publiée' : 'Masquée'}
                     </span>
                     {p.demo && <span className="rounded-[3px] border border-dashed border-[#5a5353] px-[7px] py-0.5 text-xs text-texte">Démo</span>}
                   </span>
@@ -255,18 +274,23 @@ export function ListeRealisations({ photos, filtre, actions }: { photos: Photo[]
                   <span className="text-[15px] font-semibold text-white">{p.titre.fr}</span>
                   <span className="text-[13px] leading-[1.35] text-[#969696]">Effacée pour de bon après le {effaceeApres(p.corbeilleLe!)}</span>
                 </span>
-                <form
-                  action={actions.restaurer.bind(null, nomDepuisPublicId(p.publicId)) as unknown as () => Promise<void>}
-                  onSubmit={(e) => lancer(e, () => actions.restaurer(nomDepuisPublicId(p.publicId)))}
-                >
-                  <button
-                    type="submit"
-                    disabled={enCours}
-                    className="min-h-11 flex-none disabled:cursor-wait disabled:opacity-70 cursor-pointer rounded-coin border border-texte bg-transparent px-3.5 text-[15px] font-medium text-white"
+                {/* Passé 30 jours, le serveur refuse : pas de bouton qui échouerait. */}
+                {conservationDepassee(p.corbeilleLe!, maintenant) ? (
+                  <span className="max-w-[112px] flex-none text-right text-[13px] leading-[1.35] text-[#969696]">Ne peut plus être restaurée.</span>
+                ) : (
+                  <form
+                    action={actions.restaurer.bind(null, nomDepuisPublicId(p.publicId)) as unknown as () => Promise<void>}
+                    onSubmit={(e) => lancer(e, () => actions.restaurer(nomDepuisPublicId(p.publicId)))}
                   >
-                    Restaurer
-                  </button>
-                </form>
+                    <button
+                      type="submit"
+                      disabled={enCours}
+                      className="min-h-11 flex-none disabled:cursor-wait disabled:opacity-70 cursor-pointer rounded-coin border border-texte bg-transparent px-3.5 text-[15px] font-medium text-white"
+                    >
+                      Restaurer
+                    </button>
+                  </form>
+                )}
               </div>
             ))}
             <p className="m-0 text-[13px] leading-[1.45] text-[#969696]">

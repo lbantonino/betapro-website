@@ -4,6 +4,7 @@ import { estMetier } from '@/content/metiers'
 import { espaceAdmin } from '@/lib/admin/espace'
 import { exigerSession } from '@/lib/admin/serveur'
 import { chercherRealisations } from '@/lib/photos/chercher'
+import { photosDemoAffichees } from '@/lib/photos/selection'
 import { deplacerAction, restaurerAction } from '../actions-realisations'
 
 /* Lue à neuf à chaque visite ; le filtre est dans l'adresse (?metier=…). */
@@ -29,7 +30,13 @@ export default async function PageRealisations({ searchParams }: { searchParams:
           Ajouter
         </Link>
       </header>
-      <ListeRealisations photos={photos} filtre={filtre} actions={{ deplacer: deplacerAction, restaurer: restaurerAction }} />
+      <ListeRealisations
+        photos={photos}
+        filtre={filtre}
+        actions={{ deplacer: deplacerAction, restaurer: restaurerAction }}
+        demoVisibles={photosDemoAffichees()}
+        maintenant={new Date()}
+      />
     </div>
   )
 }
