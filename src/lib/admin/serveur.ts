@@ -1,0 +1,61 @@
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { limiteur } from '@/lib/anti-spam/limiteur'
+import { verifierTurnstile } from '@/lib/anti-spam/turnstile'
+import { expediteurParDefaut } from '@/lib/emails/envoi'
+import { secretTurnstile, sel } from '@/lib/requete'
+import { urlSite } from '@/lib/site'
+import { stockageParDefaut } from '@/lib/stockage'
+import { lireSession, type DependancesAcces, type Session } from './acces'
+import { espaceAdmin } from './espace'
+import { personnesAutorisees } from './personnes'
+
+/* Le côté serveur de l'admin : la fabrique des dépendances de acces.ts et la
+   lecture du cookie de session. Les liens des e-mails partent toujours de
+   urlSite(), jamais de l'en-tête Host de la requête. */
+
+const NOM_COOKIE = 'betapro_admin'
+
+export function dependancesAcces(): DependancesAcces {
+  const limites = stockageParDefaut('limites')
+  return {
+    stockage: stockageParDefaut(espaceAdmin().magasin),
+    personnes: personnesAutorisees(),
+    expediteur: expediteurParDefaut(),
+    limiteurIp: limiteur(limites, `${sel()}:admin-ip`, 5),
+    limiteurEmail: limiteur(limites, `${sel()}:admin-email`, 3),
+    verifierJeton: (jeton, ip) => verifierTurnstile(jeton, ip, secretTurnstile()),
+    maintenant: () => new Date(),
+    urlSite: urlSite(),
+  }
+}
+
+export async function sessionCourante(): Promise<Session | null> {
+  const cookie = (await cookies()).get(NOM_COOKIE)?.value
+  return lireSession(cookie, dependancesAcces())
+}
+
+export async function exigerSession(): Promise<Session> {
+  const session = await sessionCourante()
+  if (!session) redirect('/admin/connexion')
+  return session
+}
+
+export async function lireCookie(): Promise<string | undefined> {
+  return (await cookies()).get(NOM_COOKIE)?.value
+}
+
+export async function poserCookie(valeur: string, expireLe: Date): Promise<void> {
+  ;(await cookies()).set(NOM_COOKIE, valeur, {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/admin',
+    secure: process.env.NODE_ENV === 'production',
+    expires: expireLe,
+  })
+}
+
+export async function effacerCookie(): Promise<void> {
+  /* Même chemin que le cookie posé, sinon le navigateur ne l'efface pas. */
+  ;(await cookies()).set(NOM_COOKIE, '', { path: '/admin', maxAge: 0 })
+}
