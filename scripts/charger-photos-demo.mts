@@ -1,6 +1,7 @@
 /* Charge les photos de démonstration dans Cloudinary.
  *
  *   node --env-file=.env.local scripts/charger-photos-demo.mts [dossier]
+ *   node --env-file=.env.local scripts/charger-photos-demo.mts --essai [dossier]
  *
  * Le dossier contient les photos JPEG (par défaut docs/maquette/photos-unsplash).
  * Chaque photo du dossier devient une image fixe du site (betapro/site/<nom>).
@@ -9,7 +10,12 @@
  * disparaissent des réalisations avec PHOTOS_DEMO=masquees. Une réalisation est
  * cherchée d'abord dans le sous-dossier realisations/ (photos qui ne servent
  * qu'aux réalisations), puis dans le dossier. Relancer le script remplace les
- * photos existantes. */
+ * photos existantes.
+ *
+ * Avec --essai, seules les réalisations de démonstration partent, dans l'espace
+ * d'essai de l'admin (essai/betapro/realisations, étiquette « essai-realisation »,
+ * plus « demo »). Les photos fixes du site ne sont pas rechargées : les deux
+ * espaces partagent betapro/site. */
 import { existsSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { v2 as cloudinary } from 'cloudinary'
@@ -313,10 +319,16 @@ cloudinary.config({
   secure: true,
 })
 
-const dossier = process.argv[2] ?? 'docs/maquette/photos-unsplash'
+const args = process.argv.slice(2)
+const essai = args.includes('--essai')
+const dossier = args.find((a) => !a.startsWith('--')) ?? 'docs/maquette/photos-unsplash'
 const fichiers = readdirSync(dossier).filter((f) => f.endsWith('.jpg'))
 
-for (const f of fichiers) {
+/* L'espace d'essai reprend les noms de l'admin (src/lib/admin/espace.ts). */
+const dossierRealisations = essai ? 'essai/betapro/realisations' : 'betapro/realisations'
+const etiquetteRealisation = essai ? 'essai-realisation' : 'realisation'
+
+for (const f of essai ? [] : fichiers) {
   const nom = basename(f, '.jpg')
   await cloudinary.uploader.upload(join(dossier, f), {
     public_id: `betapro/site/${nom}`,
@@ -332,11 +344,11 @@ for (const [i, r] of REALISATIONS.entries()) {
   const dansSousDossier = join(dossier, 'realisations', `${r.fichier}.jpg`)
   const chemin = existsSync(dansSousDossier) ? dansSousDossier : join(dossier, `${r.fichier}.jpg`)
   await cloudinary.uploader.upload(chemin, {
-    public_id: `betapro/realisations/${r.fichier}`,
-    asset_folder: 'betapro/realisations',
+    public_id: `${dossierRealisations}/${r.fichier}`,
+    asset_folder: dossierRealisations,
     overwrite: true,
     invalidate: true,
-    tags: ['realisation', 'demo'],
+    tags: [etiquetteRealisation, 'demo'],
     context: {
       titre_fr: r.titre[0],
       titre_nl: r.titre[1],
@@ -350,4 +362,8 @@ for (const [i, r] of REALISATIONS.entries()) {
   console.log(`réalisation : ${r.fichier}`)
 }
 
-console.log(`${fichiers.length} photos du site et ${REALISATIONS.length} réalisations envoyées`)
+console.log(
+  essai
+    ? `${REALISATIONS.length} réalisations envoyées dans l'espace d'essai`
+    : `${fichiers.length} photos du site et ${REALISATIONS.length} réalisations envoyées`,
+)

@@ -1,0 +1,177 @@
+import { randomBytes } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { empreinte } from '../src/lib/admin/jetons'
+
+/* Les parcours de l'admin, sur le site construit. Les identités sont celles
+   de playwright.config.ts (jamais de vraies adresses). Les sessions et les
+   jetons sont écrits ici, dans le magasin d'essai de l'admin : la préparation
+   globale vide .data/, elle ne peut donc pas s'en charger. */
+const CLIENT = { email: 'client@essai.test', prenom: 'Salvatore' }
+const MAGASIN = join(process.cwd(), '.data', 'admin-essai')
+const HEURE = 60 * 60_000
+
+const ecrireJson = async (cle: string, valeur: unknown) => {
+  const fichier = join(MAGASIN, `${cle}.json`)
+  await mkdir(join(fichier, '..'), { recursive: true })
+  await writeFile(fichier, JSON.stringify(valeur))
+}
+
+/* Une session valable 1 heure pour le client, et son cookie dans le navigateur. */
+async function ouvrirSession(context: BrowserContext) {
+  const cookie = randomBytes(32).toString('base64url')
+  const maintenant = Date.now()
+  await ecrireJson(`sessions/${empreinte(cookie)}`, {
+    email: CLIENT.email,
+    creeeLe: new Date(maintenant).toISOString(),
+    expireLe: new Date(maintenant + HEURE).toISOString(),
+  })
+  await context.addCookies([
+    { name: 'betapro_admin', value: cookie, domain: 'localhost', path: '/admin', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+}
+
+/* Attend le jeton de Turnstile : sans lui, le serveur refuse la demande. */
+async function attendreTurnstile(page: Page) {
+  await expect(page.locator('form input[name="cf-turnstile-response"]')).not.toHaveValue('', { timeout: 20_000 })
+}
+
+const PROBLEME = 'Un problème est survenu'
+
+test.beforeEach(async () => {
+  /* « Déconnecter tous les appareils » bloque le client : on rouvre pour le test suivant. */
+  await rm(join(MAGASIN, 'acces', 'blocage.json'), { force: true })
+})
+
+test('sans session, /admin renvoie vers la connexion et ne s’indexe pas', async ({ page }) => {
+  const reponse = await page.goto('/admin')
+  await expect(page).toHaveURL(/\/admin\/connexion$/)
+  expect(reponse?.headers()['x-robots-tag']).toBe('noindex, nofollow')
+})
+
+test('une adresse inconnue reçoit le même message qu’une adresse autorisée', async ({ page }) => {
+  await page.goto('/admin/connexion')
+  await page.getByLabel('Votre adresse e-mail').fill('inconnu@essai.test')
+  await attendreTurnstile(page)
+  await page.getByRole('button', { name: 'Recevoir mon lien' }).click()
+  await expect(page.getByRole('status')).toContainText(
+    'Si cette adresse est autorisée, un lien vient de partir. Regardez aussi dans les courriers indésirables.',
+  )
+})
+
+test('un lien inventé donne « Ce lien a expiré ou a déjà servi »', async ({ page }) => {
+  await page.goto('/admin/lien#jeton-invente')
+  await page.getByRole('button', { name: 'Me connecter' }).click()
+  await expect(page.getByRole('status')).toContainText('Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.')
+})
+
+test('un vrai lien de connexion ouvre la session, sans message d’erreur', async ({ page }) => {
+  const jeton = randomBytes(32).toString('base64url')
+  await ecrireJson(`jetons/${empreinte(jeton)}`, {
+    usage: 'connexion',
+    email: CLIENT.email,
+    expireLe: new Date(Date.now() + 15 * 60_000).toISOString(),
+  })
+  await page.goto(`/admin/lien#${jeton}`)
+  await page.getByRole('button', { name: 'Me connecter' }).click()
+  await expect(page.getByText(PROBLEME)).toHaveCount(0)
+  await expect(page).toHaveURL(/\/admin$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Bonjour ${CLIENT.prenom}`)
+  await expect(page.getByText(PROBLEME)).toHaveCount(0)
+})
+
+test('avec une session : l’accueil, les trois liens et les 14 photos du site', async ({ page, context }) => {
+  await ouvrirSession(context)
+  await page.goto('/admin')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Bonjour ${CLIENT.prenom}`)
+  const menu = page.getByRole('navigation', { name: "Menu de l'admin" })
+  await expect(menu.getByRole('link', { name: /Ajouter des réalisations/ })).toBeVisible()
+  await expect(menu.getByRole('link', { name: /Mes réalisations/ })).toBeVisible()
+  await expect(menu.getByRole('link', { name: /Photos du site/ })).toBeVisible()
+
+  await menu.getByRole('link', { name: /Photos du site/ }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Photos du site')
+  for (const groupe of ['Accueil', 'Pages', 'Métiers']) {
+    await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^${groupe}`) })).toBeVisible()
+  }
+  await expect(page.locator('main a[href^="/admin/photos/"]')).toHaveCount(14)
+})
+
+test('« Déconnecter tous les appareils » ramène à la connexion, sans erreur', async ({ page, context }) => {
+  await ouvrirSession(context)
+  await page.goto('/admin')
+  await page.getByRole('button', { name: 'Déconnecter tous les appareils' }).click()
+  await expect(page).toHaveURL(/\/admin\/connexion$/)
+  await expect(page.getByText(PROBLEME)).toHaveCount(0)
+  /* La session est bien perdue : /admin renvoie de nouveau vers la connexion. */
+  await page.goto('/admin')
+  await expect(page).toHaveURL(/\/admin\/connexion$/)
+})
+
+/* Le parcours qui écrit pour de bon dans Cloudinary (espace d'essai). */
+test.describe('réalisations (Cloudinary)', () => {
+  const TITRE = `Essai e2e ${Date.now()}`
+  const ETIQUETTE = 'essai-realisation'
+  const DOSSIER = 'essai/betapro/realisations/'
+  const PHOTO = join(process.cwd(), 'docs', 'maquette', 'photos-unsplash', 'realisations', 'radiateur.jpg')
+
+  /* Les clés ne sont lues que pour ce parcours : on ne les affiche jamais. */
+  try {
+    process.loadEnvFile('.env.local')
+  } catch {
+    /* pas de .env.local : le parcours sera sauté */
+  }
+  const { CLOUDINARY_CLOUD_NAME: nuage, CLOUDINARY_API_KEY: cle, CLOUDINARY_API_SECRET: secret } = process.env
+  const configure = Boolean(nuage && cle && secret)
+
+  /* Efface pour de bon les photos d'essai de ce passage, et rien d'autre :
+     même étiquette, même dossier d'essai, même titre. */
+  test.afterAll(async () => {
+    if (!configure) return
+    const { v2: cloudinary } = await import('cloudinary')
+    cloudinary.config({ cloud_name: nuage, api_key: cle, api_secret: secret, secure: true })
+    const { resources } = await cloudinary.api.resources_by_tag(ETIQUETTE, { context: true, max_results: 500 })
+    for (const r of resources as { public_id: string; context?: { custom?: Record<string, string> } }[]) {
+      if (r.public_id.startsWith(DOSSIER) && r.context?.custom?.titre_fr === TITRE) {
+        await cloudinary.uploader.destroy(r.public_id, { invalidate: true })
+      }
+    }
+  })
+
+  test('publier une photo, la supprimer, puis la restaurer', async ({ page, context, isMobile }) => {
+    test.skip(!configure, 'Cloudinary n’est pas configuré (clés absentes de .env.local).')
+    test.skip(!existsSync(PHOTO), 'La photo d’essai est introuvable.')
+    test.skip(Boolean(isMobile), 'Parcours lancé une fois, sur ordinateur : il écrit dans Cloudinary.')
+    test.setTimeout(120_000)
+
+    await ouvrirSession(context)
+    await page.goto('/admin/ajouter')
+    await page.getByLabel('Choisir dans la galerie').setInputFiles(PHOTO)
+    await page.getByLabel('Titre', { exact: true }).fill(TITRE)
+    /* Sans clé DeepL, le néerlandais peut être demandé à la main. */
+    const titreNl = page.getByLabel('Titre en néerlandais')
+    if (await titreNl.isVisible()) await titreNl.fill(`${TITRE} (nl)`)
+    await page.getByRole('button', { name: 'Publier la photo' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('publiée', { timeout: 60_000 })
+
+    /* Elle arrive en premier dans « Mes réalisations ». */
+    await page.getByRole('link', { name: 'Voir mes réalisations' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mes réalisations')
+    const premiere = page.locator('main ul > li').first()
+    await expect(premiere).toContainText(TITRE)
+
+    /* Fiche, puis corbeille : un écran, pas une page introuvable. */
+    await premiere.getByRole('link').first().click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Modifier la réalisation')
+    await page.getByRole('button', { name: 'Supprimer' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Photo mise à la corbeille')
+
+    /* Restaurer : la fiche revient. */
+    await page.getByRole('button', { name: 'Restaurer' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Modifier la réalisation')
+    await expect(page.getByLabel('Titre', { exact: true })).toHaveValue(TITRE)
+  })
+})
