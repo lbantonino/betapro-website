@@ -202,4 +202,62 @@ describe('FormulaireAjout', () => {
     await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:aperçu-1'))
     expect(screen.queryByLabelText('Titre')).toBeNull()
   })
+
+  it('quota épuisé : la légende en néerlandais devient obligatoire quand la légende française est remplie', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux()
+    render(<FormulaireAjout traductionEpuisee envoyer={envoyer} />)
+    await choisir(user, 'a.jpg')
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine')
+    await user.type(screen.getByLabelText('Titre en néerlandais'), 'Keuken')
+    expect(screen.getByLabelText(/^Légende en néerlandais \(facultative\)/)).toBeVisible()
+    await user.type(screen.getByLabelText(/^Légende \(facultative\)/), 'Murs abattus')
+    expect(screen.queryByLabelText(/^Légende en néerlandais \(facultative\)/)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+
+    expect(screen.getByText('Écrivez aussi le texte en néerlandais.')).toBeVisible()
+    expect(envoyer.signer).not.toHaveBeenCalled()
+  })
+
+  it('quota épuisé pendant la publication : les champs néerlandais apparaissent, sans renvoyer la photo', async () => {
+    const user = userEvent.setup()
+    const publier = vi
+      .fn<Envoi['publier']>()
+      .mockResolvedValueOnce({ etat: 'refuse', raison: 'nl_manquant', index: 0 })
+      .mockResolvedValueOnce({ etat: 'ok' })
+    const envoyer = faux({ publier })
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    await choisir(user, 'a.jpg')
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine')
+    await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+
+    expect(
+      await screen.findByText("La traduction automatique n'est plus disponible : écrivez aussi le texte en néerlandais."),
+    ).toBeVisible()
+    expect(screen.getByLabelText('Titre')).toHaveValue('Cuisine')
+    await user.type(screen.getByLabelText('Titre en néerlandais'), 'Keuken')
+    await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+
+    expect(await screen.findByText('1 photo publiée')).toBeVisible()
+    expect(envoyer.televerser).toHaveBeenCalledTimes(1)
+    expect(publier).toHaveBeenLastCalledWith([expect.objectContaining({ titreNl: 'Keuken' })])
+  })
+
+  it('refuse plus de 20 photos avant tout envoi', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux()
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    await choisir(user, ...Array.from({ length: 21 }, (_, i) => `p${i}.jpg`))
+
+    expect(screen.getByText('20 photos au plus par envoi.')).toBeVisible()
+    expect(screen.queryByLabelText('Titre')).toBeNull()
+    expect(envoyer.signer).not.toHaveBeenCalled()
+  })
+
+  it('les deux boutons de choix de photo montrent le focus au clavier', () => {
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={faux()} />)
+    for (const nom of ['Choisir dans la galerie', 'Prendre une photo']) {
+      expect(screen.getByLabelText(nom).closest('label')).toHaveClass('has-[:focus-visible]:outline-2')
+    }
+  })
 })

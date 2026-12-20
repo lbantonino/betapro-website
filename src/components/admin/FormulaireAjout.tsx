@@ -24,6 +24,9 @@ export type Envoi = {
 const TITRE_MAX = 80
 const LEGENDE_MAX = 300
 const TROP_LONG = 'Ce texte est trop long.'
+const MANQUE_NL = 'Écrivez aussi le texte en néerlandais.'
+const LIMITE_PHOTOS = 20
+const MESSAGE_LIMITE = `${LIMITE_PHOTOS} photos au plus par envoi.`
 const RETENTER = 'Un problème est survenu. Réessayez dans un instant.'
 
 const pluriel = (n: number) => (n > 1 ? `${n} photos` : '1 photo')
@@ -38,20 +41,23 @@ function verifier(p: SaisiePhoto, quota: boolean): ErreursPhoto {
   if (p.legende.trim().length > LEGENDE_MAX) e.legende = TROP_LONG
   if (quota) {
     const titreNl = p.titreNl.trim()
-    if (!titreNl) e.titreNl = 'Écrivez aussi le texte en néerlandais.'
+    if (!titreNl) e.titreNl = MANQUE_NL
     else if (titreNl.length > TITRE_MAX) e.titreNl = TROP_LONG
-    if (p.legendeNl.trim().length > LEGENDE_MAX) e.legendeNl = TROP_LONG
+    const legendeNl = p.legendeNl.trim()
+    /* Le serveur traduit la légende seulement si DeepL répond : sinon il la veut aussi. */
+    if (!legendeNl && p.legende.trim()) e.legendeNl = MANQUE_NL
+    else if (legendeNl.length > LEGENDE_MAX) e.legendeNl = TROP_LONG
   }
   return e
 }
 
 /* Le refus du serveur, ramené à la photo et au champ concernés. */
-function erreurDeRefus(raison: string, quota: boolean): ErreursPhoto {
+function erreurDeRefus(raison: string, p: SaisiePhoto): ErreursPhoto {
   if (raison === 'texte_manquant') return { titre: 'Ajoutez un titre.' }
   if (raison === 'texte_trop_long') return { titre: TROP_LONG }
   if (raison === 'nl_manquant') {
-    const m = 'Écrivez aussi le texte en néerlandais.'
-    return quota ? { titreNl: m } : { photo: m }
+    /* Le champ néerlandais qui reste vide : le titre d'abord, sinon la légende. */
+    return p.titreNl.trim() ? { legendeNl: MANQUE_NL } : { titreNl: MANQUE_NL }
   }
   return { photo: RETENTER }
 }
@@ -75,14 +81,16 @@ function Entete() {
 }
 
 const classeChoix =
-  'flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-coin border border-bordure-champ bg-surface text-base font-medium text-white'
+  'flex min-h-[52px] cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-white items-center justify-center gap-2 rounded-coin border border-bordure-champ bg-surface text-base font-medium text-white'
 
-export function FormulaireAjout({ traductionEpuisee: quota, envoyer }: { traductionEpuisee: boolean; envoyer: Envoi }) {
+export function FormulaireAjout({ traductionEpuisee, envoyer }: { traductionEpuisee: boolean; envoyer: Envoi }) {
+  /* Le quota peut s'épuiser pendant la saisie : le serveur le dit au refus. */
+  const [quota, setQuota] = useState(traductionEpuisee)
   const [photos, setPhotos] = useState<SaisiePhoto[]>([])
   const [erreurs, setErreurs] = useState<Record<number, ErreursPhoto>>({})
   const [phase, setPhase] = useState<'saisie' | 'envoi' | 'fini'>('saisie')
   const [progres, setProgres] = useState({ n: 0, total: 0, publication: false })
-  const [probleme, setProbleme] = useState<'session' | 'technique' | null>(null)
+  const [probleme, setProbleme] = useState<'session' | 'technique' | 'limite' | null>(null)
   const [publiees, setPubliees] = useState(0)
   const prochainId = useRef(1)
   const enCours = useRef(false)
@@ -106,6 +114,11 @@ export function FormulaireAjout({ traductionEpuisee: quota, envoyer }: { traduct
     /* Permet de rechoisir la même photo juste après l'avoir retirée. */
     e.target.value = ''
     if (fichiers.length === 0) return
+    if (photos.length + fichiers.length > LIMITE_PHOTOS) {
+      setProbleme('limite')
+      return
+    }
+    setProbleme((p) => (p === 'limite' ? null : p))
     const nouvelles = fichiers.map((fichier): SaisiePhoto => {
       const apercu = URL.createObjectURL(fichier)
       apercus.current.add(apercu)
@@ -127,6 +140,7 @@ export function FormulaireAjout({ traductionEpuisee: quota, envoyer }: { traduct
     liberer(p.apercu)
     envoyees.current.delete(p.id)
     setPhotos((avant) => avant.filter((x) => x.id !== p.id))
+    setProbleme((x) => (x === 'limite' ? null : x))
     setErreurs((avant) => {
       const reste = { ...avant }
       delete reste[p.id]
@@ -152,6 +166,10 @@ export function FormulaireAjout({ traductionEpuisee: quota, envoyer }: { traduct
   async function publier() {
     if (enCours.current) return
     setProbleme(null)
+    if (photos.length > LIMITE_PHOTOS) {
+      setProbleme('limite')
+      return
+    }
     const trouvees = Object.fromEntries(photos.map((p) => [p.id, verifier(p, quota)]))
     setErreurs(trouvees)
     if (Object.values(trouvees).some((e) => Object.keys(e).length > 0)) return
@@ -200,7 +218,8 @@ export function FormulaireAjout({ traductionEpuisee: quota, envoyer }: { traduct
         setPhase('saisie')
       } else if (r.etat === 'refuse') {
         const cible = r.index !== undefined ? photos[r.index] : undefined
-        if (cible) setErreurs({ [cible.id]: erreurDeRefus(r.raison, quota) })
+        if (r.raison === 'nl_manquant') setQuota(true)
+        if (cible) setErreurs({ [cible.id]: erreurDeRefus(r.raison, cible) })
         else setProbleme('technique')
         setPhase('saisie')
       } else {
@@ -300,6 +319,11 @@ export function FormulaireAjout({ traductionEpuisee: quota, envoyer }: { traduct
                 <Link href="/admin/connexion" className="underline underline-offset-2">
                   Reconnectez-vous.
                 </Link>
+              </p>
+            )}
+            {probleme === 'limite' && (
+              <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
+                {MESSAGE_LIMITE}
               </p>
             )}
             {probleme === 'technique' && (

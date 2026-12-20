@@ -126,7 +126,8 @@ export function CarteAjout({
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`legende-nl-${p.id}`} className={classeLabel}>
-              Légende en néerlandais <span className={classeFacultatif}>(facultative)</span>
+              Légende en néerlandais{' '}
+              {!p.legende.trim() && <span className={classeFacultatif}>(facultative)</span>}
             </label>
             <textarea
               id={`legende-nl-${p.id}`}

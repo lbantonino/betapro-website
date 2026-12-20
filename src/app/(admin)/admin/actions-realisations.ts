@@ -61,7 +61,11 @@ export async function publierAction(
 ): Promise<ResultatAdmin | SessionExpiree | { etat: 'erreur_technique' }> {
   return avecSession(sessionCourante, async () => {
     const valides = saisiesZod.safeParse(saisies)
-    if (!valides.success) return { etat: 'erreur_technique' as const }
+    if (!valides.success) {
+      /* Seulement où ça coince, jamais le contenu saisi. */
+      console.error('Les réalisations à publier sont mal formées :', valides.error.issues.map((i) => i.path.join('.')))
+      return { etat: 'erreur_technique' as const }
+    }
     try {
       const r = await publierRealisations(valides.data as SaisieRealisation[], dependancesRealisations())
       /* Le site garde les photos en cache : « photos » le vide tout de suite. */
