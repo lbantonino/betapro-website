@@ -1,5 +1,5 @@
 import type { CleImage } from '@/content/images'
-import { EMPLACEMENTS, SEUILS } from './choix'
+import { EMPLACEMENTS, SEUILS } from './emplacements'
 
 /* Le message d'une photo trop petite, dit avec l'endroit où elle servirait. */
 function endroit(cle: CleImage): string {
