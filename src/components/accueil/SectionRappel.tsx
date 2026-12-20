@@ -1,8 +1,8 @@
 import { envoyerRappel } from '@/app/actions'
 import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
-import { IMAGES } from '@/content/images'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 import { FormulaireRappel } from '../FormulaireRappel'
 import { IconeTelephone } from '../Icones'
 import { Photo } from '../Photo'
@@ -13,7 +13,15 @@ import { Photo } from '../Photo'
    Le voile sombre s'épaissit là où il y a du texte. Sur téléphone, le
    voile est uniforme. Sert sur l'accueil, les pages métier et la page
    Contact (variante plus détaillée). */
-export function SectionRappel({ langue, variante = 'accueil' }: { langue: Langue; variante?: 'accueil' | 'contact' }) {
+export function SectionRappel({
+  langue,
+  images,
+  variante = 'accueil',
+}: {
+  langue: Langue
+  images: ImagesSite
+  variante?: 'accueil' | 'contact'
+}) {
   const t = TEXTES[langue]
   const tel = lienTelephone()
   const etapes = t.rappel.etapes
@@ -21,11 +29,11 @@ export function SectionRappel({ langue, variante = 'accueil' }: { langue: Langue
     <section id="rappel" aria-labelledby="titre-rappel" className="marges pb-20 md:pb-28">
       <div className="conteneur relative overflow-hidden rounded-coin">
         <Photo
-          publicId={IMAGES.rappel.publicId}
-          alt={IMAGES.rappel.alt[langue]}
+          publicId={images.rappel.publicId}
+          alt={images.rappel.alt[langue]}
           largeurs={[640, 960, 1280, 1920]}
           sizes="(min-width: 1280px) 1280px, 100vw"
-          position={IMAGES.rappel.position}
+          position={images.rappel.position}
           className="absolute inset-0 h-full w-full object-cover"
         />
         <span

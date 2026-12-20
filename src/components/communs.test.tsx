@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { IMAGES } from '@/content/images'
 import { PageSite } from './PageSite'
 import { Photo } from './Photo'
 
@@ -16,7 +17,7 @@ function defiler(y: number) {
 describe('PageSite', () => {
   it('relie le sélecteur de langue à la même page', () => {
     render(
-      <PageSite langue="fr" page="metier" metier="toiture" surPhoto galerieVisible={false}>
+      <PageSite langue="fr" page="metier" metier="toiture" surPhoto galerieVisible={false} images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
@@ -28,13 +29,13 @@ describe('PageSite', () => {
 
   it('cache Réalisations tant que la galerie est vide', () => {
     const { rerender } = render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false}>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
     expect(screen.queryByRole('link', { name: 'Réalisations' })).toBeNull()
     rerender(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
@@ -43,7 +44,7 @@ describe('PageSite', () => {
 
   it("n'a plus de page À propos : Accueil, Services, Réalisations, Contact", () => {
     render(
-      <PageSite langue="fr" page="services" surPhoto galerieVisible>
+      <PageSite langue="fr" page="services" surPhoto galerieVisible images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
@@ -60,7 +61,7 @@ describe('PageSite', () => {
   it('ouvre le sous-menu des services avec chaque métier', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
@@ -79,7 +80,7 @@ describe('PageSite', () => {
   it('montre chaque métier dans le menu plein écran du bouton ☰', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="nl" page="accueil" surPhoto galerieVisible>
+      <PageSite langue="nl" page="accueil" surPhoto galerieVisible images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
@@ -98,7 +99,7 @@ describe('PageSite', () => {
   it('met FR / NL dans le menu du bouton ☰', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="fr" page="metier" metier="toiture" surPhoto galerieVisible>
+      <PageSite langue="fr" page="metier" metier="toiture" surPhoto galerieVisible images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
@@ -111,7 +112,7 @@ describe('PageSite', () => {
 
   it('replie la barre dans le bouton ☰ dès qu’on fait défiler, et la redéploie tout en haut', async () => {
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
@@ -126,7 +127,7 @@ describe('PageSite', () => {
   it('referme le sous-menu Services quand la barre se replie', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
@@ -140,7 +141,7 @@ describe('PageSite', () => {
 
   it('range le pied de page en logo, navigation, contact et entreprise', () => {
     render(
-      <PageSite langue="nl" page="contact" surPhoto={false} galerieVisible>
+      <PageSite langue="nl" page="contact" surPhoto={false} galerieVisible images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
@@ -162,7 +163,7 @@ describe('PageSite', () => {
   it('ouvre et ferme le menu mobile', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false}>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
@@ -182,7 +183,7 @@ describe('PageSite', () => {
 
   it('relie la barre mobile au téléphone et au WhatsApp de BetaPro', () => {
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false}>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
@@ -193,7 +194,7 @@ describe('PageSite', () => {
 
   it('parle néerlandais sur les pages néerlandaises', () => {
     render(
-      <PageSite langue="nl" page="contact" surPhoto={false} galerieVisible={false}>
+      <PageSite langue="nl" page="contact" surPhoto={false} galerieVisible={false} images={IMAGES}>
         <p>x</p>
       </PageSite>,
     )
@@ -212,6 +213,23 @@ describe('Photo', () => {
     const img = document.querySelector('img')!
     expect(img.getAttribute('srcset')).toContain('w_800/betapro/site/plans 800w')
     expect(img).toHaveAttribute('loading', 'lazy')
+  })
+
+  it("avec une position, ne recadre pas chez Cloudinary : le navigateur recadre avec object-position", () => {
+    render(<Photo publicId="betapro/site/plans" alt="" largeurs={[480, 800]} ratio={1} position="30% 70%" />)
+    const img = document.querySelector('img')!
+    expect(img.getAttribute('src')).not.toContain('h_')
+    expect(img.getAttribute('srcset')).not.toContain('h_')
+    expect(img.style.objectPosition).toBe('30% 70%')
+    expect(img.style.objectFit).toBe('cover')
+    expect(img.style.aspectRatio).toBe('1 / 1')
+  })
+
+  it('sans position, garde le recadrage de Cloudinary', () => {
+    render(<Photo publicId="betapro/site/plans" alt="" largeurs={[480, 800]} ratio={1} />)
+    const img = document.querySelector('img')!
+    expect(img.getAttribute('src')).toContain('h_800')
+    expect(img.getAttribute('srcset')).toContain('c_fill,g_auto,w_480,h_480')
   })
 
   it('charge en priorité une photo du haut de page', () => {

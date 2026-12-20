@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { IMAGES } from '@/content/images'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +11,7 @@ beforeEach(() => vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'demo'))
 
 describe('VueAccueil', () => {
   it("suit la maquette sans photos publiées", () => {
-    render(<VueAccueil langue="fr" photos={[]} />)
+    render(<VueAccueil langue="fr" photos={[]} images={IMAGES} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Bâtir.*Rénover.*Finir/)
     const heros = screen.getByRole('heading', { level: 1 }).closest('section')!
     expect(within(heros).getAllByRole('img')[0].getAttribute('srcset')).toContain('betapro/site/maison-contemporaine')
@@ -26,7 +27,7 @@ describe('VueAccueil', () => {
   })
 
   it('propose de construire, de tout rénover ou un seul service', () => {
-    render(<VueAccueil langue="fr" photos={[]} />)
+    render(<VueAccueil langue="fr" photos={[]} images={IMAGES} />)
     const carte = (nom: string) => screen.getByRole('heading', { level: 3, name: nom }).closest('article')!
     const construire = carte('Construire')
     const renover = carte('Tout rénover')
@@ -54,7 +55,7 @@ describe('VueAccueil', () => {
   })
 
   it('montre les 4 étapes d’un chantier en haut de la section rappel', () => {
-    render(<VueAccueil langue="fr" photos={[]} />)
+    render(<VueAccueil langue="fr" photos={[]} images={IMAGES} />)
     const rappel = document.getElementById('rappel')!
     const etapes = within(rappel).getByRole('list', { name: 'Comment se passe un chantier' })
     expect(within(etapes).getAllByRole('listitem').map((li) => li.querySelector('h3')!.textContent)).toEqual([
@@ -70,7 +71,7 @@ describe('VueAccueil', () => {
 
   it('montre les vraies photos et la mosaïque dès 4 photos', () => {
     const vraies = [p({ metier: 'toiture', publicId: 'betapro/realisations/vraie' }), p({}), p({}), p({})]
-    render(<VueAccueil langue="nl" photos={vraies} />)
+    render(<VueAccueil langue="nl" photos={vraies} images={IMAGES} />)
     expect(screen.getByRole('heading', { name: 'Realisaties' })).toBeVisible()
     expect(screen.getAllByRole('figure')).toHaveLength(4)
     const mosaique = screen.getByRole('heading', { name: 'Realisaties' }).closest('section')!
@@ -78,8 +79,9 @@ describe('VueAccueil', () => {
       'href',
       chemin('realisations', 'nl'),
     )
+    // La tuile garde la photo choisie pour le métier, jamais une réalisation.
     expect(screen.getByTestId('tuile-toiture').querySelector('img')!.getAttribute('srcset')).toContain(
-      'betapro/realisations/vraie',
+      'betapro/site/toiture-tuiles',
     )
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Bouwen.*Renoveren.*Afwerken/)
   })
@@ -87,7 +89,7 @@ describe('VueAccueil', () => {
   it("ouvre une réalisation de l'accueil dans la visionneuse, et passe aux suivantes", async () => {
     const user = userEvent.setup()
     const titres = ['Salle de bain en marbre', 'Cuisine ouverte', 'Salon', "Salle d'eau", 'Toiture']
-    render(<VueAccueil langue="fr" photos={titres.map((t) => p({ titre: { fr: t, nl: t } }))} />)
+    render(<VueAccueil langue="fr" photos={titres.map((t) => p({ titre: { fr: t, nl: t } }))} images={IMAGES} />)
     await user.click(screen.getByRole('button', { name: 'Agrandir Cuisine ouverte' }))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByRole('heading', { name: 'Cuisine ouverte' })).toBeVisible()
@@ -101,13 +103,13 @@ describe('VueAccueil', () => {
   })
 
   it('rassemble les questions fréquentes sur l’accueil', () => {
-    render(<VueAccueil langue="fr" photos={[]} />)
+    render(<VueAccueil langue="fr" photos={[]} images={IMAGES} />)
     const section = screen.getByRole('heading', { name: 'Questions fréquentes' }).closest('section')!
     expect(section.querySelectorAll('details')).toHaveLength(5)
   })
 
   it("décrit l'entreprise aux moteurs de recherche", () => {
-    render(<VueAccueil langue="fr" photos={[]} />)
+    render(<VueAccueil langue="fr" photos={[]} images={IMAGES} />)
     const donnees = JSON.parse(document.querySelector('script[type="application/ld+json"]')!.textContent!)
     expect(donnees).toMatchObject({
       '@type': 'GeneralContractor',

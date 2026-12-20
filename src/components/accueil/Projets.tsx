@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { IMAGES, type CleImage } from '@/content/images'
+import type { CleImage } from '@/content/images'
 import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 import { chemin } from '@/lib/routes'
 import { Photo } from '../Photo'
 
@@ -37,8 +38,8 @@ function Carte({ fond, titre, texte, actions }: { fond: ReactNode; titre: string
 
 const zoomPhoto = 'transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.04]'
 
-function FondPhoto({ cle, langue }: { cle: CleImage; langue: Langue }) {
-  const image = IMAGES[cle]
+function FondPhoto({ cle, langue, images }: { cle: CleImage; langue: Langue; images: ImagesSite }) {
+  const image = images[cle]
   return (
     <Photo
       publicId={image.publicId}
@@ -54,14 +55,14 @@ function FondPhoto({ cle, langue }: { cle: CleImage; langue: Langue }) {
 /* Le fond de la carte « Un seul service » : les photos des métiers qu'on
    peut demander seuls, en carrés. Les métiers ont leurs liens juste
    au-dessus, dans les tuiles : ici, les carrés ne sont qu'une image. */
-function FondMetiers() {
+function FondMetiers({ images }: { images: ImagesSite }) {
   return (
     <div
       aria-hidden="true"
       className={`absolute inset-0 grid grid-cols-2 grid-rows-3 gap-[3px] sm:grid-cols-3 sm:grid-rows-2 lg:grid-cols-2 lg:grid-rows-3 ${zoomPhoto}`}
     >
       {METIERS_SEULS.map((m) => {
-        const image = IMAGES[m.image]
+        const image = images[m.image]
         return (
           <div key={m.id} className="relative min-h-0 overflow-hidden">
             <Photo
@@ -81,7 +82,7 @@ function FondMetiers() {
 
 /* Sous les métiers, les trois façons de faire appel à BetaPro : construire,
    tout rénover, ou un seul service. */
-export function Projets({ langue }: { langue: Langue }) {
+export function Projets({ langue, images }: { langue: Langue; images: ImagesSite }) {
   const t = TEXTES[langue]
   const p = t.accueil.projets
   const parler = (
@@ -97,7 +98,7 @@ export function Projets({ langue }: { langue: Langue }) {
   return (
     <div className="mt-12 grid gap-4 sm:grid-cols-2 md:mt-16 md:gap-5 lg:grid-cols-3">
       <Carte
-        fond={<FondPhoto cle="services" langue={langue} />}
+        fond={<FondPhoto cle="services" langue={langue} images={images} />}
         titre={p.construire.titre}
         texte={p.construire.texte}
         actions={
@@ -108,7 +109,7 @@ export function Projets({ langue }: { langue: Langue }) {
         }
       />
       <Carte
-        fond={<FondPhoto cle="renovationComplete" langue={langue} />}
+        fond={<FondPhoto cle="renovationComplete" langue={langue} images={images} />}
         titre={p.renover.titre}
         texte={p.renover.texte}
         actions={
@@ -120,7 +121,7 @@ export function Projets({ langue }: { langue: Langue }) {
       />
       <div className="sm:col-span-2 lg:col-span-1">
         <Carte
-          fond={<FondMetiers />}
+          fond={<FondMetiers images={images} />}
           titre={p.unService.titre}
           texte={p.unService.texte}
           actions={

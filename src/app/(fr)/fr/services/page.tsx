@@ -1,17 +1,21 @@
+import type { Metadata } from 'next'
 import { PageSite } from '@/components/PageSite'
 import { metadonnees } from '@/lib/metadonnees'
 import { photosDuSite } from '@/lib/photos/lister'
 import { galerieVisible } from '@/lib/photos/selection'
+import { imagesDuSite } from '@/lib/photosSite/lire'
 import { VueServices } from '@/vues/VueServices'
 
 export const revalidate = 3600
-export const metadata = metadonnees('services', 'fr')
+export async function generateMetadata(): Promise<Metadata> {
+  return metadonnees('services', 'fr', undefined, (await imagesDuSite()).heros)
+}
 
 export default async function Page() {
-  const photos = await photosDuSite()
+  const [photos, images] = await Promise.all([photosDuSite(), imagesDuSite()])
   return (
-    <PageSite langue="fr" page="services" surPhoto galerieVisible={galerieVisible(photos)}>
-      <VueServices langue="fr" photos={photos} />
+    <PageSite langue="fr" page="services" surPhoto galerieVisible={galerieVisible(photos)} images={images}>
+      <VueServices langue="fr" images={images} />
     </PageSite>
   )
 }

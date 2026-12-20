@@ -1,4 +1,4 @@
-import { estMetier, type MetierId } from '@/content/metiers'
+import { estMetier } from '@/content/metiers'
 import type { Photo } from './types'
 
 /** Le nombre de vraies photos qu'il faut pour montrer la galerie. */
@@ -57,11 +57,6 @@ export function photosVisibles(p: Photo[], o: { demoVisibles: boolean }): Photo[
 /** La galerie (menu, section de l'accueil, page) n'apparaît qu'à partir de 4 photos. */
 export function galerieVisible(visibles: Photo[]): boolean {
   return visibles.length >= MINIMUM_GALERIE
-}
-
-/** La photo d'une tuile ou d'un en-tête de métier : jamais une photo de démo. */
-export function photoDuMetier(visibles: Photo[], metier: MetierId): Photo | null {
-  return visibles.find((x) => x.metier === metier && !x.demo) ?? null
 }
 
 /** PHOTOS_DEMO=masquees retire les photos de démonstration des réalisations. */

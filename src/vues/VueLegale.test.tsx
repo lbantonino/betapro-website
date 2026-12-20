@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { IMAGES } from '@/content/images'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { PageIntrouvable } from '@/components/PageIntrouvable'
@@ -6,7 +7,7 @@ import { VueLegale } from './VueLegale'
 
 describe('VueLegale', () => {
   it("affiche les mentions légales avec l'avertissement de relecture", () => {
-    render(<VueLegale langue="fr" page="mentions" />)
+    render(<VueLegale langue="fr" page="mentions" images={IMAGES} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mentions légales')
     expect(screen.getByText('Texte à faire relire avant la mise en ligne.')).toBeVisible()
     expect(screen.getByText(/BE0734\.976\.621/)).toBeVisible()
@@ -14,7 +15,7 @@ describe('VueLegale', () => {
   })
 
   it('cite les sous-traitants et la durée de conservation en néerlandais', () => {
-    render(<VueLegale langue="nl" page="confidentialite" />)
+    render(<VueLegale langue="nl" page="confidentialite" images={IMAGES} />)
     expect(screen.getByText(/Cloudinary.*Brevo.*Cloudflare Turnstile/)).toBeVisible()
     expect(screen.getByText(/12 maanden/)).toBeVisible()
     expect(screen.getByText(/Gegevensbeschermingsautoriteit/)).toBeVisible()

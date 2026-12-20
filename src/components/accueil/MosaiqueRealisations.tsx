@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { IMAGES } from '@/content/images'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import type { Photo as PhotoSite } from '@/lib/photos/types'
@@ -15,14 +14,23 @@ import { useVisionneuse, Visionneuse } from '../Visionneuse'
    visionneuse, qui fait défiler ces 4 photos seulement. */
 const CASES = ['col-span-2 row-span-2', '', '', '']
 
-export function MosaiqueRealisations({ langue, photos }: { langue: Langue; photos: PhotoSite[] }) {
+export function MosaiqueRealisations({
+  langue,
+  photos,
+  fondParDefaut,
+}: {
+  langue: Langue
+  photos: PhotoSite[]
+  /** Le publicId du fond de la dernière case, quand il n'y a pas de 5e photo. */
+  fondParDefaut: string
+}) {
   const t = TEXTES[langue]
   const visionneuse = useVisionneuse()
   const montrees = photos.slice(0, 4)
   const autres = photos.length - montrees.length
   /* Le fond de la case « toutes les réalisations » : la photo suivante,
      ou une image du site s'il n'y en a pas d'autre. */
-  const fondSuite = photos[4]?.publicId ?? IMAGES.renovationComplete.publicId
+  const fondSuite = photos[4]?.publicId ?? fondParDefaut
   return (
     <section aria-labelledby="titre-realisations" className="marges pb-20 md:pb-28">
       <div className="conteneur">

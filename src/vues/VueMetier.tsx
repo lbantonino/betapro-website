@@ -4,8 +4,9 @@ import { ChantiersMetier } from '@/components/ChantiersMetier'
 import { metierParId, type MetierId } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
-import { MINIMUM_CHANTIERS, photoDuMetier } from '@/lib/photos/selection'
+import { MINIMUM_CHANTIERS } from '@/lib/photos/selection'
 import type { Photo as PhotoSite } from '@/lib/photos/types'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 
 /** Coupe un texte après sa première phrase : [la phrase, la suite]. */
 export function premierePhrase(texte: string): [string, string] {
@@ -18,10 +19,19 @@ export function premierePhrase(texte: string): [string, string] {
    et à côté ce qui est compris dans un bloc rouge ; les chantiers de ce
    métier, « Nos réalisations en toiture » (à partir de 3 photos publiées) ;
    le rappel. Les questions fréquentes sont sur l'accueil. */
-export function VueMetier({ langue, metier: id, photos }: { langue: Langue; metier: MetierId; photos: PhotoSite[] }) {
+export function VueMetier({
+  langue,
+  metier: id,
+  photos,
+  images,
+}: {
+  langue: Langue
+  metier: MetierId
+  photos: PhotoSite[]
+  images: ImagesSite
+}) {
   const t = TEXTES[langue]
   const metier = metierParId(id)
-  const enTete = photoDuMetier(photos, id)
   const chantiers = photos.filter((photo) => photo.metier === id)
   const [accroche, suite] = premierePhrase(metier.description[langue])
   return (
@@ -30,8 +40,8 @@ export function VueMetier({ langue, metier: id, photos }: { langue: Langue; meti
         langue={langue}
         titre={metier.nom[langue]}
         intro={metier.intro[langue]}
-        image={enTete ? undefined : metier.image}
-        photo={enTete ? { publicId: enTete.publicId, alt: enTete.legende[langue] } : undefined}
+        images={images}
+        image={metier.image}
       />
 
       <section aria-labelledby="titre-service" className="marges py-20 md:py-28">
@@ -86,7 +96,7 @@ export function VueMetier({ langue, metier: id, photos }: { langue: Langue; meti
         </section>
       )}
 
-      <SectionRappel langue={langue} variante="contact" />
+      <SectionRappel langue={langue} images={images} variante="contact" />
     </>
   )
 }

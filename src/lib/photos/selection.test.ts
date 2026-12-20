@@ -3,7 +3,6 @@ import { p } from './essai'
 import {
   depuisRessource,
   galerieVisible,
-  photoDuMetier,
   photosDemoAffichees,
   photosVisibles,
   trierPhotos,
@@ -97,17 +96,6 @@ describe('galerieVisible', () => {
   it('attend au moins 4 photos', () => {
     expect(galerieVisible([p({}), p({}), p({})])).toBe(false)
     expect(galerieVisible([p({}), p({}), p({}), p({})])).toBe(true)
-  })
-})
-
-describe('photoDuMetier', () => {
-  it('prend la première vraie photo du métier', () => {
-    expect(
-      photoDuMetier([p({ metier: 'toiture', demo: true }), p({ metier: 'toiture', publicId: 'vraie' })], 'toiture')!
-        .publicId,
-    ).toBe('vraie')
-    expect(photoDuMetier([p({ metier: 'toiture', demo: true })], 'toiture')).toBeNull()
-    expect(photoDuMetier([p({ metier: 'carrelage' })], 'toiture')).toBeNull()
   })
 })
 

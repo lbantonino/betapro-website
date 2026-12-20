@@ -1,4 +1,5 @@
 import { TEXTES } from '@/content/textes'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 import { BarreMobile } from './BarreMobile'
 import { EnTete } from './EnTete'
 import type { ContextePage } from './liens'
@@ -9,13 +10,15 @@ type Props = ContextePage & {
       espace de sa hauteur garde le titre visible sous lui. */
   surPhoto: boolean
   galerieVisible: boolean
+  /** Les photos fixes du site : celles du menu des services. */
+  images: ImagesSite
   children: React.ReactNode
 }
 
 /* Le cadre de chaque page : lien d'évitement, en-tête, contenu, pied de
    page et barre mobile. Sur téléphone, une marge en bas laisse la place
    à la barre fixe. */
-export function PageSite({ langue, page, metier, surPhoto, galerieVisible, children }: Props) {
+export function PageSite({ langue, page, metier, surPhoto, galerieVisible, images, children }: Props) {
   return (
     <>
       <a
@@ -24,7 +27,7 @@ export function PageSite({ langue, page, metier, surPhoto, galerieVisible, child
       >
         {TEXTES[langue].lienEvitement}
       </a>
-      <EnTete langue={langue} page={page} metier={metier} galerieVisible={galerieVisible} />
+      <EnTete langue={langue} page={page} metier={metier} galerieVisible={galerieVisible} images={images} />
       <main id="contenu">
         {!surPhoto && <div aria-hidden="true" className="h-20 md:h-32" />}
         {children}

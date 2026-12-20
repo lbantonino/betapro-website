@@ -2,14 +2,15 @@ import { BandeauPage } from '@/components/BandeauPage'
 import { A_RELIRE, LEGAL, type PageLegale } from '@/content/legal'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 
 /* Mentions légales et confidentialité : un titre, l'avertissement de
    relecture, puis les sections. */
-export function VueLegale({ langue, page }: { langue: Langue; page: PageLegale }) {
+export function VueLegale({ langue, page, images }: { langue: Langue; page: PageLegale; images: ImagesSite }) {
   const t = TEXTES[langue].piedDePage
   return (
     <>
-      <BandeauPage langue={langue} titre={page === 'mentions' ? t.mentions : t.confidentialite} />
+      <BandeauPage langue={langue} titre={page === 'mentions' ? t.mentions : t.confidentialite} images={images} />
       <div className="marges pb-20 md:pb-28">
         <div className="conteneur">
           <div className="max-w-[760px]">

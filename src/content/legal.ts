@@ -108,6 +108,7 @@ export const LEGAL: Record<PageLegale, Record<Langue, SectionLegale[]>> = {
         titre: 'Cookies',
         paragraphes: [
           "Le site n'utilise aucun cookie de suivi ni de mesure d'audience. La protection anti-spam Cloudflare Turnstile, chargée sur les pages qui ont un formulaire, ne sert pas à vous suivre.",
+          "Seul l'espace d'administration, réservé à BetaPro, dépose un cookie de session, strictement nécessaire à la connexion.",
         ],
       },
     ],
@@ -158,6 +159,7 @@ export const LEGAL: Record<PageLegale, Record<Langue, SectionLegale[]>> = {
         titre: 'Cookies',
         paragraphes: [
           "De website gebruikt geen trackingcookies en geen bezoekersstatistieken. De antispambescherming Cloudflare Turnstile, geladen op pagina's met een formulier, dient niet om u te volgen.",
+          'Alleen de beheeromgeving, voorbehouden aan BetaPro, plaatst een sessiecookie die strikt nodig is om in te loggen.',
         ],
       },
     ],

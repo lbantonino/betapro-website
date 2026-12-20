@@ -7,6 +7,7 @@ import { TuilesMetiers } from '@/components/accueil/TuilesMetiers'
 import { connue, ENTREPRISE } from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 import { galerieVisible } from '@/lib/photos/selection'
 import type { Photo } from '@/lib/photos/types'
 import { chemin } from '@/lib/routes'
@@ -36,12 +37,12 @@ function donneesStructurees(langue: Langue) {
   }
 }
 
-export function VueAccueil({ langue, photos }: { langue: Langue; photos: Photo[] }) {
+export function VueAccueil({ langue, photos, images }: { langue: Langue; photos: Photo[]; images: ImagesSite }) {
   const t = TEXTES[langue]
   const json = JSON.stringify(donneesStructurees(langue)).replace(/</g, '\\u003c')
   return (
     <>
-      <Heros langue={langue} />
+      <Heros langue={langue} images={images} />
       <section aria-labelledby="titre-metiers" className="marges py-20 md:py-28">
         <div className="conteneur">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-6 md:mb-12">
@@ -50,13 +51,15 @@ export function VueAccueil({ langue, photos }: { langue: Langue; photos: Photo[]
             </h2>
             <p className="m-0 max-w-[420px] text-[17px] leading-[1.6] text-texte-2">{t.accueil.metiersIntro}</p>
           </div>
-          <TuilesMetiers langue={langue} photos={photos} />
-          <Projets langue={langue} />
+          <TuilesMetiers langue={langue} images={images} />
+          <Projets langue={langue} images={images} />
         </div>
       </section>
-      {galerieVisible(photos) && <MosaiqueRealisations langue={langue} photos={photos} />}
+      {galerieVisible(photos) && (
+        <MosaiqueRealisations langue={langue} photos={photos} fondParDefaut={images.renovationComplete.publicId} />
+      )}
       <QuestionsFrequentes langue={langue} />
-      <SectionRappel langue={langue} />
+      <SectionRappel langue={langue} images={images} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />
     </>
   )

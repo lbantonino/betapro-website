@@ -1,7 +1,8 @@
 import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
-import { IMAGES, type CleImage } from '@/content/images'
+import type { CleImage } from '@/content/images'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 import { IconeRappel } from '../Icones'
 import { Photo } from '../Photo'
 
@@ -12,7 +13,7 @@ const DIAPOS: CleImage[] = ['heros', 'herosRenover', 'herosFinir']
    bain) ; « Bâtir. Rénover. Finir. » sur trois lignes, aligné à gauche et
    centré en hauteur, et, en bas à droite, une carte en verre fumé qui mène
    au rappel. */
-export function Heros({ langue }: { langue: Langue }) {
+export function Heros({ langue, images }: { langue: Langue; images: ImagesSite }) {
   const t = TEXTES[langue]
   const tel = lienTelephone()
   return (
@@ -21,11 +22,11 @@ export function Heros({ langue }: { langue: Langue }) {
         {DIAPOS.map((cle, i) => (
           <Photo
             key={cle}
-            publicId={IMAGES[cle].publicId}
-            alt={i === 0 ? IMAGES[cle].alt[langue] : ''}
+            publicId={images[cle].publicId}
+            alt={i === 0 ? images[cle].alt[langue] : ''}
             prioritaire={i === 0}
             largeurs={[640, 960, 1440, 1920, 2560]}
-            position={IMAGES[cle].position}
+            position={images[cle].position}
             className="diapo-heros absolute inset-0 h-full w-full object-cover"
           />
         ))}

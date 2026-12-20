@@ -11,6 +11,8 @@ type Props = {
   className?: string
   /** Une photo du haut de page : chargée tout de suite, en priorité. */
   prioritaire?: boolean
+  /** Le point de la photo à garder au centre (object-position). Avec lui, Cloudinary ne
+      recadre pas : la photo arrive entière et le navigateur la recadre. */
   position?: string
 }
 
@@ -27,15 +29,20 @@ export function Photo({
   position,
 }: Props) {
   const plusGrande = Math.max(...largeurs)
+  /* Avec une position, pas de recadrage chez Cloudinary (il centrerait sur le
+     sujet et ignorerait le choix du client) ; le rapport de la case est gardé en
+     CSS pour qu'une photo remplacée ne change jamais la mise en page. */
+  const sansRecadrage = Boolean(position)
+  const hauteur = ratio && !sansRecadrage ? Math.round(plusGrande / ratio) : undefined
   return (
     // eslint-disable-next-line @next/next/no-img-element -- images optimisées par Cloudinary
     <img
-      src={urlImage(publicId, { largeur: plusGrande, hauteur: ratio ? Math.round(plusGrande / ratio) : undefined })}
-      srcSet={srcSetImage(publicId, largeurs, ratio)}
+      src={urlImage(publicId, { largeur: plusGrande, hauteur, sansRecadrage })}
+      srcSet={srcSetImage(publicId, largeurs, sansRecadrage ? undefined : ratio, sansRecadrage)}
       sizes={sizes}
       alt={alt}
       className={className}
-      style={position ? { objectPosition: position } : undefined}
+      style={position ? { objectFit: 'cover', objectPosition: position, aspectRatio: ratio } : undefined}
       loading={prioritaire ? undefined : 'lazy'}
       fetchPriority={prioritaire ? 'high' : undefined}
       decoding="async"

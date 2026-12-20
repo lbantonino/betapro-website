@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { IMAGES } from '@/content/images'
+import { IMAGES, type ImageFixe } from '@/content/images'
 import { metierParId, type MetierId } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import { LANGUES, LOCALE, type Langue } from './i18n'
@@ -66,7 +66,12 @@ export function adressesParLangue(page: PageCle, metier?: MetierId): Record<'fr-
 
 /* Le titre « <Page> · BetaPro », la description, l'adresse canonique, les
    deux langues et l'aperçu de partage (photo du héros) d'une page. */
-export function metadonnees(page: PageCle, langue: Langue, metier?: MetierId): Metadata {
+export function metadonnees(
+  page: PageCle,
+  langue: Langue,
+  metier?: MetierId,
+  heros: ImageFixe = IMAGES.heros,
+): Metadata {
   const { titre, description } = titreEtDescription(page, langue, metier)
   const titreComplet = page === 'accueil' ? titre : `${titre} · BetaPro`
   const canonique = `${urlSite()}${chemin(page, langue, metier)}`
@@ -83,10 +88,10 @@ export function metadonnees(page: PageCle, langue: Langue, metier?: MetierId): M
       description,
       images: [
         {
-          url: urlImage(IMAGES.heros.publicId, { largeur: 1200, hauteur: 630 }),
+          url: urlImage(heros.publicId, { largeur: 1200, hauteur: 630 }),
           width: 1200,
           height: 630,
-          alt: IMAGES.heros.alt[langue],
+          alt: heros.alt[langue],
         },
       ],
     },

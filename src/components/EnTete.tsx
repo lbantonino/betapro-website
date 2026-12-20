@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 import { chemin } from '@/lib/routes'
 import { CadreEntete } from './CadreEntete'
 import { liensMenu, pageDuMenu, type ContextePage } from './liens'
@@ -10,7 +11,7 @@ import { SelecteurLangue } from './SelecteurLangue'
 import { SousMenuServices } from './SousMenuServices'
 import { VignetteMetier } from './VignetteMetier'
 
-type Props = ContextePage & { galerieVisible: boolean }
+type Props = ContextePage & { galerieVisible: boolean; images: ImagesSite }
 
 /* L'en-tête : sans fond, posé sur la page, en haut de l'écran, sur toutes
    les pages, alignée sur la largeur du site : le logo commence au même
@@ -23,12 +24,12 @@ type Props = ContextePage & { galerieVisible: boolean }
    panneau noir sur toute la largeur de l'écran ; le bouton ☰ ouvre un
    menu noir plein écran (MenuPleinEcran). Hors des liens et des
    panneaux, la barre laisse passer les clics vers la page. */
-export function EnTete({ langue, page, metier, galerieVisible }: Props) {
+export function EnTete({ langue, page, metier, galerieVisible, images }: Props) {
   const liens = liensMenu(langue, galerieVisible)
   const courante = pageDuMenu(page)
   const t = TEXTES[langue]
   const vignette = (m: (typeof METIERS)[number], sizes: string, className: string) => (
-    <VignetteMetier metier={m} langue={langue} sizes={sizes} className={className} />
+    <VignetteMetier metier={m} langue={langue} images={images} sizes={sizes} className={className} />
   )
   const vignettes = (
     <ul className="m-0 grid list-none grid-cols-4 gap-2 p-0 tracking-normal lg:grid-cols-8">

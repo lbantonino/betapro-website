@@ -1,18 +1,18 @@
 import Link from 'next/link'
-import { IMAGES } from '@/content/images'
 import type { Metier } from '@/content/metiers'
 import type { Langue } from '@/lib/i18n'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 import { chemin } from '@/lib/routes'
 import { Photo } from './Photo'
 
-type Props = { metier: Metier; langue: Langue; sizes: string; className?: string }
+type Props = { metier: Metier; langue: Langue; images: ImagesSite; sizes: string; className?: string }
 
 /* Un petit carré par métier : sa photo, son nom en bas, et le lien vers
    sa page. Sert dans le sous-menu des services et dans la carte « Un seul
    service » de l'accueil. Rendu côté serveur : la photo a besoin du nom du
    compte Cloudinary. */
-export function VignetteMetier({ metier, langue, sizes, className = '' }: Props) {
-  const image = IMAGES[metier.image]
+export function VignetteMetier({ metier, langue, images, sizes, className = '' }: Props) {
+  const image = images[metier.image]
   return (
     <Link
       href={chemin('metier', langue, metier.id)}

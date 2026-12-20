@@ -57,6 +57,11 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
+      /* L'admin ne doit jamais apparaître dans un moteur de recherche. */
+      {
+        source: '/admin/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
       {
         source: '/:path*',
         headers: [

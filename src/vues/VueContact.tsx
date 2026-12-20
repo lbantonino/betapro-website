@@ -6,6 +6,7 @@ import { IconeRappel, IconeWhatsApp } from '@/components/Icones'
 import { adressePostale, connue, ENTREPRISE, lienEmail, lienItineraire, lienTelephone, lienWhatsApp } from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 
 /* Un lien qui reste inactif (sans adresse) tant que sa valeur est inconnue. */
 function LienSiConnu({ href, children, className }: { href: string | null; children: React.ReactNode; className?: string }) {
@@ -101,13 +102,14 @@ function Coordonnees({ langue }: { langue: Langue }) {
 
 /* Contact : en haut, les deux façons de nous joindre et les coordonnées ;
    puis le rappel complet, puis la demande de devis. */
-export function VueContact({ langue }: { langue: Langue }) {
+export function VueContact({ langue, images }: { langue: Langue; images: ImagesSite }) {
   const t = TEXTES[langue]
   const bouton = 'inline-flex min-h-12 items-center gap-2.5 rounded-coin px-6 text-base font-semibold text-white no-underline transition-colors'
   return (
     <>
       <BandeauPage
         langue={langue}
+        images={images}
         titre={t.menu.contact}
         intro={t.contact.intro}
         image="contact"
@@ -126,7 +128,7 @@ export function VueContact({ langue }: { langue: Langue }) {
       />
 
       <div className="pt-20 md:pt-28">
-        <SectionRappel langue={langue} variante="contact" />
+        <SectionRappel langue={langue} images={images} variante="contact" />
       </div>
 
       <section id="devis" aria-labelledby="titre-devis" className="marges pb-20 md:pb-28">

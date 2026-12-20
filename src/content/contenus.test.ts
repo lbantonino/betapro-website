@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LANGUES } from '@/lib/i18n'
 import { adressePostale, ENTREPRISE, lienEmail, lienItineraire, lienTelephone, lienWhatsApp } from './entreprise'
 import { IMAGES } from './images'
+import { LEGAL } from './legal'
 import { METIERS, METIERS_TUILES, metierParId } from './metiers'
 import { TEXTES } from './textes'
 
@@ -67,6 +68,15 @@ describe('métiers', () => {
 
   it('se retrouvent par leur id', () => {
     expect(metierParId('toiture').nom.nl).toBe('Dakwerken')
+  })
+})
+
+describe('politique de confidentialité', () => {
+  it("dit dans la section Cookies que l'espace d'administration dépose un cookie de session", () => {
+    const cookies = (l: 'fr' | 'nl') =>
+      LEGAL.confidentialite[l].find((s) => s.titre === 'Cookies')!.paragraphes.join(' ')
+    expect(cookies('fr')).toContain("l'espace d'administration")
+    expect(cookies('nl')).toContain('beheeromgeving')
   })
 })
 

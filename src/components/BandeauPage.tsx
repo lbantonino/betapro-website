@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react'
-import { IMAGES, type CleImage } from '@/content/images'
+import type { CleImage } from '@/content/images'
 import type { Langue } from '@/lib/i18n'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 import { Photo } from './Photo'
 
 type Props = {
   langue: Langue
   titre: string
   intro?: string
+  /** Les photos fixes du site, et celle de ce haut de page. */
+  images: ImagesSite
   image?: CleImage
-  /** Une photo de Cloudinary à la place d'une image fixe (photo d'un métier). */
-  photo?: { publicId: string; alt: string }
   /** Des boutons sous l'introduction. */
   actions?: ReactNode
   /** Une carte posée en bas à droite de la photo. */
@@ -19,9 +20,10 @@ type Props = {
 /* Le haut des pages intérieures : titre et introduction, sur une photo
    désaturée quand il y en a une. Avec photo, il prend la hauteur de
    l'écran, comme le haut de l'accueil. */
-export function BandeauPage({ langue, titre, intro, image, photo, actions, encart }: Props) {
-  const visuel = photo ?? (image ? { publicId: IMAGES[image].publicId, alt: IMAGES[image].alt[langue] } : null)
-  const position = image ? IMAGES[image].position : undefined
+export function BandeauPage({ langue, titre, intro, images, image, actions, encart }: Props) {
+  const fixe = image ? images[image] : null
+  const visuel = fixe ? { publicId: fixe.publicId, alt: fixe.alt[langue] } : null
+  const position = fixe?.position
   const texte = (
     <div>
       <h1 className="titre m-0 text-[clamp(44px,5.6vw,88px)] leading-[0.92]">{titre}</h1>
