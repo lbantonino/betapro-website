@@ -4,7 +4,7 @@ import type { SignatureEnvoi } from './types'
    signature donnée par le serveur. Renvoie son identifiant, qui doit se
    trouver dans le dossier de la demande. */
 export async function televerserPhoto(
-  fichier: File,
+  fichier: Blob,
   s: SignatureEnvoi,
   fetcher: typeof fetch = fetch,
 ): Promise<string> {

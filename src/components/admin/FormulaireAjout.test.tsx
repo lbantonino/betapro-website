@@ -1,0 +1,205 @@
+// @vitest-environment jsdom
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { SignatureEnvoi } from '@/lib/photos/types'
+import { FormulaireAjout, type Envoi } from './FormulaireAjout'
+
+const SIGNATURE: SignatureEnvoi = {
+  cloudName: 'demo',
+  apiKey: '123',
+  timestamp: 1,
+  signature: 'abc',
+  dossier: 'essai/betapro/realisations',
+  type: 'upload',
+  formats: 'jpg',
+}
+
+function faux(surcharge: Partial<Envoi> = {}) {
+  let n = 0
+  const envoyer = {
+    signer: vi.fn<Envoi['signer']>(async () => SIGNATURE),
+    preparer: vi.fn<Envoi['preparer']>(async () => ({ etat: 'pret', envoi: new Blob(['x']), largeurOrigine: 2000 })),
+    televerser: vi.fn<Envoi['televerser']>(async () => `essai/betapro/realisations/photo-${++n}`),
+    publier: vi.fn<Envoi['publier']>(async () => ({ etat: 'ok' })),
+    ...surcharge,
+  }
+  return envoyer
+}
+
+const photo = (nom: string) => new File(['x'], nom, { type: 'image/jpeg' })
+
+async function choisir(user: ReturnType<typeof userEvent.setup>, ...noms: string[]) {
+  await user.upload(screen.getByLabelText('Choisir dans la galerie'), noms.map(photo))
+}
+
+beforeEach(() => {
+  let i = 0
+  URL.createObjectURL = vi.fn(() => `blob:aperçu-${++i}`)
+  URL.revokeObjectURL = vi.fn()
+})
+afterEach(() => vi.restoreAllMocks())
+
+describe('FormulaireAjout', () => {
+  it("refuse une photo sans titre, sous son champ, et n'envoie rien", async () => {
+    const user = userEvent.setup()
+    const envoyer = faux()
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    await choisir(user, 'a.jpg', 'b.jpg')
+    await user.type(screen.getAllByLabelText('Titre')[0], 'Cuisine ouverte')
+    await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
+
+    expect(screen.getByText('Ajoutez un titre.')).toBeVisible()
+    expect(envoyer.signer).not.toHaveBeenCalled()
+    expect(envoyer.publier).not.toHaveBeenCalled()
+  })
+
+  it('envoie les photos une à une puis publie les deux saisies dans l’ordre', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux()
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    await choisir(user, 'a.jpg', 'b.jpg')
+    const titres = screen.getAllByLabelText('Titre')
+    await user.type(titres[0], 'Cuisine ouverte')
+    await user.type(titres[1], 'Radiateur')
+    await user.type(screen.getAllByLabelText(/Légende/)[1], 'Posé sous la fenêtre')
+    await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
+
+    expect(await screen.findByText('2 photos publiées')).toBeVisible()
+    expect(envoyer.signer).toHaveBeenCalledTimes(1)
+    expect(envoyer.televerser).toHaveBeenCalledTimes(2)
+    expect(envoyer.publier).toHaveBeenCalledWith([
+      expect.objectContaining({
+        publicId: 'essai/betapro/realisations/photo-1',
+        titreFr: 'Cuisine ouverte',
+        legendeFr: '',
+        metier: 'gros-oeuvre',
+      }),
+      expect.objectContaining({
+        publicId: 'essai/betapro/realisations/photo-2',
+        titreFr: 'Radiateur',
+        legendeFr: 'Posé sous la fenêtre',
+      }),
+    ])
+    expect(screen.getByRole('link', { name: 'Voir mes réalisations' })).toHaveAttribute('href', '/admin/realisations')
+  })
+
+  it('annonce la progression « Envoi de la photo 1 sur 2 »', async () => {
+    const user = userEvent.setup()
+    let liberer: (id: string) => void = () => {}
+    const envoyer = faux({ televerser: vi.fn(() => new Promise<string>((r) => (liberer = r))) })
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    await choisir(user, 'a.jpg', 'b.jpg')
+    for (const c of screen.getAllByLabelText('Titre')) await user.type(c, 'Titre')
+    await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
+
+    expect(await screen.findByText(/Envoi de la photo 1 sur 2/)).toBeVisible()
+    liberer('essai/betapro/realisations/x')
+  })
+
+  it("quota épuisé : avertit et rend le titre en néerlandais obligatoire", async () => {
+    const user = userEvent.setup()
+    const envoyer = faux()
+    render(<FormulaireAjout traductionEpuisee envoyer={envoyer} />)
+    expect(
+      screen.getByText("La traduction automatique n'est plus disponible : écrivez aussi le texte en néerlandais."),
+    ).toBeVisible()
+    await choisir(user, 'a.jpg')
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine')
+    await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+    expect(screen.getByText('Écrivez aussi le texte en néerlandais.')).toBeVisible()
+    expect(envoyer.signer).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText('Titre en néerlandais'), 'Keuken')
+    await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+    expect(await screen.findByText('1 photo publiée')).toBeVisible()
+    expect(envoyer.publier).toHaveBeenCalledWith([expect.objectContaining({ titreNl: 'Keuken' })])
+  })
+
+  it('sans quota épuisé, aucun champ néerlandais', async () => {
+    const user = userEvent.setup()
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={faux()} />)
+    await choisir(user, 'a.jpg')
+    expect(screen.queryByLabelText('Titre en néerlandais')).toBeNull()
+  })
+
+  it('photo trop lourde même réduite : message clair, rien de publié', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux({ preparer: vi.fn(async () => ({ etat: 'trop_lourde' as const })) })
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    await choisir(user, 'a.jpg')
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine')
+    await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+
+    expect(
+      await screen.findByText('Cette photo dépasse 10 Mo, même réduite. Choisissez-en une autre.'),
+    ).toBeVisible()
+    expect(envoyer.publier).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Titre')).toHaveValue('Cuisine')
+  })
+
+  it('session expirée : message, lien de reconnexion, textes gardés', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux({ publier: vi.fn(async () => ({ etat: 'session_expiree' as const })) })
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    await choisir(user, 'a.jpg')
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine ouverte')
+    await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+
+    expect(await screen.findByText(/Votre session a expiré\./)).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Reconnectez-vous.' })).toHaveAttribute('href', '/admin/connexion')
+    expect(screen.getByLabelText('Titre')).toHaveValue('Cuisine ouverte')
+  })
+
+  it("session expirée dès la signature : rien n'est envoyé", async () => {
+    const user = userEvent.setup()
+    const envoyer = faux({ signer: vi.fn(async () => ({ etat: 'session_expiree' as const })) })
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    await choisir(user, 'a.jpg')
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine')
+    await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+    expect(await screen.findByText(/Votre session a expiré\./)).toBeVisible()
+    expect(envoyer.televerser).not.toHaveBeenCalled()
+  })
+
+  it('refus du serveur sur la 2e photo : le message apparaît sur cette photo', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux({ publier: vi.fn(async () => ({ etat: 'refuse' as const, raison: 'texte_trop_long' as const, index: 1 })) })
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    await choisir(user, 'a.jpg', 'b.jpg')
+    for (const c of screen.getAllByLabelText('Titre')) await user.type(c, 'Titre')
+    await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
+
+    const cartes = await screen.findAllByRole('article')
+    expect(within(cartes[1]).getByText('Ce texte est trop long.')).toBeVisible()
+    expect(within(cartes[0]).queryByText('Ce texte est trop long.')).toBeNull()
+  })
+
+  it("erreur technique : propose « Réessayer » sans renvoyer les photos déjà envoyées", async () => {
+    const user = userEvent.setup()
+    const publier = vi
+      .fn<Envoi['publier']>()
+      .mockRejectedValueOnce(new Error('réseau'))
+      .mockResolvedValueOnce({ etat: 'ok' })
+    const envoyer = faux({ publier })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    await choisir(user, 'a.jpg')
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine')
+    await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+
+    await user.click(await screen.findByRole('button', { name: 'Réessayer' }))
+    expect(await screen.findByText('1 photo publiée')).toBeVisible()
+    expect(envoyer.televerser).toHaveBeenCalledTimes(1)
+    expect(publier).toHaveBeenCalledTimes(2)
+  })
+
+  it("libère l'aperçu d'une photo retirée", async () => {
+    const user = userEvent.setup()
+    render(<FormulaireAjout traductionEpuisee={false} envoyer={faux()} />)
+    await choisir(user, 'a.jpg')
+    await user.click(screen.getByRole('button', { name: 'Retirer cette photo' }))
+    await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:aperçu-1'))
+    expect(screen.queryByLabelText('Titre')).toBeNull()
+  })
+})
