@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { unstable_rethrow, useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import type { Role } from '@/lib/admin/personnes'
 
@@ -19,6 +19,7 @@ async function sans<R extends { etat: string }>(f: () => Promise<R>): Promise<R 
   try {
     return await f()
   } catch (e) {
+    unstable_rethrow(e)
     console.error("L'action a échoué.", e)
     return { etat: 'erreur_technique' }
   }

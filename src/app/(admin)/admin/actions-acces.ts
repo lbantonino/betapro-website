@@ -81,39 +81,47 @@ export async function couperDepuisLienAction(_: unknown, fd: FormData): Promise<
 export async function deconnecterAction(): Promise<void> {
   try {
     await fermerSession(await lireCookie(), dependancesAcces())
-    await effacerCookie()
   } catch (e) {
     console.error('La déconnexion a échoué.', e)
+  } finally {
+    /* Le cookie part même si le serveur n'a pas pu fermer la session : sans
+       lui, l'appareil n'est plus connecté, l'écran ne ment pas. */
+    try {
+      await effacerCookie()
+    } catch (e) {
+      console.error("Le cookie n'a pas pu être effacé.", e)
+    }
   }
   redirect('/admin/connexion')
 }
 
 /* Ne rend la main qu'en cas d'échec : sinon, redirection vers la connexion. */
 export async function couperToutAction(): Promise<ResultatEchec> {
-  const r = await avecSession(sessionCourante, async () => {
-    try {
+  let r: ResultatEchec | { etat: 'ok' }
+  try {
+    r = await avecSession(sessionCourante, async () => {
       await couperTout(dependancesAcces())
       await effacerCookie()
       return { etat: 'ok' as const }
-    } catch (e) {
-      console.error('La coupure a échoué.', e)
-      return { etat: 'erreur_technique' as const }
-    }
-  })
+    })
+  } catch (e) {
+    console.error('La coupure a échoué.', e)
+    return { etat: 'erreur_technique' }
+  }
   if (r.etat === 'ok') redirect('/admin/connexion')
   return r
 }
 
 export async function rouvrirAccesAction(): Promise<ResultatReouverture> {
-  /* La session est relue ici : on ne croit jamais un objet venu du client. */
-  return avecSession(sessionCourante, async (session) => {
-    if (session.personne.role !== 'developpeur') return { etat: 'interdit' as const }
-    try {
+  try {
+    /* La session est relue ici : on ne croit jamais un objet venu du client. */
+    return await avecSession(sessionCourante, async (session) => {
+      if (session.personne.role !== 'developpeur') return { etat: 'interdit' as const }
       await rouvrirAcces(session, dependancesAcces())
       return { etat: 'ok' as const }
-    } catch (e) {
-      console.error("La réouverture de l'accès a échoué.", e)
-      return { etat: 'erreur_technique' as const }
-    }
-  })
+    })
+  } catch (e) {
+    console.error("La réouverture de l'accès a échoué.", e)
+    return { etat: 'erreur_technique' }
+  }
 }

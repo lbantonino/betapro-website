@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { unstable_rethrow } from 'next/navigation'
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CleImage } from '@/content/images'
 import { deplacerPoint, lirePoint, pointDepuisClic, POINT_PAR_DEFAUT } from '@/lib/admin/point'
@@ -189,6 +190,7 @@ export function FormulaireRemplacement({
       }
       setErreur(RETENTER)
     } catch (err) {
+      unstable_rethrow(err)
       /* Réseau coupé, site redéployé : la saisie reste, on peut réessayer. */
       console.error('Le remplacement de la photo a échoué.', err)
       setErreur(RETENTER)

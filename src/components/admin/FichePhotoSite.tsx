@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { unstable_rethrow, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { IMAGES, type CleImage } from '@/content/images'
 import type { ResultatAdmin } from '@/lib/admin/realisations'
@@ -79,6 +79,7 @@ export function FichePhotoSite({
       else setProbleme(r.etat === 'refuse' ? messageDeRefus(r.raison) : RETENTER)
       return false
     } catch (e) {
+      unstable_rethrow(e)
       console.error("L'action sur la photo du site a échoué.", e)
       setProbleme(RETENTER)
       return false

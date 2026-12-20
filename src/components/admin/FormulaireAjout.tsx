@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { unstable_rethrow } from 'next/navigation'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { METIERS } from '@/content/metiers'
 import type { ResultatAdmin, SaisieRealisation } from '@/lib/admin/realisations'
@@ -207,6 +208,7 @@ export function FormulaireAjout({ traductionEpuisee: quota, envoyer }: { traduct
         setPhase('saisie')
       }
     } catch (e) {
+      unstable_rethrow(e)
       /* Réseau coupé, site redéployé : la saisie reste, on propose de réessayer. */
       console.error("La publication a échoué.", e)
       setProbleme('technique')

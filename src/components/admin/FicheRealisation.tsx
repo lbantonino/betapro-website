@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { unstable_rethrow, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { METIERS, type MetierId } from '@/content/metiers'
 import type { ModificationRealisation, ResultatAdmin } from '@/lib/admin/realisations'
@@ -82,6 +82,7 @@ export function FicheRealisation({
       else setProbleme(r.etat === 'refuse' ? messageDeRefus(r.raison) : RETENTER)
       return false
     } catch (e) {
+      unstable_rethrow(e)
       console.error("L'action sur la réalisation a échoué.", e)
       setProbleme(RETENTER)
       return false
