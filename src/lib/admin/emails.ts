@@ -5,9 +5,15 @@ import { FUSEAU } from '@/lib/temps'
 
 /* Les trois e-mails de l'admin, toujours en français. Les valeurs venues de
    l'extérieur (prénom, appareil, liens) sont échappées avant d'entrer dans le
-   HTML ; les sujets et les versions texte restent du texte brut. */
+   HTML ; les sujets et les versions texte restent du texte brut.
+   Les sujets portent l'heure : sans elle, Gmail et Outlook regroupent les
+   e-mails d'un même sujet et masquent le contenu répété, bouton compris. */
 
-export function emailLienConnexion(a: string, prenom: string, lien: string): Message {
+function heure(d: Date): string {
+  return new Intl.DateTimeFormat(LOCALE.fr, { timeZone: FUSEAU, hour: '2-digit', minute: '2-digit' }).format(d)
+}
+
+export function emailLienConnexion(a: string, prenom: string, lien: string, quand: Date): Message {
   const salutation = `Bonjour ${prenom},`
   const message = 'Voici votre lien pour ouvrir l’admin BetaPro. Il est valable 15 minutes et ne sert qu’une fois.'
   const prudence = 'Si vous n’avez rien demandé, ignorez ce message : personne ne peut se connecter sans ce lien.'
@@ -16,7 +22,7 @@ export function emailLienConnexion(a: string, prenom: string, lien: string): Mes
     `${paragraphe(salutation)}${paragraphe(message)}<p style="margin:0 0 20px">${bouton(lien, 'Ouvrir l’admin')}</p>${paragraphe(prudence)}`,
   )
   const texte = `${salutation}\n\n${message}\n\n${lien}\n\n${prudence}`
-  return { a, sujet: 'Votre lien de connexion à l’admin BetaPro', html, texte }
+  return { a, sujet: `Votre lien de connexion à l’admin BetaPro (${heure(quand)})`, html, texte }
 }
 
 export function emailAlerteConnexion(
@@ -41,7 +47,7 @@ export function emailAlerteConnexion(
     `${paragraphe(intro)}${paragraphe(details)}${paragraphe(couper)}<p style="margin:0">${bouton(d.lienCouper, 'Déconnecter tous les appareils')}</p>`,
   )
   const texte = `${intro}\n\n${details}\n\n${couper}\n${d.lienCouper}`
-  return { a, sujet: `Connexion à l’admin BetaPro : ${d.prenom}`, html, texte }
+  return { a, sujet: `Connexion à l’admin BetaPro : ${d.prenom} (${heure(d.quand)})`, html, texte }
 }
 
 export function emailAlerteQuota(a: string, d: { utilises: number; limite: number }): Message {

@@ -3,16 +3,18 @@ import { emailAlerteConnexion, emailAlerteQuota, emailLienConnexion } from './em
 
 describe('emailLienConnexion', () => {
   it('porte le lien dans le bouton et dans la version texte', () => {
-    const m = emailLienConnexion('s@example.be', 'Salvatore', 'https://betapro.be/admin/lien#abc')
+    const m = emailLienConnexion('s@example.be', 'Salvatore', 'https://betapro.be/admin/lien#abc', new Date('2026-12-18T13:32:00Z'))
     expect(m.a).toBe('s@example.be')
-    expect(m.sujet).toBe('Votre lien de connexion à l’admin BetaPro')
+    /* L'heure (de Bruxelles) rend chaque sujet unique : Gmail et Outlook ne
+       regroupent plus les e-mails et ne masquent plus le bouton. */
+    expect(m.sujet).toBe('Votre lien de connexion à l’admin BetaPro (14:32)')
     expect(m.texte).toContain('https://betapro.be/admin/lien#abc')
     expect(m.texte).toContain('15 minutes')
     expect(m.html).toContain('href="https://betapro.be/admin/lien#abc"')
   })
 
   it('échappe le prénom dans le HTML', () => {
-    const m = emailLienConnexion('s@example.be', '<i>Sal</i>', 'https://betapro.be/x')
+    const m = emailLienConnexion('s@example.be', '<i>Sal</i>', 'https://betapro.be/x', new Date('2026-12-18T13:32:00Z'))
     expect(m.html).not.toContain('<i>Sal</i>')
     expect(m.html).toContain('&lt;i&gt;Sal&lt;/i&gt;')
   })
@@ -28,7 +30,7 @@ describe('emailAlerteConnexion', () => {
 
   it('garde le sujet en texte brut et échappe le HTML', () => {
     expect(alerte.a).toBe('dev@example.be')
-    expect(alerte.sujet).toBe('Connexion à l’admin BetaPro : <b>Salvatore</b>')
+    expect(alerte.sujet).toBe('Connexion à l’admin BetaPro : <b>Salvatore</b> (14:32)')
     expect(alerte.html).not.toContain('<b>Salvatore</b>')
     expect(alerte.html).not.toContain('<iPhone>')
     expect(alerte.html).toContain('href="https://betapro.be/admin/couper#xyz"')

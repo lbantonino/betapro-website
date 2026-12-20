@@ -75,7 +75,9 @@ export async function demanderLien(
   if (personne.role === 'client' && (await clientBloque(d))) return 'message'
 
   const jeton = await creerJeton('connexion', personne.email, DUREE_LIEN, d)
-  await d.expediteur.envoyer(emailLienConnexion(personne.email, personne.prenom, `${d.urlAdmin}/admin/lien#${jeton}`))
+  await d.expediteur.envoyer(
+    emailLienConnexion(personne.email, personne.prenom, `${d.urlAdmin}/admin/lien#${jeton}`, d.maintenant()),
+  )
   return 'message'
 }
 
