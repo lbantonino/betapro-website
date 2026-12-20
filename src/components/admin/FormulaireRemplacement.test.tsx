@@ -175,6 +175,29 @@ describe('FormulaireRemplacement', () => {
     expect(envoyer.remplacer).toHaveBeenCalledTimes(1)
   })
 
+  it('pendant l’envoi, on ne peut pas choisir une autre photo : celle enregistrée est celle de l’aperçu', async () => {
+    const user = userEvent.setup()
+    let liberer: () => void = () => {}
+    const envoyer = faux({ televerser: vi.fn(() => new Promise<string>((r) => (liberer = () => r('essai/betapro/site/premiere')))) })
+    rendre(envoyer)
+    await choisir(user)
+    await user.type(await screen.findByLabelText('En une phrase'), 'Maison')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    const galerie = screen.getByLabelText('Choisir dans la galerie')
+    const appareil = screen.getByLabelText('Prendre une photo')
+    await waitFor(() => expect(galerie).toBeDisabled())
+    expect(appareil).toBeDisabled()
+    await user.upload(galerie, new File(['y'], 'b.jpg', { type: 'image/jpeg' }))
+    expect(envoyer.preparer).toHaveBeenCalledTimes(1)
+
+    liberer()
+    await screen.findByText("Enregistré. Sur le site en moins d'une minute.")
+    expect(envoyer.remplacer).toHaveBeenCalledWith('heros', expect.objectContaining({ publicId: 'essai/betapro/site/premiere' }))
+    expect(galerie).toBeEnabled()
+    expect(appareil).toBeEnabled()
+  })
+
   it('sans phrase, demande de décrire la photo et n’envoie rien', async () => {
     const user = userEvent.setup()
     const envoyer = faux()

@@ -45,7 +45,7 @@ function messageDeRefus(raison: string, cle: CleImage): string {
 type Choisie = { fichier: File; apercu: string; envoi: Blob; largeur: number | null }
 
 const classeChoix =
-  'flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-coin border border-bordure-champ bg-surface text-base font-medium text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white'
+  'flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-coin border border-bordure-champ bg-surface text-base font-medium text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60'
 const classeChamp =
   'min-h-[50px] w-full rounded-coin border border-bordure-champ bg-[#0e0d0d] px-3.5 text-base text-white focus:border-white focus:outline-none'
 
@@ -222,6 +222,8 @@ export function FormulaireRemplacement({
         </div>
 
         <Etape n={1} titre="Choisissez une photo">
+          {/* Pendant « Enregistrer », plus de nouveau choix : l'aperçu montré
+              resterait celui d'une photo qui n'est pas celle enregistrée. */}
           <div className="grid grid-cols-2 gap-2.5">
             <label className={classeChoix}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -230,7 +232,7 @@ export function FormulaireRemplacement({
                 <path d="m21 16-5-5-9 9" />
               </svg>
               Galerie
-              <input type="file" accept="image/*" onChange={choisir} aria-label="Choisir dans la galerie" className="sr-only" />
+              <input type="file" accept="image/*" onChange={choisir} disabled={enCours} aria-label="Choisir dans la galerie" className="sr-only" />
             </label>
             <label className={classeChoix}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -238,7 +240,15 @@ export function FormulaireRemplacement({
                 <circle cx="12" cy="13" r="3.5" />
               </svg>
               Appareil photo
-              <input type="file" accept="image/*" capture="environment" onChange={choisir} aria-label="Prendre une photo" className="sr-only" />
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={choisir}
+                disabled={enCours}
+                aria-label="Prendre une photo"
+                className="sr-only"
+              />
             </label>
           </div>
           {choisie && !tropPetite && choisie.largeur !== null && (
