@@ -93,6 +93,62 @@ node --env-file=.env.local scripts/charger-photos-demo.mts
 
 Les photos du dossier deviennent les images fixes du site. Celles du sous-dossier `realisations/` ne servent qu'aux réalisations de démonstration (quatre par métier).
 
+## Admin
+
+Un espace privé, pensé d'abord pour le téléphone, permet au client de gérer ses photos sans toucher au code. Aucun lien du site public n'y mène, `robots.txt` l'interdit et chaque page porte `noindex, nofollow` (en-tête `X-Robots-Tag` compris).
+
+| Adresse | Rôle |
+| --- | --- |
+| `/admin` | accueil : le menu et la déconnexion |
+| `/admin/connexion` | demande du lien de connexion |
+| `/admin/ajouter` | publier de nouvelles réalisations |
+| `/admin/realisations` | liste, ordre, fiche, masquer, corbeille et « Restaurer » |
+| `/admin/photos` | les 14 photos fixes du site, avec « Revenir à la photo d'avant » |
+
+### Qui peut entrer
+
+Deux personnes, définies par quatre variables d'environnement : `ADMIN_CLIENT_EMAIL` et `ADMIN_CLIENT_PRENOM` (le client), `ADMIN_DEV_EMAIL` et `ADMIN_DEV_PRENOM` (le développeur). Les adresses sont comparées en minuscules, sans espaces autour. Sans adresse ou sans prénom, la personne est ignorée. Les alertes de connexion et de quota partent vers l'adresse du développeur.
+
+### Sécurité
+
+- Pas de mot de passe : un lien arrive par e-mail. Il est valable **15 minutes** et ne sert **qu'une fois**. L'ouvrir ne fait rien, seul le bouton « Me connecter » ouvre la session.
+- La session dure **30 jours** depuis la connexion, sans prolongation (cookie `betapro_admin`, `HttpOnly`, limité à `/admin`). Le serveur ne garde que l'empreinte des jetons et des sessions.
+- À chaque connexion, le développeur reçoit un e-mail d'alerte avec un lien « Déconnecter tous les appareils », valable **7 jours**, à usage unique.
+- **Couper et verrouiller** : « Déconnecter tous les appareils » (dans l'admin ou depuis l'e-mail) efface toutes les sessions et bloque les liens de l'adresse du client. Le développeur garde son accès et seul lui voit « Rouvrir l'accès », à utiliser quand le client a sécurisé sa boîte e-mail.
+- Une demande de lien est limitée à 5 par heure et par adresse IP, 3 par heure et par adresse e-mail. Le message de réponse est le même pour toute adresse.
+
+### Espace d'essai
+
+En local et sur les aperçus Netlify, l'admin écrit dans un espace séparé : dossiers Cloudinary `essai/betapro/realisations` et `essai/betapro/site`, étiquette `essai-realisation`, magasin `admin-essai`. En production, il écrit dans `betapro/realisations`, `betapro/site`, l'étiquette `realisation` et le magasin `admin`. Seule la valeur `ESPACE_ADMIN=production` ouvre la production ; vide, l'espace est déduit (production seulement sur le site en ligne). Les photos par défaut (`IMAGES`, dans `betapro/site`) servent aux deux espaces.
+
+Pour remplir l'espace d'essai avec les réalisations de démonstration, sans recharger les photos fixes :
+
+```bash
+node --env-file=.env.local scripts/charger-photos-demo.mts --essai
+```
+
+### Traduction et quota
+
+Le français est traduit en néerlandais par DeepL, côté serveur seulement (`DEEPL_API_KEY`, clé du compte gratuit, qui se termine par `:fx`). Sans clé, le néerlandais reprend le français et la fiche affiche « Traduction à vérifier ». Un e-mail part vers le développeur à **90 %** du quota, une seule fois. Quand le quota est épuisé, les champs néerlandais deviennent visibles et obligatoires. Cet état est **définitif** : après un passage à une offre payante, supprimer la clé `traduction/etat` du magasin de l'admin (`admin-essai` ou `admin`) pour le lever.
+
+### Entretien mensuel
+
+La fonction `netlify/functions/entretien-mensuel.mts` tourne le 1er de chaque mois et efface :
+
+- les réalisations restées plus de 30 jours dans la corbeille (« Restaurer » est possible pendant ces 30 jours) ;
+- les photos fixes remplacées il y a plus de 30 jours (« Revenir à la photo d'avant » est possible pendant ces 30 jours) ;
+- les sessions et les jetons expirés.
+
+Une photo encore citée dans `IMAGES` n'est jamais effacée de Cloudinary (`heros` et `constructionNeuve` partagent le même fichier).
+
+### Avant la mise en ligne
+
+- `BREVO_API_KEY` **doit** être renseignée : sans elle, le lien de connexion est écrit dans les journaux de la fonction au lieu d'être envoyé.
+- `TURNSTILE_SECRET_KEY` **doit** être renseignée avec la vraie clé : la clé de test de Cloudflare laisse tout passer.
+- Ajouter aussi `ADMIN_CLIENT_EMAIL`, `ADMIN_CLIENT_PRENOM`, `ADMIN_DEV_EMAIL`, `ADMIN_DEV_PRENOM` et `DEEPL_API_KEY`, puis relancer un déploiement.
+- Après le déploiement, vérifier l'en-tête : `curl -I https://<site>/admin/connexion` doit montrer `x-robots-tag: noindex, nofollow`.
+- Sur iPhone, ouvrir le lien de connexion dans Safari plutôt que dans le navigateur intégré de l'application Outlook : ses cookies sont séparés, la session s'y ouvrirait au mauvais endroit.
+
 ## Tests
 
 ```bash
@@ -104,7 +160,7 @@ npx playwright install chromium   # une seule fois : le navigateur des parcours
 npm run test:e2e     # parcours réels (Playwright, ordinateur et téléphone)
 ```
 
-Les parcours démarrent le site construit sur le port 3100, vident `.data/` et utilisent les clés de test de Turnstile. Ils ont besoin d'Internet : le widget Turnstile se charge depuis Cloudflare.
+Les parcours démarrent le site construit sur le port 3100, vident `.data/` et utilisent les clés de test de Turnstile. Les parcours de l'admin (`e2e/admin.spec.ts`) utilisent des identités d'essai (`client@essai.test`, `dev@essai.test`) : `npm run build`, puis `npx playwright test e2e/admin.spec.ts`. Celui qui publie une photo n'a lieu que si les clés Cloudinary sont dans `.env.local` ; il écrit dans `essai/…` et efface sa photo à la fin. Ils ont besoin d'Internet : le widget Turnstile se charge depuis Cloudflare.
 
 ## Déploiement (Netlify)
 
