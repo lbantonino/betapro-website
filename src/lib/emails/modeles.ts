@@ -185,6 +185,7 @@ export function emailSurveillance(
     effacees: number
     photosOrphelines?: number
     emailsEnAttente?: number
+    photosEffacees?: number
   },
 ): Message {
   const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
@@ -201,6 +202,10 @@ export function emailSurveillance(
   if (stats.photosOrphelines) {
     const n = stats.photosOrphelines
     lignes.push(`Photos effacées de ${n} devis jamais ${n > 1 ? 'envoyés' : 'envoyé'}.`)
+  }
+  if (stats.photosEffacees) {
+    const n = stats.photosEffacees
+    lignes.push(`${n} photo${n > 1 ? 's' : ''} de l'admin ${n > 1 ? 'effacées' : 'effacée'} (corbeille et anciennes photos de plus de 30 jours).`)
   }
   if (stats.emailsEnAttente) {
     lignes.push(

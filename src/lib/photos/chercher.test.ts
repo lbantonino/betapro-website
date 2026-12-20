@@ -1,11 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-/* unstable_cache demande le contexte de Next : on le remplace par un simple passe-plat. */
-vi.mock('next/cache', () => ({ unstable_cache: <T,>(f: T) => f }))
-
 import { espaceAdmin } from '../admin/espace'
 import { cloudinary } from './cloudinary'
-import { chercherRealisations } from './lister'
+import { chercherRealisations } from './chercher'
 
 const ctx = { titre_fr: 'A', titre_nl: 'B', legende_fr: '', legende_nl: '', metier: 'carrelage', publiee: '1', ordre: '1' }
 const ressource = (id: string) => ({

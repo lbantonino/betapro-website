@@ -99,5 +99,12 @@ describe('emailSurveillance', () => {
     expect(m.a).toBe('antonino@example.be')
     expect(m.sujet).toBe('BetaPro : site en ligne, 7 demandes ce mois-ci')
     expect(m.texte).toContain('5 rappels')
+    expect(m.texte).not.toContain('photo')
+  })
+
+  it("compte les photos effacées par l'entretien de l'admin", () => {
+    const stats = { mois: '2026-12', demandes: 0, rappels: 0, devis: 0, effacees: 0 }
+    expect(emailSurveillance('a@x.be', { ...stats, photosEffacees: 1 }).texte).toContain('1 photo de l\'admin effacée')
+    expect(emailSurveillance('a@x.be', { ...stats, photosEffacees: 3 }).texte).toContain('3 photos de l\'admin effacées')
   })
 })
