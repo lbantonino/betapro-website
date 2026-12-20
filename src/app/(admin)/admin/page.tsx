@@ -19,15 +19,26 @@ export default async function PageAccueil() {
   const d = dependancesAcces()
   const espace = espaceAdmin()
 
+  /* Un échec de lecture ne doit jamais emporter la page : le menu et les
+     boutons de déconnexion ne dépendent pas de ces lectures. */
+  async function lire<T>(nom: string, f: () => Promise<T>): Promise<T | null> {
+    try {
+      return await f()
+    } catch (e) {
+      console.error(`Lecture impossible pour l'accueil de l'admin (${nom}).`, e)
+      return null
+    }
+  }
   const [realisations, etat, choix] = await Promise.all([
-    chercherRealisations(espace),
-    etatAcces(d),
-    lireChoix(d.stockage),
+    lire('réalisations', () => chercherRealisations(espace)),
+    // Seul le développeur voit le blocage : le client n'en a pas besoin.
+    session.personne.role === 'developpeur' ? lire('accès', () => etatAcces(d)) : Promise.resolve(null),
+    lire('photos du site', () => lireChoix(d.stockage)),
   ])
   /* La corbeille ne compte pas : une photo supprimée n'est plus « à Salvatore ». */
-  const aGarder = realisations.filter((p) => !p.corbeilleLe)
-  const surLeSite = photosVisibles(aGarder, { demoVisibles: photosDemoAffichees() })
-  const images = fusionnerImages(choix)
+  const aGarder = realisations?.filter((p) => !p.corbeilleLe) ?? null
+  const surLeSite = aGarder && photosVisibles(aGarder, { demoVisibles: photosDemoAffichees() })
+  const images = choix && fusionnerImages(choix)
 
   return (
     <AccueilAdmin
@@ -35,14 +46,14 @@ export default async function PageAccueil() {
       role={session.personne.role}
       prenomClient={personnesAutorisees().find((p) => p.role === 'client')?.prenom ?? 'du client'}
       expireLe={session.expireLe}
-      nbRealisations={aGarder.length}
-      nbSurLeSite={surLeSite.length}
-      vignettesRealisations={trierPhotos(aGarder)
+      nbRealisations={aGarder?.length ?? null}
+      nbSurLeSite={surLeSite?.length ?? null}
+      vignettesRealisations={trierPhotos(aGarder ?? [])
         .slice(0, 3)
         .map((p) => vignette(p.publicId))}
-      vignettesSite={[images.heros, images.services, images.grosOeuvre].map((i) => vignette(i.publicId))}
+      vignettesSite={images && [images.heros, images.services, images.grosOeuvre].map((i) => vignette(i.publicId))}
       nbPhotosSite={Object.keys(IMAGES).length}
-      clientBloqueDepuis={etat.clientBloqueDepuis}
+      clientBloqueDepuis={etat?.clientBloqueDepuis ?? null}
       actions={{ deconnecter: deconnecterAction, couperTout: couperToutAction, rouvrir: rouvrirAccesAction }}
     />
   )

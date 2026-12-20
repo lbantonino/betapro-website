@@ -8,15 +8,19 @@ export type AccueilAdminProps = {
   role: Role
   prenomClient: string
   expireLe: string
-  nbRealisations: number
-  nbSurLeSite: number
+  /** null : la lecture a échoué, la carte le dit au lieu d'afficher un faux 0. */
+  nbRealisations: number | null
+  nbSurLeSite: number | null
   /** Adresses de petites images (3 au plus). */
   vignettesRealisations: string[]
-  vignettesSite: string[]
+  /** null : les photos fixes n'ont pas pu être lues. */
+  vignettesSite: string[] | null
   nbPhotosSite: number
   clientBloqueDepuis: string | null
   actions: ActionsAccueilProps
 }
+
+const INDISPONIBLE = 'Impossible de charger les photos pour l’instant.'
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
 
@@ -109,19 +113,23 @@ export function AccueilAdmin(p: AccueilAdminProps) {
             <span className="flex flex-1 flex-col gap-1">
               <span className="text-[19px] font-semibold">Mes réalisations</span>
               <span className="text-sm text-texte-2">
-                {pluriel(p.nbRealisations, 'photo')}, {p.nbSurLeSite} sur le site
+                {p.nbRealisations === null || p.nbSurLeSite === null
+                  ? INDISPONIBLE
+                  : `${pluriel(p.nbRealisations, 'photo')}, ${p.nbSurLeSite} sur le site`}
               </span>
             </span>
-            <Vignettes urls={p.vignettesRealisations} />
+            {p.nbRealisations !== null && <Vignettes urls={p.vignettesRealisations} />}
             <Fleche />
           </Link>
 
           <Link href="/admin/photos" className={classeCarte}>
             <span className="flex flex-1 flex-col gap-1">
               <span className="text-[19px] font-semibold">Photos du site</span>
-              <span className="text-sm text-texte-2">{p.nbPhotosSite} photos : accueil, pages, métiers</span>
+              <span className="text-sm text-texte-2">
+                {p.vignettesSite === null ? INDISPONIBLE : `${p.nbPhotosSite} photos : accueil, pages, métiers`}
+              </span>
             </span>
-            <Vignettes urls={p.vignettesSite} />
+            {p.vignettesSite !== null && <Vignettes urls={p.vignettesSite} />}
             <Fleche />
           </Link>
         </nav>

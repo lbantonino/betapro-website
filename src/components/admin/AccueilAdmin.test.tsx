@@ -107,4 +107,15 @@ describe('AccueilAdmin', () => {
     await user.click(screen.getByRole('button', { name: 'Se déconnecter' }))
     expect(p.actions.deconnecter).toHaveBeenCalledTimes(1)
   })
+
+  it('reste utilisable quand les photos ne se chargent pas : pas de faux 0, menu et déconnexion présents', () => {
+    render(<AccueilAdmin {...props({ nbRealisations: null, nbSurLeSite: null, vignettesSite: null })} />)
+    expect(screen.getAllByText('Impossible de charger les photos pour l’instant.')).toHaveLength(2)
+    expect(screen.queryByText(/photos?, /)).toBeNull()
+    expect(screen.getByRole('link', { name: /Ajouter des réalisations/ })).toHaveAttribute('href', '/admin/ajouter')
+    expect(screen.getByRole('link', { name: /Mes réalisations/ })).toHaveAttribute('href', '/admin/realisations')
+    expect(screen.getByRole('link', { name: /Photos du site/ })).toHaveAttribute('href', '/admin/photos')
+    expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Déconnecter tous les appareils' })).toBeInTheDocument()
+  })
 })
