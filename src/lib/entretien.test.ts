@@ -45,7 +45,9 @@ let photosDevis: { idDemande: string; creeLe: Date }[]
 let adminStockage: StockageJson
 let realisations: Photo[]
 let supprimerPhoto: ReturnType<typeof vi.fn<(id: string) => Promise<void>>>
+let supprimerRealisations: ReturnType<typeof vi.fn<(ids: string[]) => Promise<string[]>>>
 let nettoyerAcces: ReturnType<typeof vi.fn<() => Promise<number>>>
+let horloge: () => number
 
 const deps = () => ({
   depot,
@@ -55,7 +57,15 @@ const deps = () => ({
   listerPhotosDevis: async () => photosDevis,
   maintenant,
   emailSurveillance: 'antonino@example.be',
-  admin: { nettoyerAcces, realisations: async () => realisations, stockage: adminStockage, supprimerPhoto },
+  admin: {
+    nettoyerAcces,
+    realisations: async () => realisations,
+    stockage: adminStockage,
+    espace: { dossierSite: 'betapro/site', dossierRealisations: 'betapro/realisations' },
+    supprimerPhoto,
+    supprimerRealisations,
+  },
+  horloge,
 })
 
 beforeEach(() => {
@@ -67,7 +77,9 @@ beforeEach(() => {
   adminStockage = stockageMemoire()
   realisations = []
   supprimerPhoto = vi.fn(async () => undefined)
+  supprimerRealisations = vi.fn(async (ids: string[]) => ids)
   nettoyerAcces = vi.fn(async () => 0)
+  horloge = () => 0
 })
 
 describe('entretienMensuel', () => {
@@ -168,7 +180,8 @@ describe('entretien mensuel de l’admin', () => {
       photo('betapro/realisations/active', null),
     ]
     const r = await entretienMensuel(deps())
-    expect(supprimerPhoto.mock.calls).toEqual([['betapro/realisations/vieille']])
+    expect(supprimerRealisations.mock.calls).toEqual([[['betapro/realisations/vieille']]])
+    expect(supprimerPhoto).not.toHaveBeenCalled()
     expect(r.photosEffacees).toBe(1)
   })
 
@@ -226,27 +239,52 @@ describe('entretien mensuel de l’admin', () => {
     expect(r.photosEffacees).toBe(0)
   })
 
-  it('relit les choix avant d’effacer : une photo devenue affichée entre-temps est gardée et le nouveau choix n’est pas écrasé', async () => {
+  it('recalcule les photos affichées juste avant chaque clé : une photo devenue affichée pendant la clé précédente est gardée', async () => {
     const P0 = 'betapro/site/p0'
-    const P1 = 'betapro/site/p1'
-    await adminStockage.ecrire(
-      'photos-site/toiture',
-      choix(P1, {
-        avant: { publicId: 'betapro/site/a', alt, remplaceeLe: ilYA(40) },
-        aEffacer: [{ publicId: P0, depuis: ilYA(40) }],
-      }),
-    )
-    // Pendant le premier effacement, le client clique « Revenir » : P0 redevient affichée.
-    supprimerPhoto.mockImplementation(async () => {
-      await adminStockage.ecrire('photos-site/toiture', choix(P0, { avant: null, aEffacer: [{ publicId: P1, depuis: maintenant.toISOString() }] }))
+    await adminStockage.ecrire('photos-site/plomberie', choix('betapro/site/q', { avant: { publicId: 'betapro/site/b', alt, remplaceeLe: ilYA(40) } }))
+    await adminStockage.ecrire('photos-site/toiture', choix('betapro/site/p1', { aEffacer: [{ publicId: P0, depuis: ilYA(40) }] }))
+    // Pendant l'effacement de « plomberie », P0 devient la photo affichée de « carrelage ».
+    supprimerPhoto.mockImplementation(async (id) => {
+      if (id === 'betapro/site/b') await adminStockage.ecrire('photos-site/carrelage', choix(P0))
     })
     const r = await entretienMensuel(deps())
-    expect(supprimerPhoto.mock.calls).toEqual([['betapro/site/a']])
+    expect(supprimerPhoto.mock.calls).toEqual([['betapro/site/b']])
     expect(r.photosEffacees).toBe(1)
-    const c = await adminStockage.lire<{ publicId: string; avant: unknown; aEffacer: unknown[] }>('photos-site/toiture')
-    expect(c?.publicId).toBe(P0)
+    expect((await adminStockage.lire<{ aEffacer: unknown[] }>('photos-site/toiture'))?.aEffacer).toEqual([])
+  })
+
+  it('relit le choix avant de l’écrire : une modification faite pendant l’effacement n’est pas écrasée', async () => {
+    await adminStockage.ecrire('photos-site/toiture', choix('betapro/site/p1', { avant: { publicId: 'betapro/site/a', alt, remplaceeLe: ilYA(40) } }))
+    // Pendant l'effacement, le client corrige le texte de la photo affichée.
+    const corrige = { fr: 'Nouveau', nl: 'Nieuw' }
+    supprimerPhoto.mockImplementation(async () => {
+      const c = await adminStockage.lire<Record<string, unknown>>('photos-site/toiture')
+      await adminStockage.ecrire('photos-site/toiture', { ...c, alt: corrige })
+    })
+    await entretienMensuel(deps())
+    const c = await adminStockage.lire<{ publicId: string; avant: unknown; alt: unknown }>('photos-site/toiture')
+    expect(c?.publicId).toBe('betapro/site/p1')
     expect(c?.avant).toBeNull()
-    expect(c?.aEffacer).toEqual([{ publicId: P1, depuis: maintenant.toISOString() }])
+    expect(c?.alt).toEqual(corrige)
+  })
+
+  it('ne relit les photos affichées qu’une fois par clé, et jamais pour les réalisations', async () => {
+    await adminStockage.ecrire(
+      'photos-site/toiture',
+      choix('betapro/site/n', {
+        avant: { publicId: 'betapro/site/a', alt, remplaceeLe: ilYA(40) },
+        aEffacer: [
+          { publicId: 'betapro/site/x', depuis: ilYA(40) },
+          { publicId: 'betapro/site/y', depuis: ilYA(40) },
+        ],
+      }),
+    )
+    realisations = Array.from({ length: 5 }, (_, i) => photo(`betapro/realisations/r${i}`, ilYA(40)))
+    const lister = vi.spyOn(adminStockage, 'lister')
+    const r = await entretienMensuel(deps())
+    expect(r.photosEffacees).toBe(8)
+    // Une lecture pour connaître les clés, une pour les protections de « toiture ».
+    expect(lister).toHaveBeenCalledTimes(2)
   })
 
   it('n’efface pas une photo encore affichée pour une autre clé', async () => {
@@ -289,10 +327,13 @@ describe('entretien mensuel de l’admin', () => {
       }),
     )
     supprimerPhoto.mockImplementation(async (id) => {
-      if (id === 'betapro/realisations/a' || id === 'betapro/site/x') throw new Error('Cloudinary en panne')
+      if (id === 'betapro/site/x') throw new Error('Cloudinary en panne')
     })
+    // Dans le lot, Cloudinary n'efface que « b ».
+    supprimerRealisations.mockResolvedValue(['betapro/realisations/b'])
     const r = await entretienMensuel(deps())
-    expect(supprimerPhoto).toHaveBeenCalledTimes(4)
+    expect(supprimerPhoto).toHaveBeenCalledTimes(2)
+    expect(supprimerRealisations.mock.calls).toEqual([[['betapro/realisations/a', 'betapro/realisations/b']]])
     expect(r.photosEffacees).toBe(2)
     const c = await adminStockage.lire<{ aEffacer: unknown[]; avant: unknown }>('photos-site/toiture')
     expect(c?.aEffacer).toEqual([{ publicId: 'betapro/site/x', depuis: ilYA(40) }])
@@ -318,6 +359,104 @@ describe('entretien mensuel de l’admin', () => {
     const r = await entretienMensuel(d)
     expect(r.photosEffacees).toBe(1)
     expect(envoyes).toHaveLength(1)
+    erreur.mockRestore()
+  })
+})
+
+describe('entretien mensuel : lots, budget de temps et dossiers', () => {
+  it('efface les réalisations par lots de 100', async () => {
+    realisations = Array.from({ length: 250 }, (_, i) => photo(`betapro/realisations/r${i}`, ilYA(40)))
+    const r = await entretienMensuel(deps())
+    expect(supprimerRealisations.mock.calls.map(([lot]) => lot.length)).toEqual([100, 100, 50])
+    expect(supprimerRealisations.mock.calls.flatMap(([lot]) => lot)).toEqual(realisations.map((p) => p.publicId))
+    expect(supprimerPhoto).not.toHaveBeenCalled()
+    expect(r.photosEffacees).toBe(250)
+  })
+
+  it('un lot en panne laisse ses photos pour le mois suivant sans arrêter les autres lots', async () => {
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {})
+    realisations = Array.from({ length: 150 }, (_, i) => photo(`betapro/realisations/r${i}`, ilYA(40)))
+    supprimerRealisations.mockRejectedValueOnce(new Error('Cloudinary en panne'))
+    const r = await entretienMensuel(deps())
+    expect(supprimerRealisations).toHaveBeenCalledTimes(2)
+    expect(r.photosEffacees).toBe(50)
+    expect(erreur).toHaveBeenCalledTimes(1)
+    expect(envoyes).toHaveLength(1)
+    erreur.mockRestore()
+  })
+
+  it('au-delà du budget de temps, arrête le ménage mais vide les compteurs et envoie quand même le point mensuel', async () => {
+    const avertissement = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    realisations = Array.from({ length: 250 }, (_, i) => photo(`betapro/realisations/r${i}`, ilYA(40)))
+    await adminStockage.ecrire('photos-site/plomberie', choix('betapro/site/q', { avant: { publicId: 'betapro/site/b', alt, remplaceeLe: ilYA(40) } }))
+    await adminStockage.ecrire('photos-site/toiture', choix('betapro/site/n', { avant: { publicId: 'betapro/site/a', alt, remplaceeLe: ilYA(40) } }))
+    await limites.ecrire('limites/2026123123/abc', 2)
+    // Chaque effacement prend 8 secondes.
+    let temps = 0
+    horloge = () => temps
+    supprimerPhoto.mockImplementation(async () => {
+      temps += 8000
+    })
+    supprimerRealisations.mockImplementation(async (ids) => {
+      temps += 8000
+      return ids
+    })
+    const r = await entretienMensuel(deps())
+    // 0 s : « plomberie » ; 8 s : « toiture » ; 16 s : premier lot ; 24 s : budget dépassé.
+    expect(supprimerPhoto.mock.calls).toEqual([['betapro/site/b'], ['betapro/site/a']])
+    expect(supprimerRealisations).toHaveBeenCalledTimes(1)
+    expect(nettoyerAcces).not.toHaveBeenCalled()
+    expect(r.photosEffacees).toBe(102)
+    expect(await limites.lister('limites/')).toEqual([])
+    expect(envoyes).toHaveLength(1)
+    expect(envoyes[0].texte).toContain('102 photo')
+    expect(avertissement).toHaveBeenCalledTimes(1)
+    avertissement.mockRestore()
+  })
+
+  it('au-delà du budget de temps, garde les vieilles demandes pour le mois suivant', async () => {
+    const avertissement = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await depot.enregistrer({ ...devis, id: 'vieux-1', recueLe: '2025-11-02T10:00:00Z' })
+    await depot.enregistrer({ ...devis, id: 'vieux-2', recueLe: '2025-11-03T10:00:00Z' })
+    photosDevis = [{ idDemande: 'abandonne', creeLe: new Date('2026-11-20T10:00:00Z') }]
+    let temps = 0
+    horloge = () => temps
+    supprimerPhotos.mockImplementation(async () => {
+      temps += 25000
+    })
+    const r = await entretienMensuel(deps())
+    expect(r.effacees).toBe(1)
+    expect(r.photosOrphelines).toBe(0)
+    expect(supprimerPhotos).toHaveBeenCalledTimes(1)
+    expect(await depot.lister()).toHaveLength(1)
+    expect(envoyes).toHaveLength(1)
+    avertissement.mockRestore()
+  })
+
+  it('n’efface jamais une photo hors du dossier attendu, et le note', async () => {
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await adminStockage.ecrire(
+      'photos-site/toiture',
+      choix('betapro/site/n', {
+        avant: { publicId: 'betapro/realisations/intrus', alt, remplaceeLe: ilYA(40) },
+        aEffacer: [
+          { publicId: 'betapro/demandes/abc/photo', depuis: ilYA(40) },
+          { publicId: 'betapro/site/sous/dossier', depuis: ilYA(40) },
+          { publicId: 'betapro/site/ok', depuis: ilYA(40) },
+        ],
+      }),
+    )
+    realisations = [photo('betapro/site/pas-une-realisation', ilYA(40)), photo('betapro/realisations/vieille', ilYA(40))]
+    const r = await entretienMensuel(deps())
+    expect(supprimerPhoto.mock.calls).toEqual([['betapro/site/ok']])
+    expect(supprimerRealisations.mock.calls).toEqual([[['betapro/realisations/vieille']]])
+    expect(r.photosEffacees).toBe(2)
+    expect(erreur).toHaveBeenCalledTimes(4)
+    expect(erreur.mock.calls.every(([m]) => String(m).includes('hors du dossier'))).toBe(true)
+    // Rien n'est retiré de la liste pour ce qui n'a pas été effacé.
+    const c = await adminStockage.lire<{ aEffacer: { publicId: string }[]; avant: unknown }>('photos-site/toiture')
+    expect(c?.aEffacer.map((e) => e.publicId)).toEqual(['betapro/demandes/abc/photo', 'betapro/site/sous/dossier'])
+    expect(c?.avant).not.toBeNull()
     erreur.mockRestore()
   })
 })

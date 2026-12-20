@@ -37,6 +37,10 @@ function monde(photos: Photo[] = [], opts: { traducteur?: Traducteur | null; epu
     async supprimer(publicId) {
       ecritures.push({ type: 'suppression', publicId })
     },
+    async supprimerLot(publicIds) {
+      for (const publicId of publicIds) ecritures.push({ type: 'suppression', publicId })
+      return publicIds
+    },
   }
   const envoyes: string[][] = []
   const traducteur: Traducteur | null =

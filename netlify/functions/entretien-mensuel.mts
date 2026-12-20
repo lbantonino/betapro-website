@@ -39,7 +39,9 @@ export default async function entretien(): Promise<void> {
     admin: {
       stockage: stockageAdmin,
       realisations: () => chercherRealisations(espace),
+      espace,
       supprimerPhoto: (publicId) => ecrivainCloudinary().supprimer(publicId),
+      supprimerRealisations: (publicIds) => ecrivainCloudinary().supprimerLot(publicIds),
       /* Le nettoyage ne se sert que du magasin et de l'horloge : le reste
          est là pour le type, sans importer le côté serveur de Next. */
       nettoyerAcces: () =>

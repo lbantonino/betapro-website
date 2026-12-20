@@ -1,4 +1,5 @@
 import { IMAGES } from '@/content/images'
+import type { Espace } from '@/lib/admin/espace'
 import type { DepotDemandes } from '@/lib/demandes/depot'
 import type { Expediteur } from '@/lib/emails/envoi'
 import { emailSurveillance as messageSurveillance } from '@/lib/emails/modeles'
@@ -23,14 +24,28 @@ export type DependancesEntretien = {
     realisations(): Promise<Photo[]>
     /** Le magasin de l'admin, où vivent les choix « photos-site/<cle> ». */
     stockage: StockageJson
+    /** Les dossiers de l'espace : rien ne s'efface en dehors. */
+    espace: Pick<Espace, 'dossierSite' | 'dossierRealisations'>
     supprimerPhoto(publicId: string): Promise<void>
+    /** Efface un lot de réalisations (100 au plus) en un appel ; rend celles qui n'y sont plus. */
+    supprimerRealisations(publicIds: string[]): Promise<string[]>
   }
+  /** L'horloge du budget de temps, en millisecondes (Date.now par défaut). */
+  horloge?: () => number
 }
 
 const HEURE = 60 * 60 * 1000
 /* Les photos d'un devis jamais envoyé (visiteur parti, demande refusée)
    sont effacées après ce délai : assez pour qu'un envoi en cours aboutisse. */
 const DELAI_PHOTOS_ORPHELINES = 30 * 24 * HEURE
+/* Netlify coupe une fonction planifiée au bout de 30 secondes. Passé ce
+   budget, le ménage s'arrête (le reste attend le mois suivant) pour laisser
+   le temps de vider les compteurs et d'envoyer le point mensuel. */
+const BUDGET = 20 * 1000
+/* L'API d'administration de Cloudinary efface 100 photos au plus par appel. */
+const TAILLE_LOT = 100
+
+type Budget = () => boolean
 
 /** La tranche horaire du limiteur (AAAAMMJJHH, heure de Bruxelles). */
 function tranche(instant: Date): string {
@@ -38,13 +53,30 @@ function tranche(instant: Date): string {
   return `${p.date.replaceAll('-', '')}${String(p.heure).padStart(2, '0')}`
 }
 
+/* Une photo de l'admin est rangée directement dans son dossier, jamais plus bas. */
+function dansLeDossier(publicId: string, dossier: string): boolean {
+  const debut = `${dossier}/`
+  if (!publicId.startsWith(debut)) return false
+  const nom = publicId.slice(debut.length)
+  return nom !== '' && !nom.includes('/')
+}
+
+/* Défense en profondeur : un identifiant hors du dossier attendu (donnée
+   abîmée, erreur de code) n'est jamais effacé, et on le note. */
+function horsDossier(quoi: string, publicId: string, dossier: string): boolean {
+  if (dansLeDossier(publicId, dossier)) return false
+  console.error(`${quoi} ${publicId} hors du dossier ${dossier} : rien n'est effacé.`)
+  return true
+}
+
 /* Le ménage de l'admin ; rend le nombre de photos réellement effacées de
    Cloudinary. Chaque effacement a son propre essai : une erreur est notée et
    laisse la photo pour le mois suivant, sans rien arrêter d'autre.
    Les choix du client peuvent changer pendant le ménage (un « Revenir », un
-   remplacement) : on les relit avant chaque effacement et avant chaque
-   écriture, jamais une copie prise au départ. */
-async function menageAdmin(deps: DependancesEntretien): Promise<number> {
+   remplacement) : chaque clé est relue juste avant d'être traitée, avec les
+   photos affichées à cet instant, et relue encore avant d'être écrite, jamais
+   une copie prise au départ. */
+async function menageAdmin(deps: DependancesEntretien, horsBudget: Budget): Promise<number> {
   const { admin } = deps
   let photosEffacees = 0
   const deja = new Set<string>()
@@ -59,9 +91,10 @@ async function menageAdmin(deps: DependancesEntretien): Promise<number> {
   }
 
   /* « retiree » : effacée ou protégée, on peut l'ôter de la liste ; « echec » : à garder. */
-  const effacer = async (publicId: string, quoi: string): Promise<'retiree' | 'echec'> => {
+  const effacer = async (publicId: string, quoi: string, gardees: Set<string>): Promise<'retiree' | 'echec'> => {
     try {
-      if ((await protegees()).has(publicId) || deja.has(publicId)) return 'retiree'
+      if (gardees.has(publicId) || deja.has(publicId)) return 'retiree'
+      if (horsDossier(quoi, publicId, admin.espace.dossierSite) || horsBudget()) return 'echec'
       await admin.supprimerPhoto(publicId)
       deja.add(publicId)
       photosEffacees += 1
@@ -80,16 +113,23 @@ async function menageAdmin(deps: DependancesEntretien): Promise<number> {
     console.error('Photos du site non lues, nouvel essai le mois prochain.', e)
   }
   for (const cle of cles) {
+    if (horsBudget()) return photosEffacees
     try {
       const vu = await lireChoixDe(admin.stockage, cle)
       if (!vu) continue
+      const avantExpire = !!vu.avant && ancienne(vu.avant.remplaceeLe)
+      const expirees = vu.aEffacer.filter((e) => ancienne(e.depuis))
+      if (!avantExpire && expirees.length === 0) continue
+
+      // Les photos affichées, lues une fois pour toute la clé.
+      const gardees = await protegees()
       let avantRetire = false
       const retirees: { publicId: string; depuis: string }[] = []
-      if (vu.avant && ancienne(vu.avant.remplaceeLe)) {
-        avantRetire = (await effacer(vu.avant.publicId, 'Photo d’avant')) === 'retiree'
+      if (vu.avant && avantExpire) {
+        avantRetire = (await effacer(vu.avant.publicId, 'Photo d’avant', gardees)) === 'retiree'
       }
-      for (const entree of vu.aEffacer) {
-        if (ancienne(entree.depuis) && (await effacer(entree.publicId, 'Photo remplacée')) === 'retiree') retirees.push(entree)
+      for (const entree of expirees) {
+        if ((await effacer(entree.publicId, 'Photo remplacée', gardees)) === 'retiree') retirees.push(entree)
       }
       if (!avantRetire && retirees.length === 0) continue
 
@@ -109,15 +149,32 @@ async function menageAdmin(deps: DependancesEntretien): Promise<number> {
     }
   }
 
+  /* Les réalisations vivent dans leur propre dossier, jamais affiché comme
+     photo fixe : pas de photos protégées à relire, et un effacement par lots. */
+  if (horsBudget()) return photosEffacees
+  let aEffacer: string[] = []
   try {
-    for (const photo of await admin.realisations()) {
-      if (!photo.corbeilleLe || !ancienne(photo.corbeilleLe)) continue
-      await effacer(photo.publicId, 'Réalisation')
-    }
+    aEffacer = (await admin.realisations())
+      .filter((p) => p.corbeilleLe && ancienne(p.corbeilleLe))
+      .map((p) => p.publicId)
+      .filter((id) => !deja.has(id) && !horsDossier('Réalisation', id, admin.espace.dossierRealisations))
   } catch (e) {
     console.error('Réalisations non listées, nouvel essai le mois prochain.', e)
   }
+  for (let i = 0; i < aEffacer.length; i += TAILLE_LOT) {
+    if (horsBudget()) return photosEffacees
+    const lot = aEffacer.slice(i, i + TAILLE_LOT)
+    try {
+      const parties = new Set(await admin.supprimerRealisations(lot))
+      photosEffacees += lot.filter((id) => parties.has(id)).length
+      const restees = lot.filter((id) => !parties.has(id))
+      if (restees.length > 0) console.error(`Réalisations non effacées, nouvel essai le mois prochain : ${restees.join(', ')}`)
+    } catch (e) {
+      console.error(`${lot.length} réalisation(s) non effacée(s), nouvel essai le mois prochain.`, e)
+    }
+  }
 
+  if (horsBudget()) return photosEffacees
   try {
     await admin.nettoyerAcces()
   } catch (e) {
@@ -130,8 +187,9 @@ async function menageAdmin(deps: DependancesEntretien): Promise<number> {
    12 mois (et les photos des devis), les photos de devis jamais envoyés,
    vide les compteurs anti-abus périmés, fait le ménage de l'admin
    (corbeille, photos remplacées, sessions expirées), puis envoie le point du mois
-   écoulé. Cet e-mail part même sans demande : il garde le compte Brevo
-   actif et prouve que le site tourne. */
+   écoulé. Cet e-mail part même sans demande, et même quand le budget de
+   temps a coupé le ménage : il garde le compte Brevo actif et prouve que le
+   site tourne. */
 export async function entretienMensuel(deps: DependancesEntretien): Promise<{
   effacees: number
   demandesDuMois: number
@@ -144,6 +202,17 @@ export async function entretienMensuel(deps: DependancesEntretien): Promise<{
   const limite = `${annee - 1}${aujourdhui.slice(4)}`
   const moisPrecedent = mois === 1 ? `${annee - 1}-12` : `${annee}-${String(mois - 1).padStart(2, '0')}`
 
+  const horloge = deps.horloge ?? Date.now
+  const debut = horloge()
+  let coupe = false
+  const horsBudget: Budget = () => {
+    if (!coupe && horloge() - debut > BUDGET) {
+      coupe = true
+      console.warn("Entretien : budget de temps atteint, le reste du ménage attend le mois prochain.")
+    }
+    return coupe
+  }
+
   let effacees = 0
   let rappels = 0
   let devis = 0
@@ -152,6 +221,7 @@ export async function entretienMensuel(deps: DependancesEntretien): Promise<{
   for (const demande of demandes) {
     const recue = partiesBruxelles(new Date(demande.recueLe)).date
     if (recue < limite) {
+      if (horsBudget()) continue
       try {
         if (demande.type === 'devis') await deps.supprimerPhotos(demande.id)
         await deps.depot.supprimer(demande.id)
@@ -172,8 +242,9 @@ export async function entretienMensuel(deps: DependancesEntretien): Promise<{
   const connues = new Set(demandes.map((d) => d.id))
   const avant = deps.maintenant.getTime() - DELAI_PHOTOS_ORPHELINES
   try {
-    for (const dossier of await deps.listerPhotosDevis()) {
+    for (const dossier of horsBudget() ? [] : await deps.listerPhotosDevis()) {
       if (connues.has(dossier.idDemande) || dossier.creeLe.getTime() >= avant) continue
+      if (horsBudget()) break
       try {
         await deps.supprimerPhotos(dossier.idDemande)
         photosOrphelines += 1
@@ -185,7 +256,7 @@ export async function entretienMensuel(deps: DependancesEntretien): Promise<{
     console.error('Photos de devis non listées, nouvel essai le mois prochain.', e)
   }
 
-  const photosEffacees = await menageAdmin(deps)
+  const photosEffacees = await menageAdmin(deps, horsBudget)
 
   const seuil = tranche(new Date(deps.maintenant.getTime() - 2 * HEURE))
   for (const cle of await deps.limites.lister('limites/')) {

@@ -32,6 +32,8 @@ export interface EcrivainRealisations {
   ecrireContexte(publicId: string, contexte: Record<string, string>): Promise<void>
   etiqueter(publicId: string, etiquette: string): Promise<void>
   supprimer(publicId: string): Promise<void>
+  /** Efface jusqu'à 100 photos en un appel ; rend celles qui ne sont plus dans Cloudinary. */
+  supprimerLot(publicIds: string[]): Promise<string[]>
 }
 
 export function ecrivainCloudinary(): EcrivainRealisations {
@@ -47,6 +49,13 @@ export function ecrivainCloudinary(): EcrivainRealisations {
     },
     async supprimer(publicId) {
       await cloudinary.uploader.destroy(publicId, { invalidate: true })
+    },
+    async supprimerLot(publicIds) {
+      if (publicIds.length === 0) return []
+      /* Cloudinary répond photo par photo : « deleted », ou « not_found »
+         pour une photo déjà partie, comptée comme la suppression unitaire. */
+      const r: { deleted?: Record<string, string> } = await cloudinary.api.delete_resources(publicIds, { invalidate: true })
+      return publicIds.filter((id) => r.deleted?.[id] === 'deleted' || r.deleted?.[id] === 'not_found')
     },
   }
 }
