@@ -225,6 +225,24 @@ describe('Photo', () => {
     expect(img.style.aspectRatio).toBe('1 / 1')
   })
 
+  it('avec une position dans une case plus étroite que la photo (tuile carrée), demande des photos 1,5 fois plus larges', () => {
+    render(<Photo publicId="betapro/site/plans" alt="" largeurs={[320, 800]} ratio={1} position="30% 70%" />)
+    const img = document.querySelector('img')!
+    // La largeur annoncée au navigateur reste celle de la case ; la photo envoyée est plus large.
+    expect(img.getAttribute('srcset')).toBe(
+      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_480/betapro/site/plans 320w, https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_1200/betapro/site/plans 800w',
+    )
+    expect(img.getAttribute('src')).toContain('w_1200/')
+  })
+
+  it('avec une position dans une case aussi large que la photo, ou sans rapport connu, garde les largeurs', () => {
+    render(<Photo publicId="a" alt="" largeurs={[480, 800]} ratio={16 / 9} position="30% 70%" />)
+    render(<Photo publicId="b" alt="" largeurs={[480, 800]} position="30% 70%" />)
+    const [large, libre] = document.querySelectorAll('img')
+    expect(large.getAttribute('srcset')).toContain('w_800/a 800w')
+    expect(libre.getAttribute('srcset')).toContain('w_800/b 800w')
+  })
+
   it('sans position, garde le recadrage de Cloudinary', () => {
     render(<Photo publicId="betapro/site/plans" alt="" largeurs={[480, 800]} ratio={1} />)
     const img = document.querySelector('img')!

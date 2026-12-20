@@ -15,11 +15,14 @@ export function urlImage(
   return `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/${base},${taille}/${publicId}`
 }
 
-export function srcSetImage(publicId: string, largeurs: number[], ratio?: number, sansRecadrage = false): string {
+/* facteur : la photo demandée est plus large que la largeur annoncée au
+   navigateur (photo entière recadrée par le navigateur dans une case plus
+   étroite qu'elle, voir Photo). */
+export function srcSetImage(publicId: string, largeurs: number[], ratio?: number, sansRecadrage = false, facteur = 1): string {
   return largeurs
     .map(
       (l) =>
-        `${urlImage(publicId, { largeur: l, hauteur: ratio ? Math.round(l / ratio) : undefined, sansRecadrage })} ${l}w`,
+        `${urlImage(publicId, { largeur: Math.round(l * facteur), hauteur: ratio ? Math.round(l / ratio) : undefined, sansRecadrage })} ${l}w`,
     )
     .join(', ')
 }
