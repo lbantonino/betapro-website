@@ -36,7 +36,7 @@ function preparer(personnes: Personne[] = [CLIENT, DEV]): DependancesAcces {
     limiteurEmail: limiteur(l, ':admin-email', 3),
     verifierJeton: async () => true,
     maintenant: () => maintenant,
-    urlSite: 'https://site.test',
+    urlAdmin: 'https://site.test',
   }
 }
 

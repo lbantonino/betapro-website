@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { adresseAdminDeConstruction } from './src/lib/site'
 
 const developpement = process.env.NODE_ENV !== 'production'
 
@@ -31,10 +32,14 @@ const nextConfig: NextConfig = {
      d'image) : il est aussi fourni aux composants du navigateur.
      ESPACE_ADMIN : Netlify donne CONTEXT pendant la construction, et la
      valeur est figée dans le code construit. En local et sur les aperçus,
-     l'admin travaille donc dans l'espace d'essai. */
+     l'admin travaille donc dans l'espace d'essai.
+     URL_ADMIN : l'adresse des liens de connexion et de coupure, figée de
+     même ; sur un aperçu, celle de l'aperçu (voir src/lib/site.ts). Les
+     valeurs sont toujours des chaînes. */
   env: {
     CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME ?? '',
     ESPACE_ADMIN: process.env.ESPACE_ADMIN || (process.env.CONTEXT === 'production' ? 'production' : 'essai'),
+    URL_ADMIN: adresseAdminDeConstruction(process.env) || '',
   },
 
   /* Les photos sont déjà optimisées par Cloudinary (f_auto, q_auto) :

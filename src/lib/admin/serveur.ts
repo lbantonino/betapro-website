@@ -4,7 +4,7 @@ import { limiteur } from '@/lib/anti-spam/limiteur'
 import { verifierTurnstile } from '@/lib/anti-spam/turnstile'
 import { expediteurParDefaut } from '@/lib/emails/envoi'
 import { secretTurnstile, sel } from '@/lib/requete'
-import { urlSite } from '@/lib/site'
+import { urlAdmin } from '@/lib/site'
 import { stockageParDefaut } from '@/lib/stockage'
 import { lireSession, type DependancesAcces, type Session } from './acces'
 import { espaceAdmin } from './espace'
@@ -12,7 +12,8 @@ import { personnesAutorisees } from './personnes'
 
 /* Le côté serveur de l'admin : la fabrique des dépendances de acces.ts et la
    lecture du cookie de session. Les liens des e-mails partent toujours de
-   urlSite(), jamais de l'en-tête Host de la requête. */
+   urlAdmin() (l'adresse de ce déploiement, aperçu compris), jamais de
+   l'en-tête Host de la requête. */
 
 const NOM_COOKIE = 'betapro_admin'
 
@@ -26,7 +27,7 @@ export function dependancesAcces(): DependancesAcces {
     limiteurEmail: limiteur(limites, `${sel()}:admin-email`, 3),
     verifierJeton: (jeton, ip) => verifierTurnstile(jeton, ip, secretTurnstile()),
     maintenant: () => new Date(),
-    urlSite: urlSite(),
+    urlAdmin: urlAdmin(),
   }
 }
 

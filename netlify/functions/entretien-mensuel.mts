@@ -16,7 +16,7 @@ import { expediteurParDefaut } from '../../src/lib/emails/envoi'
 import { entretienMensuel } from '../../src/lib/entretien'
 import { listerPhotosDevis, supprimerPhotosDevis } from '../../src/lib/photos/devis'
 import { chercherRealisations } from '../../src/lib/photos/chercher'
-import { urlSite } from '../../src/lib/site'
+import { urlAdmin } from '../../src/lib/site'
 import { stockageParDefaut } from '../../src/lib/stockage'
 
 export default async function entretien(): Promise<void> {
@@ -51,7 +51,7 @@ export default async function entretien(): Promise<void> {
           limiteurEmail: limiteur(limites, 'entretien:admin-email'),
           verifierJeton: async () => false,
           maintenant: () => new Date(),
-          urlSite: urlSite(),
+          urlAdmin: urlAdmin(),
         }),
     },
   })

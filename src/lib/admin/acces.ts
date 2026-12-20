@@ -23,7 +23,7 @@ export type DependancesAcces = {
   limiteurEmail: Limiteur
   verifierJeton(jeton: string, ip: string | null): Promise<boolean> // Turnstile
   maintenant: () => Date
-  urlSite: string
+  urlAdmin: string
 }
 
 export type Session = { personne: Personne; creeeLe: string; expireLe: string }
@@ -75,7 +75,7 @@ export async function demanderLien(
   if (personne.role === 'client' && (await clientBloque(d))) return 'message'
 
   const jeton = await creerJeton('connexion', personne.email, DUREE_LIEN, d)
-  await d.expediteur.envoyer(emailLienConnexion(personne.email, personne.prenom, `${d.urlSite}/admin/lien#${jeton}`))
+  await d.expediteur.envoyer(emailLienConnexion(personne.email, personne.prenom, `${d.urlAdmin}/admin/lien#${jeton}`))
   return 'message'
 }
 
@@ -106,7 +106,7 @@ export async function ouvrirSession(
         prenom: personne.prenom,
         quand: cree,
         appareil,
-        lienCouper: `${d.urlSite}/admin/couper#${coupure}`,
+        lienCouper: `${d.urlAdmin}/admin/couper#${coupure}`,
       }),
     )
   }
