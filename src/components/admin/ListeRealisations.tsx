@@ -1,19 +1,34 @@
+'use client'
+
 import Link from 'next/link'
+import { unstable_rethrow, useRouter } from 'next/navigation'
+import { useRef, useState, type FormEvent } from 'react'
 import { metierParId, type MetierId } from '@/content/metiers'
 import { FUSEAU } from '@/lib/temps'
-import { nomDepuisPublicId } from '@/lib/admin/realisations'
+import { nomDepuisPublicId, type ResultatAdmin } from '@/lib/admin/realisations'
 import { trierPhotos } from '@/lib/photos/selection'
 import type { Photo } from '@/lib/photos/types'
 import { urlImage } from '@/lib/photos/url'
 import { FiltreMetier } from './FiltreMetier'
 
 export type ActionsListe = {
-  deplacer(nom: string, sens: -1 | 1, filtre: MetierId | null): Promise<unknown>
-  restaurer(nom: string): Promise<unknown>
+  deplacer(nom: string, sens: -1 | 1, filtre: MetierId | null): Promise<Reponse>
+  restaurer(nom: string): Promise<Reponse>
 }
 
+type Reponse = ResultatAdmin | { etat: 'session_expiree' } | { etat: 'erreur_technique' }
+type Appel = () => Promise<Reponse>
+
+const RETENTER = 'Un problème est survenu. Réessayez dans un instant.'
+type Probleme = 'session' | 'introuvable' | 'technique'
+
 const JOURS_CORBEILLE = 30
-const FORMAT_DATE = new Intl.DateTimeFormat('fr-BE', { timeZone: FUSEAU, day: 'numeric', month: 'long', year: 'numeric' })
+const FORMAT_DATE = new Intl.DateTimeFormat('fr-BE', {
+  timeZone: FUSEAU,
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
 
 /* La date où l'entretien mensuel effacera la photo pour de bon. */
 function effaceeApres(corbeilleLe: string): string {
@@ -22,10 +37,18 @@ function effaceeApres(corbeilleLe: string): string {
   return FORMAT_DATE.format(d)
 }
 
-const classeFleche =
-  'flex size-11 cursor-pointer items-center justify-center border-0 bg-transparent text-white disabled:cursor-default disabled:opacity-30'
+const classeFleche = 'flex size-11 cursor-pointer items-center justify-center border-0 bg-transparent text-white disabled:cursor-default disabled:opacity-30'
 
-function Fleche({ haut, titre, nom, sens, filtre, desactivee, deplacer }: {
+function Fleche({
+  haut,
+  titre,
+  nom,
+  sens,
+  filtre,
+  desactivee,
+  deplacer,
+  lancer,
+}: {
   haut: boolean
   titre: string
   nom: string
@@ -33,13 +56,25 @@ function Fleche({ haut, titre, nom, sens, filtre, desactivee, deplacer }: {
   filtre: MetierId | null
   desactivee: boolean
   deplacer: ActionsListe['deplacer']
+  lancer: (e: FormEvent, appel: Appel) => void
 }) {
-  /* Un petit formulaire : l'ordre change même sans JavaScript, la page se relit ensuite. */
+  /* Un petit formulaire : sans JavaScript, il appelle l'action tel quel ;
+     avec JavaScript, lancer() l'appelle et affiche l'échec éventuel. */
   const action = deplacer.bind(null, nom, sens, filtre) as unknown as () => Promise<void>
   return (
-    <form action={action}>
+    <form action={action} onSubmit={(e) => lancer(e, () => deplacer(nom, sens, filtre))}>
       <button type="submit" disabled={desactivee} aria-label={`${haut ? 'Monter' : 'Descendre'} « ${titre} »`} className={classeFleche}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
           <path d={haut ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6'} />
         </svg>
       </button>
@@ -62,6 +97,33 @@ function Vignette({ p, taille, opacite }: { p: Photo; taille: number; opacite: s
 }
 
 export function ListeRealisations({ photos, filtre, actions }: { photos: Photo[]; filtre: MetierId | null; actions: ActionsListe }) {
+  const router = useRouter()
+  const [enCours, setEnCours] = useState(false)
+  const [probleme, setProbleme] = useState<Probleme | null>(null)
+  /* Le verrou est lu tout de suite : un double toucher n'envoie pas deux appels. */
+  const verrou = useRef(false)
+
+  async function lancer(e: FormEvent, appel: Appel) {
+    e.preventDefault()
+    if (verrou.current) return
+    verrou.current = true
+    setEnCours(true)
+    setProbleme(null)
+    try {
+      const r = await appel()
+      if (r.etat === 'ok') router.refresh()
+      else if (r.etat === 'session_expiree') setProbleme('session')
+      else setProbleme(r.etat === 'refuse' && r.raison === 'introuvable' ? 'introuvable' : 'technique')
+    } catch (err) {
+      unstable_rethrow(err)
+      console.error("L'action sur la liste a échoué.", err)
+      setProbleme('technique')
+    } finally {
+      verrou.current = false
+      setEnCours(false)
+    }
+  }
+
   const actives = trierPhotos(photos.filter((p) => !p.corbeilleLe))
   const corbeille = photos.filter((p) => p.corbeilleLe)
   const liste = filtre ? actives.filter((p) => p.metier === filtre) : actives
@@ -80,6 +142,23 @@ export function ListeRealisations({ photos, filtre, actions }: { photos: Photo[]
       <p className="m-0 text-sm leading-[1.45] text-[#969696]">
         Les flèches changent l&apos;ordre sur le site. Touchez une photo pour la modifier, la masquer ou la supprimer.
       </p>
+
+      {probleme && (
+        <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
+          {probleme === 'session' ? (
+            <>
+              Votre session a expiré.{' '}
+              <Link href="/admin/connexion" className="underline underline-offset-2">
+                Reconnectez-vous.
+              </Link>
+            </>
+          ) : probleme === 'introuvable' ? (
+            "Cette photo n'existe plus."
+          ) : (
+            RETENTER
+          )}
+        </p>
+      )}
 
       {liste.length === 0 && (
         <p className="m-0 rounded-coin border border-dashed border-bordure-champ px-4 py-7 text-center text-[15px] text-texte">
@@ -103,15 +182,31 @@ export function ListeRealisations({ photos, filtre, actions }: { photos: Photo[]
                     >
                       {p.publiee ? 'Publiée' : 'Masquée'}
                     </span>
-                    {p.demo && (
-                      <span className="rounded-[3px] border border-dashed border-[#5a5353] px-[7px] py-0.5 text-xs text-texte">Démo</span>
-                    )}
+                    {p.demo && <span className="rounded-[3px] border border-dashed border-[#5a5353] px-[7px] py-0.5 text-xs text-texte">Démo</span>}
                   </span>
                 </span>
               </Link>
               <span className="flex flex-none flex-col justify-center">
-                <Fleche haut titre={p.titre.fr} nom={nom} sens={-1} filtre={filtre} desactivee={i === 0} deplacer={actions.deplacer} />
-                <Fleche haut={false} titre={p.titre.fr} nom={nom} sens={1} filtre={filtre} desactivee={i === liste.length - 1} deplacer={actions.deplacer} />
+                <Fleche
+                  haut
+                  titre={p.titre.fr}
+                  nom={nom}
+                  sens={-1}
+                  filtre={filtre}
+                  desactivee={enCours || i === 0}
+                  deplacer={actions.deplacer}
+                  lancer={lancer}
+                />
+                <Fleche
+                  haut={false}
+                  titre={p.titre.fr}
+                  nom={nom}
+                  sens={1}
+                  filtre={filtre}
+                  desactivee={enCours || i === liste.length - 1}
+                  deplacer={actions.deplacer}
+                  lancer={lancer}
+                />
               </span>
             </li>
           )
@@ -122,12 +217,32 @@ export function ListeRealisations({ photos, filtre, actions }: { photos: Photo[]
         <details open className="mt-3.5 border-t border-bordure pt-1.5">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-base font-semibold text-white [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-2.5">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
                 <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
               </svg>
               Corbeille ({corbeille.length})
             </span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#969696" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#969696"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="m6 9 6 6 6-6" />
             </svg>
           </summary>
@@ -137,12 +252,17 @@ export function ListeRealisations({ photos, filtre, actions }: { photos: Photo[]
                 <Vignette p={p} taille={56} opacite="opacity-55" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-[15px] font-semibold text-white">{p.titre.fr}</span>
-                  <span className="text-[13px] leading-[1.35] text-[#969696]">
-                    Effacée pour de bon après le {effaceeApres(p.corbeilleLe!)}
-                  </span>
+                  <span className="text-[13px] leading-[1.35] text-[#969696]">Effacée pour de bon après le {effaceeApres(p.corbeilleLe!)}</span>
                 </span>
-                <form action={actions.restaurer.bind(null, nomDepuisPublicId(p.publicId)) as unknown as () => Promise<void>}>
-                  <button type="submit" className="min-h-11 flex-none cursor-pointer rounded-coin border border-texte bg-transparent px-3.5 text-[15px] font-medium text-white">
+                <form
+                  action={actions.restaurer.bind(null, nomDepuisPublicId(p.publicId)) as unknown as () => Promise<void>}
+                  onSubmit={(e) => lancer(e, () => actions.restaurer(nomDepuisPublicId(p.publicId)))}
+                >
+                  <button
+                    type="submit"
+                    disabled={enCours}
+                    className="min-h-11 flex-none disabled:cursor-wait disabled:opacity-70 cursor-pointer rounded-coin border border-texte bg-transparent px-3.5 text-[15px] font-medium text-white"
+                  >
                     Restaurer
                   </button>
                 </form>

@@ -5,7 +5,7 @@ import { espaceAdmin } from '@/lib/admin/espace'
 import { exigerSession } from '@/lib/admin/serveur'
 import { traductionEpuisee } from '@/lib/admin/traduction'
 import { chercherRealisations } from '@/lib/photos/chercher'
-import { changerPublicationAction, corbeilleAction, modifierAction } from '../../actions-realisations'
+import { changerPublicationAction, corbeilleAction, modifierAction, restaurerAction } from '../../actions-realisations'
 
 /* La fiche d'une réalisation. Un nom inconnu, ou une photo à la corbeille,
    donne la page 404. */
@@ -20,7 +20,7 @@ export default async function PageFiche({ params }: { params: Promise<{ nom: str
       photo={photo}
       nom={nom}
       traductionEpuisee={await traductionEpuisee(dependancesTraduction())}
-      actions={{ modifier: modifierAction, changerPublication: changerPublicationAction, corbeille: corbeilleAction }}
+      actions={{ modifier: modifierAction, changerPublication: changerPublicationAction, corbeille: corbeilleAction, restaurer: restaurerAction }}
     />
   )
 }

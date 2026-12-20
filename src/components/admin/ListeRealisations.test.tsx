@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { MetierId } from '@/content/metiers'
 import type { Photo } from '@/lib/photos/types'
-import { ListeRealisations } from './ListeRealisations'
+import { ListeRealisations, type ActionsListe } from './ListeRealisations'
 
 const push = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+const refresh = vi.fn()
+vi.mock('next/navigation', async (orig) => ({
+  ...(await orig<typeof import('next/navigation')>()),
+  useRouter: () => ({ push, refresh }),
+}))
 
 function photo(nom: string, titre: string, sur: Partial<Photo> = {}): Photo {
   return {
@@ -27,10 +31,11 @@ function photo(nom: string, titre: string, sur: Partial<Photo> = {}): Photo {
   }
 }
 
-function rendre(photos: Photo[], filtre: MetierId | null = null) {
+function rendre(photos: Photo[], filtre: MetierId | null = null, sur: Partial<ActionsListe> = {}) {
   const actions = {
-    deplacer: vi.fn(async () => ({ etat: 'ok' as const })),
-    restaurer: vi.fn(async () => ({ etat: 'ok' as const })),
+    deplacer: vi.fn<ActionsListe['deplacer']>(async () => ({ etat: 'ok' })),
+    restaurer: vi.fn<ActionsListe['restaurer']>(async () => ({ etat: 'ok' })),
+    ...sur,
   }
   render(<ListeRealisations photos={photos} filtre={filtre} actions={actions} />)
   return actions
@@ -70,14 +75,13 @@ describe('ListeRealisations', () => {
     expect(screen.getByRole('button', { name: 'Descendre « Toit neuf »' })).toHaveProperty('disabled', true)
   })
 
-  // React ajoute le FormData du formulaire en dernier argument de l'action liée.
   it('déplace une photo avec le bon sens', async () => {
     const user = userEvent.setup()
     const actions = rendre(trois)
     await user.click(screen.getByRole('button', { name: 'Descendre « Cuisine ouverte »' }))
-    expect(actions.deplacer).toHaveBeenCalledWith('a', 1, null, expect.any(FormData))
+    expect(actions.deplacer).toHaveBeenCalledWith('a', 1, null)
     await user.click(screen.getByRole('button', { name: 'Monter « Toit neuf »' }))
-    expect(actions.deplacer).toHaveBeenCalledWith('b', -1, null, expect.any(FormData))
+    expect(actions.deplacer).toHaveBeenCalledWith('b', -1, null)
   })
 
   it('un filtre sans photo dit « Aucune réalisation pour ce métier. »', () => {
@@ -94,11 +98,49 @@ describe('ListeRealisations', () => {
     expect(screen.getByText('Salle de bain grise')).toBeTruthy()
     expect(screen.getByText('Effacée pour de bon après le 9 janvier 2027')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Restaurer' }))
-    expect(actions.restaurer).toHaveBeenCalledWith('d', expect.any(FormData))
+    expect(actions.restaurer).toHaveBeenCalledWith('d')
   })
 
   it('sans photo à la corbeille, la section est absente', () => {
     rendre(trois)
     expect(screen.queryByText(/Corbeille/)).toBeNull()
+  })
+
+  it('une session expirée est dite, avec le lien de reconnexion', async () => {
+    const user = userEvent.setup()
+    rendre(trois, null, { deplacer: vi.fn(async () => ({ etat: 'session_expiree' as const })) })
+    await user.click(screen.getByRole('button', { name: 'Descendre « Cuisine ouverte »' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Votre session a expiré.')
+    expect(screen.getByRole('link', { name: 'Reconnectez-vous.' }).getAttribute('href')).toBe('/admin/connexion')
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('une erreur technique ou une exception affiche le message de nouvel essai', async () => {
+    const user = userEvent.setup()
+    rendre(trois, null, { deplacer: vi.fn(async () => ({ etat: 'erreur_technique' as const })) })
+    await user.click(screen.getByRole('button', { name: 'Descendre « Cuisine ouverte »' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Un problème est survenu. Réessayez dans un instant.')
+  })
+
+  it('un échec de « Restaurer » est dit aussi', async () => {
+    const user = userEvent.setup()
+    const supprimee = photo('d', 'Salle de bain grise', { corbeilleLe: '2026-12-10T10:00:00.000Z' })
+    rendre([...trois, supprimee], null, { restaurer: vi.fn(async () => ({ etat: 'refuse' as const, raison: 'introuvable' as const })) })
+    await user.click(screen.getByRole('button', { name: 'Restaurer' }))
+    expect((await screen.findByRole('alert')).textContent).toBe("Cette photo n'existe plus.")
+  })
+
+  it('pendant un appel, flèches et « Restaurer » sont bloquées : un double toucher ne déplace qu’une fois', async () => {
+    const user = userEvent.setup()
+    let fin!: () => void
+    const deplacer = vi.fn<ActionsListe['deplacer']>(() => new Promise((r) => (fin = () => r({ etat: 'ok' }))))
+    rendre(trois, null, { deplacer })
+    const fleche = screen.getByRole('button', { name: 'Descendre « Cuisine ouverte »' })
+    await user.dblClick(fleche)
+    expect(deplacer).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Monter « Toit neuf »' })).toHaveProperty('disabled', true)
+    fin()
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('button', { name: 'Monter « Toit neuf »' })).toHaveProperty('disabled', false)
   })
 })

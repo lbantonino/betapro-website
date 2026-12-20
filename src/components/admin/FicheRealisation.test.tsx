@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Photo } from '@/lib/photos/types'
@@ -29,6 +29,7 @@ function rendre(sur: Partial<Photo> = {}, quota = false, actions: Partial<Action
     modifier: vi.fn(async () => ({ etat: 'ok' as const })),
     changerPublication: vi.fn(async () => ({ etat: 'ok' as const })),
     corbeille: vi.fn(async () => ({ etat: 'ok' as const })),
+    restaurer: vi.fn(async () => ({ etat: 'ok' as const })),
     ...actions,
   }
   render(<FicheRealisation photo={{ ...PHOTO, ...sur }} nom="cuisine" traductionEpuisee={quota} actions={a} />)
@@ -133,14 +134,26 @@ describe('FicheRealisation', () => {
     expect(a.corbeille).not.toHaveBeenCalled()
   })
 
-  it('le second « Supprimer » met à la corbeille puis revient à la liste', async () => {
+  it('le second « Supprimer » met à la corbeille et montre l’écran de la corbeille', async () => {
     const user = userEvent.setup()
     const a = rendre()
     await user.click(screen.getByRole('button', { name: 'Supprimer' }))
-    const dialogue = screen.getByRole('alertdialog')
-    await user.click(within(dialogue).getByRole('button', { name: 'Supprimer' }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
     expect(a.corbeille).toHaveBeenCalledWith('cuisine')
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/admin/realisations'))
+    expect(await screen.findByText('Photo mise à la corbeille')).toBeTruthy()
+    expect(screen.getByText("Elle n'est plus sur le site. Vous pouvez la restaurer pendant 30 jours.")).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Retour à mes réalisations' }).getAttribute('href')).toBe('/admin/realisations')
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('« Restaurer » rappelle l’action et redonne la fiche', async () => {
+    const user = userEvent.setup()
+    const a = rendre()
+    await user.click(screen.getByRole('button', { name: 'Supprimer' }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
+    await user.click(await screen.findByRole('button', { name: 'Restaurer' }))
+    expect(a.restaurer).toHaveBeenCalledWith('cuisine')
+    expect(await screen.findByText('Modifier la réalisation')).toBeTruthy()
+    expect(refresh).toHaveBeenCalled()
   })
 })
-

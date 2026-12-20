@@ -15,6 +15,7 @@ export type ActionsFiche = {
   modifier(nom: string, m: ModificationRealisation): Promise<Reponse>
   changerPublication(nom: string, publiee: boolean): Promise<Reponse>
   corbeille(nom: string): Promise<Reponse>
+  restaurer(nom: string): Promise<Reponse>
 }
 
 const RETENTER = 'Un problème est survenu. Réessayez dans un instant.'
@@ -33,17 +34,24 @@ const classeChamp =
 const classeLabel = 'text-[15px] font-medium text-white'
 const classeSousTitre = 'titre m-0 text-xl tracking-[0.04em]'
 
-export function FicheRealisation({
-  photo,
-  nom,
-  traductionEpuisee,
-  actions,
-}: {
-  photo: Photo
-  nom: string
-  traductionEpuisee: boolean
-  actions: ActionsFiche
-}) {
+function Alerte({ probleme }: { probleme: string }) {
+  return (
+    <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
+      {probleme === 'session' ? (
+        <>
+          Votre session a expiré.{' '}
+          <Link href="/admin/connexion" className="underline underline-offset-2">
+            Reconnectez-vous.
+          </Link>
+        </>
+      ) : (
+        probleme
+      )}
+    </p>
+  )
+}
+
+export function FicheRealisation({ photo, nom, traductionEpuisee, actions }: { photo: Photo; nom: string; traductionEpuisee: boolean; actions: ActionsFiche }) {
   const router = useRouter()
   const [metier, setMetier] = useState<MetierId>(photo.metier)
   const [titreFr, setTitreFr] = useState(photo.titre.fr)
@@ -54,6 +62,7 @@ export function FicheRealisation({
   const [confirmation, setConfirmation] = useState(false)
   const [enCours, setEnCours] = useState(false)
   const [enregistre, setEnregistre] = useState(false)
+  const [supprimee, setSupprimee] = useState(false)
   const [probleme, setProbleme] = useState<string | 'session' | null>(null)
 
   /* Après un enregistrement, le serveur renvoie le néerlandais retraduit :
@@ -106,15 +115,33 @@ export function FicheRealisation({
 
   async function supprimer() {
     const ok = await lancer(() => actions.corbeille(nom))
-    if (ok) router.push('/admin/realisations')
-    else setConfirmation(false)
+    if (ok) setSupprimee(true)
+    setConfirmation(false)
+  }
+
+  async function restaurer() {
+    const ok = await lancer(() => actions.restaurer(nom))
+    if (ok) {
+      setSupprimee(false)
+      router.refresh()
+    }
   }
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">
       <header className="flex h-16 items-center justify-between border-b border-bordure pr-3 pl-2">
         <Link href="/admin/realisations" className="flex min-h-11 items-center gap-1.5 px-2 text-base text-texte-2 no-underline hover:text-white">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="m15 6-6 6 6 6" />
           </svg>
           Mes réalisations
@@ -123,182 +150,196 @@ export function FicheRealisation({
         <img src="/logo/nom.webp" alt="BetaPro" width={168} height={25} className="h-[22px] w-auto" />
       </header>
 
-      <main className="flex flex-col gap-5 px-5 pt-5 pb-8">
-        <h1 className="titre m-0 text-[30px] leading-[1.05]">Modifier la réalisation</h1>
-
-        <div className="relative">
-          {/* eslint-disable-next-line @next/next/no-img-element -- photo Cloudinary de l'admin */}
-          <img
-            src={urlImage(photo.publicId, { largeur: 800, hauteur: 600 })}
-            alt={photo.titre.fr}
-            className={`block aspect-[4/3] w-full rounded-coin object-cover ${publiee ? '' : 'opacity-50'}`}
-          />
-          <span className="absolute top-2.5 left-2.5 flex gap-1.5">
-            <span className="rounded-[3px] bg-black/75 px-[9px] py-1 text-[13px] font-medium text-white">
-              {publiee ? 'Publiée' : 'Masquée du site'}
-            </span>
-            {photo.demo && <span className="rounded-[3px] bg-black/75 px-[9px] py-1 text-[13px] text-texte">Démo</span>}
-          </span>
-        </div>
-
-        {traductionEpuisee && (
-          <p role="status" className="m-0 rounded-coin border border-[#f2a0a0] bg-surface px-4 py-3.5 text-[15px] leading-[1.45] text-white">
-            La traduction automatique n&apos;est plus disponible : écrivez aussi le texte en néerlandais.
-          </p>
-        )}
-
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="metier" className={classeLabel}>
-            Métier
-          </label>
-          <select
-            id="metier"
-            value={metier}
-            onChange={(e) => setMetier(e.target.value as MetierId)}
-            className={`${classeChamp} cursor-pointer appearance-none bg-[url("data:image/svg+xml,%3Csvg_xmlns='http://www.w3.org/2000/svg'_width='14'_height='14'_viewBox='0_0_14_14'_fill='none'_stroke='%23ffffff'_stroke-width='1.8'_stroke-linecap='round'_stroke-linejoin='round'%3E%3Cpath_d='M3_5.25_7_9.25l4-4'/%3E%3C/svg%3E")] bg-[position:right_16px_center] bg-no-repeat pr-11`}
-          >
-            {METIERS.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.nom.fr}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <section className="flex flex-col gap-3">
-          <h2 className={classeSousTitre}>Français</h2>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="titre-fr" className={classeLabel}>
-              Titre
-            </label>
-            <input id="titre-fr" type="text" value={titreFr} onChange={(e) => setTitreFr(e.target.value)} className={classeChamp} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="legende-fr" className={classeLabel}>
-              Légende
-            </label>
-            <textarea
-              id="legende-fr"
-              value={legendeFr}
-              onChange={(e) => setLegendeFr(e.target.value)}
-              className={`${classeChamp} min-h-[76px] resize-y py-3 leading-[1.4]`}
-            />
-          </div>
-        </section>
-
-        <section className="flex flex-col gap-3 border-t border-bordure pt-5">
-          <div className="flex items-center justify-between gap-2.5">
-            <h2 className={classeSousTitre}>Néerlandais</h2>
-            <span
-              className={`rounded-[3px] border px-2 py-[3px] text-xs font-medium ${photo.nlAVerifier ? 'border-[#f2a0a0] text-[#f2a0a0]' : 'border-bordure-champ text-texte'}`}
-            >
-              {photo.nlAVerifier ? 'Traduction à vérifier' : 'Traduit automatiquement'}
-            </span>
-          </div>
-          {photo.nlAVerifier && (
-            <p className="m-0 text-sm leading-[1.45] text-[#f2a0a0]">
-              La traduction n&apos;a pas répondu : le néerlandais reprend le français. Corrigez-le ou enregistrez plus tard.
-            </p>
-          )}
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="titre-nl" className={classeLabel}>
-              Titre en néerlandais
-            </label>
-            <input id="titre-nl" type="text" value={titreNl} onChange={(e) => setTitreNl(e.target.value)} className={classeChamp} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="legende-nl" className={classeLabel}>
-              Légende en néerlandais
-            </label>
-            <textarea
-              id="legende-nl"
-              value={legendeNl}
-              onChange={(e) => setLegendeNl(e.target.value)}
-              className={`${classeChamp} min-h-[76px] resize-y py-3 leading-[1.4]`}
-            />
-          </div>
-          <p className="m-0 text-sm leading-[1.45] text-[#969696]">
-            Si vous changez le français, le néerlandais est retraduit en enregistrant. Si vous corrigez les deux, votre néerlandais est gardé.
-          </p>
-        </section>
-
-        {probleme && (
-          <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
-            {probleme === 'session' ? (
-              <>
-                Votre session a expiré.{' '}
-                <Link href="/admin/connexion" className="underline underline-offset-2">
-                  Reconnectez-vous.
-                </Link>
-              </>
-            ) : (
-              probleme
-            )}
-          </p>
-        )}
-
-        <div className="flex flex-col gap-2.5 pt-1">
-          <button type="button" onClick={enregistrer} disabled={enCours} className={classeBoutonPlein}>
-            Enregistrer
-          </button>
-          {enregistre && (
-            <p role="status" className="m-0 text-center text-[15px] text-white">
-              Enregistré. Sur le site en moins d&apos;une minute.
-            </p>
-          )}
+      {supprimee ? (
+        <main className="flex flex-col gap-[18px] px-6 pt-24">
+          <h1 className="titre m-0 text-[30px] leading-[1.1]">Photo mise à la corbeille</h1>
+          <p className="m-0 text-base leading-normal text-texte">Elle n&apos;est plus sur le site. Vous pouvez la restaurer pendant 30 jours.</p>
+          {probleme && <Alerte probleme={probleme} />}
           <button
             type="button"
-            onClick={basculer}
+            onClick={restaurer}
             disabled={enCours}
-            className="flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-coin border border-bordure-champ bg-transparent text-base font-medium text-white disabled:cursor-wait disabled:opacity-70"
+            className="min-h-[52px] cursor-pointer rounded-coin border border-bordure-champ bg-transparent text-base font-medium text-white disabled:cursor-wait disabled:opacity-70"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-            {publiee ? 'Masquer du site' : 'Publier sur le site'}
+            Restaurer
           </button>
+          <Link href="/admin/realisations" className={`${classeBoutonPlein} no-underline`}>
+            Retour à mes réalisations
+          </Link>
+        </main>
+      ) : (
+        <main className="flex flex-col gap-5 px-5 pt-5 pb-8">
+          <h1 className="titre m-0 text-[30px] leading-[1.05]">Modifier la réalisation</h1>
 
-          {!confirmation && (
+          <div className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element -- photo Cloudinary de l'admin */}
+            <img
+              src={urlImage(photo.publicId, { largeur: 800, hauteur: 600 })}
+              alt={photo.titre.fr}
+              className={`block aspect-[4/3] w-full rounded-coin object-cover ${publiee ? '' : 'opacity-50'}`}
+            />
+            <span className="absolute top-2.5 left-2.5 flex gap-1.5">
+              <span className="rounded-[3px] bg-black/75 px-[9px] py-1 text-[13px] font-medium text-white">{publiee ? 'Publiée' : 'Masquée du site'}</span>
+              {photo.demo && <span className="rounded-[3px] bg-black/75 px-[9px] py-1 text-[13px] text-texte">Démo</span>}
+            </span>
+          </div>
+
+          {traductionEpuisee && (
+            <p role="status" className="m-0 rounded-coin border border-[#f2a0a0] bg-surface px-4 py-3.5 text-[15px] leading-[1.45] text-white">
+              La traduction automatique n&apos;est plus disponible : écrivez aussi le texte en néerlandais.
+            </p>
+          )}
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="metier" className={classeLabel}>
+              Métier
+            </label>
+            <select
+              id="metier"
+              value={metier}
+              onChange={(e) => setMetier(e.target.value as MetierId)}
+              className={`${classeChamp} cursor-pointer appearance-none bg-[url("data:image/svg+xml,%3Csvg_xmlns='http://www.w3.org/2000/svg'_width='14'_height='14'_viewBox='0_0_14_14'_fill='none'_stroke='%23ffffff'_stroke-width='1.8'_stroke-linecap='round'_stroke-linejoin='round'%3E%3Cpath_d='M3_5.25_7_9.25l4-4'/%3E%3C/svg%3E")] bg-[position:right_16px_center] bg-no-repeat pr-11`}
+            >
+              {METIERS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nom.fr}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <section className="flex flex-col gap-3">
+            <h2 className={classeSousTitre}>Français</h2>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="titre-fr" className={classeLabel}>
+                Titre
+              </label>
+              <input id="titre-fr" type="text" value={titreFr} onChange={(e) => setTitreFr(e.target.value)} className={classeChamp} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="legende-fr" className={classeLabel}>
+                Légende
+              </label>
+              <textarea
+                id="legende-fr"
+                value={legendeFr}
+                onChange={(e) => setLegendeFr(e.target.value)}
+                className={`${classeChamp} min-h-[76px] resize-y py-3 leading-[1.4]`}
+              />
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-3 border-t border-bordure pt-5">
+            <div className="flex items-center justify-between gap-2.5">
+              <h2 className={classeSousTitre}>Néerlandais</h2>
+              <span
+                className={`rounded-[3px] border px-2 py-[3px] text-xs font-medium ${photo.nlAVerifier ? 'border-[#f2a0a0] text-[#f2a0a0]' : 'border-bordure-champ text-texte'}`}
+              >
+                {photo.nlAVerifier ? 'Traduction à vérifier' : 'Traduit automatiquement'}
+              </span>
+            </div>
+            {photo.nlAVerifier && (
+              <p className="m-0 text-sm leading-[1.45] text-[#f2a0a0]">
+                La traduction n&apos;a pas répondu : le néerlandais reprend le français. Corrigez-le ou enregistrez plus tard.
+              </p>
+            )}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="titre-nl" className={classeLabel}>
+                Titre en néerlandais
+              </label>
+              <input id="titre-nl" type="text" value={titreNl} onChange={(e) => setTitreNl(e.target.value)} className={classeChamp} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="legende-nl" className={classeLabel}>
+                Légende en néerlandais
+              </label>
+              <textarea
+                id="legende-nl"
+                value={legendeNl}
+                onChange={(e) => setLegendeNl(e.target.value)}
+                className={`${classeChamp} min-h-[76px] resize-y py-3 leading-[1.4]`}
+              />
+            </div>
+            <p className="m-0 text-sm leading-[1.45] text-[#969696]">
+              Si vous changez le français, le néerlandais est retraduit en enregistrant. Si vous corrigez les deux, votre néerlandais est gardé.
+            </p>
+          </section>
+
+          {probleme && <Alerte probleme={probleme} />}
+
+          <div className="flex flex-col gap-2.5 pt-1">
+            <button type="button" onClick={enregistrer} disabled={enCours} className={classeBoutonPlein}>
+              Enregistrer
+            </button>
+            {enregistre && (
+              <p role="status" className="m-0 text-center text-[15px] text-white">
+                Enregistré. Sur le site en moins d&apos;une minute.
+              </p>
+            )}
             <button
               type="button"
-              onClick={() => setConfirmation(true)}
+              onClick={basculer}
               disabled={enCours}
-              className="min-h-12 cursor-pointer border-0 bg-transparent text-base font-medium text-[#f2a0a0] underline underline-offset-[3px] disabled:opacity-70"
+              className="flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-coin border border-bordure-champ bg-transparent text-base font-medium text-white disabled:cursor-wait disabled:opacity-70"
             >
-              Supprimer
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              {publiee ? 'Masquer du site' : 'Publier sur le site'}
             </button>
-          )}
-          {confirmation && (
-            <div role="alertdialog" aria-labelledby="titre-suppr" className="flex flex-col gap-3 rounded-coin border border-[#f2a0a0] bg-surface p-[18px]">
-              <h2 id="titre-suppr" className="m-0 text-lg font-semibold text-white">
-                Supprimer cette photo ?
-              </h2>
-              <p className="m-0 text-[15px] leading-[1.45] text-texte">
-                Elle quitte le site tout de suite. Vous pourrez la restaurer pendant 30 jours depuis la corbeille.
-              </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setConfirmation(false)}
-                  disabled={enCours}
-                  className="min-h-[50px] cursor-pointer rounded-coin border border-bordure-champ bg-transparent text-base font-medium text-white disabled:opacity-70"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="button"
-                  onClick={supprimer}
-                  disabled={enCours}
-                  className="min-h-[50px] cursor-pointer rounded-coin border-0 bg-rouge text-base font-semibold text-white disabled:cursor-wait disabled:opacity-70"
-                >
-                  Supprimer
-                </button>
+
+            {!confirmation && (
+              <button
+                type="button"
+                onClick={() => setConfirmation(true)}
+                disabled={enCours}
+                className="min-h-12 cursor-pointer border-0 bg-transparent text-base font-medium text-[#f2a0a0] underline underline-offset-[3px] disabled:opacity-70"
+              >
+                Supprimer
+              </button>
+            )}
+            {confirmation && (
+              <div role="alertdialog" aria-labelledby="titre-suppr" className="flex flex-col gap-3 rounded-coin border border-[#f2a0a0] bg-surface p-[18px]">
+                <h2 id="titre-suppr" className="m-0 text-lg font-semibold text-white">
+                  Supprimer cette photo ?
+                </h2>
+                <p className="m-0 text-[15px] leading-[1.45] text-texte">
+                  Elle quitte le site tout de suite. Vous pourrez la restaurer pendant 30 jours depuis la corbeille.
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmation(false)}
+                    disabled={enCours}
+                    className="min-h-[50px] cursor-pointer rounded-coin border border-bordure-champ bg-transparent text-base font-medium text-white disabled:opacity-70"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    onClick={supprimer}
+                    disabled={enCours}
+                    className="min-h-[50px] cursor-pointer rounded-coin border-0 bg-rouge text-base font-semibold text-white disabled:cursor-wait disabled:opacity-70"
+                  >
+                    Supprimer
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      </main>
+            )}
+          </div>
+        </main>
+      )}
     </div>
   )
 }
