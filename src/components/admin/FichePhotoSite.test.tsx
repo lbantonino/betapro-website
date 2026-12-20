@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChoixPhoto } from '@/lib/photosSite/choix'
 import { FichePhotoSite, type ActionsFichePhoto } from './FichePhotoSite'
 
@@ -22,6 +22,10 @@ const choix = (avant: ChoixPhoto['avant']): ChoixPhoto => ({
   avant,
   aEffacer: [],
 })
+
+/* Une date fixe : la photo d'avant ne se garde que 30 jours. */
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T10:00:00Z') }))
+afterEach(() => vi.useRealTimers())
 
 describe('FichePhotoSite', () => {
   it('sans choix : photo de démo, aucun retour en arrière, lien pour remplacer', () => {
@@ -64,5 +68,17 @@ describe('FichePhotoSite', () => {
     expect(a.texteAlt).toHaveBeenCalledWith('heros', { altFr: 'Autre phrase', altNl: 'Nieuwbouw' })
     expect(await screen.findByText(/Votre session a expiré\./)).toBeVisible()
     expect(screen.getByLabelText('En français')).toHaveValue('Autre phrase')
+  })
+
+  it('plus de « Revenir » passé 30 jours : le serveur le refuserait', () => {
+    vi.setSystemTime(new Date('2027-01-16T10:00:00Z'))
+    render(
+      <FichePhotoSite
+        cle="heros"
+        choix={choix({ publicId: 'betapro/site/maison-contemporaine', alt: { fr: 'a', nl: 'a' }, remplaceeLe: '2026-12-17T10:00:00.000Z' })}
+        actions={actions()}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: "Revenir à la photo d'avant" })).toBeNull()
   })
 })

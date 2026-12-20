@@ -180,6 +180,19 @@ export async function remplacerPhoto(cle: CleImage, n: NouvellePhoto, d: Dependa
   const ancien = await d.stockage.lire<ChoixPhoto>(cleStockage)
   const courante = actuelle(cle, ancien)
   const maintenant = d.maintenant().toISOString()
+  // Réenregistrer la même photo (point déplacé, texte changé) n'est pas un remplacement :
+  // le retour en arrière et la liste à effacer restent tels quels.
+  if (courante.publicId === n.publicId) {
+    const meme: ChoixPhoto = {
+      ...(ancien ?? { remplaceeLe: maintenant, avant: null, aEffacer: [] }),
+      publicId: n.publicId,
+      position: n.position,
+      alt: { fr: altFr, nl: altNl },
+      altNlAVerifier: aVerifier,
+    }
+    await d.stockage.ecrire(cleStockage, meme)
+    return { etat: 'ok' }
+  }
   const quittee = ancien?.avant?.publicId
   const choix: ChoixPhoto = {
     publicId: n.publicId,

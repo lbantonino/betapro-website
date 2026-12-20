@@ -140,6 +140,24 @@ describe('FormulaireRemplacement', () => {
     expect(screen.getByRole('link', { name: 'Retour à la photo' })).toHaveAttribute('href', '/admin/photos/heros')
   })
 
+  it('après « Enregistré », déplacer le point et réenregistrer renvoie la même photo, sans la téléverser deux fois', async () => {
+    const user = userEvent.setup()
+    const envoyer = faux()
+    rendre(envoyer)
+    await choisir(user)
+    await user.type(await screen.findByLabelText('En une phrase'), 'Maison')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await screen.findByText("Enregistré. Sur le site en moins d'une minute.")
+
+    fireEvent.click(mesurerZone(), { clientX: 20, clientY: 80 })
+    expect(screen.queryByText("Enregistré. Sur le site en moins d'une minute.")).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await screen.findByText("Enregistré. Sur le site en moins d'une minute.")
+
+    expect(envoyer.televerser).toHaveBeenCalledTimes(1)
+    expect(envoyer.remplacer).toHaveBeenLastCalledWith('heros', expect.objectContaining({ publicId: 'essai/betapro/site/nouvelle', position: '10% 80%' }))
+  })
+
   it('un double clic sur « Enregistrer » n’envoie qu’une photo', async () => {
     const user = userEvent.setup()
     let liberer: () => void = () => {}

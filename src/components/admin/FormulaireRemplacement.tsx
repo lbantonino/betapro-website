@@ -255,14 +255,16 @@ export function FormulaireRemplacement({
           <>
             <Etape n={2} titre="Touchez le point important">
               <p className="m-0 -mt-1.5 text-sm leading-[1.45] text-texte-2">Il restera visible sur téléphone comme sur ordinateur.</p>
-              {/* Toucher n'importe où place le point ; le repère, lui, est un vrai bouton pour le clavier. */}
+              {/* Toucher n'importe où place le point ; le repère, lui, est un vrai bouton pour le clavier.
+                  La photo est montrée entière et la zone l'épouse exactement : le point se mesure donc
+                  sur la photo elle-même, comme object-position le lira (écart avec la maquette, voulu). */}
               <div
                 data-testid="zone-point"
                 onClick={toucher}
-                className="relative aspect-[480/323] w-full cursor-crosshair touch-manipulation overflow-hidden rounded-coin bg-surface"
+                className="relative mx-auto w-fit max-w-full cursor-crosshair touch-manipulation overflow-hidden rounded-coin bg-surface"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- aperçu local de la photo choisie */}
-                <img src={choisie.apercu} alt="" className="block size-full object-cover" />
+                <img src={choisie.apercu} alt="" className="block h-auto max-h-[60vh] w-auto max-w-full" />
                 <button
                   type="button"
                   aria-label="Point important"

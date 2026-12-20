@@ -128,6 +128,23 @@ describe('remplacerPhoto', () => {
     expect(envoyes).toEqual([['Photo a']])
   })
 
+  it('réenregistrer la même photo ne change que le point et le texte : « avant » et « à effacer » restent', async () => {
+    const { d, stockage, jourSuivant } = monde()
+    await remplacerPhoto('heros', photo('a'), d)
+    jourSuivant()
+    await remplacerPhoto('heros', photo('b'), d)
+    const apres = await choixDe(stockage, 'heros')
+    jourSuivant()
+    expect(await remplacerPhoto('heros', photo('b', { position: '10% 90%', altFr: 'Autre phrase' }), d)).toEqual({ etat: 'ok' })
+    const c = await choixDe(stockage, 'heros')
+    expect(c?.position).toBe('10% 90%')
+    expect(c?.alt).toEqual({ fr: 'Autre phrase', nl: 'NL:Autre phrase' })
+    expect(c?.avant).toEqual(apres?.avant)
+    expect(c?.avant?.publicId).toBe(id('a'))
+    expect(c?.aEffacer).toEqual(apres?.aEffacer)
+    expect(c?.remplaceeLe).toBe(apres?.remplaceeLe)
+  })
+
   it('refuse une photo trop petite, accepte le seuil exact', async () => {
     const { d } = monde()
     expect(await remplacerPhoto('heros', photo('a', { largeur: 1599 }), d)).toEqual({ etat: 'refuse', raison: 'trop_petite' })

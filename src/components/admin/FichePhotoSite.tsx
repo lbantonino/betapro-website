@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { unstable_rethrow, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { IMAGES, type CleImage } from '@/content/images'
+import { conservationDepassee } from '@/lib/admin/conservation'
 import type { ResultatAdmin } from '@/lib/admin/realisations'
 import { urlImage } from '@/lib/photos/url'
 import { EMPLACEMENTS, type ChoixPhoto } from '@/lib/photosSite/choix'
@@ -147,7 +148,7 @@ export function FichePhotoSite({
             </svg>
             Remplacer la photo
           </Link>
-          {choix?.avant && (
+          {choix?.avant && !conservationDepassee(choix.avant.remplaceeLe, new Date()) && (
             <div className="flex items-center gap-3 rounded-coin border border-bordure p-2">
               {/* eslint-disable-next-line @next/next/no-img-element -- photo Cloudinary de l'admin */}
               <img
