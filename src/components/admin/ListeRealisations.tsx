@@ -1,0 +1,159 @@
+import Link from 'next/link'
+import { metierParId, type MetierId } from '@/content/metiers'
+import { FUSEAU } from '@/lib/temps'
+import { nomDepuisPublicId } from '@/lib/admin/realisations'
+import { trierPhotos } from '@/lib/photos/selection'
+import type { Photo } from '@/lib/photos/types'
+import { urlImage } from '@/lib/photos/url'
+import { FiltreMetier } from './FiltreMetier'
+
+export type ActionsListe = {
+  deplacer(nom: string, sens: -1 | 1, filtre: MetierId | null): Promise<unknown>
+  restaurer(nom: string): Promise<unknown>
+}
+
+const JOURS_CORBEILLE = 30
+const FORMAT_DATE = new Intl.DateTimeFormat('fr-BE', { timeZone: FUSEAU, day: 'numeric', month: 'long', year: 'numeric' })
+
+/* La date où l'entretien mensuel effacera la photo pour de bon. */
+function effaceeApres(corbeilleLe: string): string {
+  const d = new Date(corbeilleLe)
+  d.setUTCDate(d.getUTCDate() + JOURS_CORBEILLE)
+  return FORMAT_DATE.format(d)
+}
+
+const classeFleche =
+  'flex size-11 cursor-pointer items-center justify-center border-0 bg-transparent text-white disabled:cursor-default disabled:opacity-30'
+
+function Fleche({ haut, titre, nom, sens, filtre, desactivee, deplacer }: {
+  haut: boolean
+  titre: string
+  nom: string
+  sens: -1 | 1
+  filtre: MetierId | null
+  desactivee: boolean
+  deplacer: ActionsListe['deplacer']
+}) {
+  /* Un petit formulaire : l'ordre change même sans JavaScript, la page se relit ensuite. */
+  const action = deplacer.bind(null, nom, sens, filtre) as unknown as () => Promise<void>
+  return (
+    <form action={action}>
+      <button type="submit" disabled={desactivee} aria-label={`${haut ? 'Monter' : 'Descendre'} « ${titre} »`} className={classeFleche}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={haut ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6'} />
+        </svg>
+      </button>
+    </form>
+  )
+}
+
+function Vignette({ p, taille, opacite }: { p: Photo; taille: number; opacite: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- vignette Cloudinary de l'admin
+    <img
+      src={urlImage(p.publicId, { largeur: taille * 2, hauteur: taille * 2 })}
+      alt=""
+      width={taille}
+      height={taille}
+      className={`flex-none rounded-[4px] object-cover ${opacite}`}
+      style={{ width: taille, height: taille }}
+    />
+  )
+}
+
+export function ListeRealisations({ photos, filtre, actions }: { photos: Photo[]; filtre: MetierId | null; actions: ActionsListe }) {
+  const actives = trierPhotos(photos.filter((p) => !p.corbeilleLe))
+  const corbeille = photos.filter((p) => p.corbeilleLe)
+  const liste = filtre ? actives.filter((p) => p.metier === filtre) : actives
+  const surLeSite = actives.filter((p) => p.publiee).length
+  const s = actives.length > 1 ? 's' : ''
+
+  return (
+    <main className="flex flex-col gap-[18px] px-5 pt-6 pb-8">
+      <div className="flex flex-col gap-1.5">
+        <h1 className="titre m-0 text-[34px] leading-[1.05]">Mes réalisations</h1>
+        <p className="m-0 text-[15px] text-[#969696]">{`${actives.length} photo${s}, ${surLeSite} sur le site`}</p>
+      </div>
+
+      <FiltreMetier filtre={filtre} />
+
+      <p className="m-0 text-sm leading-[1.45] text-[#969696]">
+        Les flèches changent l&apos;ordre sur le site. Touchez une photo pour la modifier, la masquer ou la supprimer.
+      </p>
+
+      {liste.length === 0 && (
+        <p className="m-0 rounded-coin border border-dashed border-bordure-champ px-4 py-7 text-center text-[15px] text-texte">
+          Aucune réalisation pour ce métier.
+        </p>
+      )}
+
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {liste.map((p, i) => {
+          const nom = nomDepuisPublicId(p.publicId)
+          return (
+            <li key={p.publicId} className="flex items-stretch gap-1 rounded-coin border border-bordure bg-surface py-2 pr-1 pl-2">
+              <Link href={`/admin/realisations/${nom}`} className="flex min-w-0 flex-1 items-center gap-3 text-white no-underline">
+                <Vignette p={p} taille={72} opacite={p.publiee ? '' : 'opacity-50'} />
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="text-base leading-tight font-semibold">{p.titre.fr}</span>
+                  <span className="text-sm text-[#969696]">{metierParId(p.metier).nom.fr}</span>
+                  <span className="flex gap-1.5">
+                    <span
+                      className={`rounded-[3px] border px-[7px] py-0.5 text-xs font-medium text-white ${p.publiee ? 'border-bordure-champ' : 'border-[#5a5353] bg-bordure'}`}
+                    >
+                      {p.publiee ? 'Publiée' : 'Masquée'}
+                    </span>
+                    {p.demo && (
+                      <span className="rounded-[3px] border border-dashed border-[#5a5353] px-[7px] py-0.5 text-xs text-texte">Démo</span>
+                    )}
+                  </span>
+                </span>
+              </Link>
+              <span className="flex flex-none flex-col justify-center">
+                <Fleche haut titre={p.titre.fr} nom={nom} sens={-1} filtre={filtre} desactivee={i === 0} deplacer={actions.deplacer} />
+                <Fleche haut={false} titre={p.titre.fr} nom={nom} sens={1} filtre={filtre} desactivee={i === liste.length - 1} deplacer={actions.deplacer} />
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+
+      {corbeille.length > 0 && (
+        <details open className="mt-3.5 border-t border-bordure pt-1.5">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-base font-semibold text-white [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-2.5">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+              </svg>
+              Corbeille ({corbeille.length})
+            </span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#969696" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <div className="flex flex-col gap-2.5 pt-1.5">
+            {corbeille.map((p) => (
+              <div key={p.publicId} className="flex items-center gap-3 rounded-coin border border-dashed border-bordure-champ p-2">
+                <Vignette p={p} taille={56} opacite="opacity-55" />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-[15px] font-semibold text-white">{p.titre.fr}</span>
+                  <span className="text-[13px] leading-[1.35] text-[#969696]">
+                    Effacée pour de bon après le {effaceeApres(p.corbeilleLe!)}
+                  </span>
+                </span>
+                <form action={actions.restaurer.bind(null, nomDepuisPublicId(p.publicId)) as unknown as () => Promise<void>}>
+                  <button type="submit" className="min-h-11 flex-none cursor-pointer rounded-coin border border-texte bg-transparent px-3.5 text-[15px] font-medium text-white">
+                    Restaurer
+                  </button>
+                </form>
+              </div>
+            ))}
+            <p className="m-0 text-[13px] leading-[1.45] text-[#969696]">
+              Une photo supprimée quitte le site tout de suite. Vous pouvez la restaurer pendant 30 jours.
+            </p>
+          </div>
+        </details>
+      )}
+    </main>
+  )
+}

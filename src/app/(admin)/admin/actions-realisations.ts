@@ -2,11 +2,22 @@
 
 import { updateTag } from 'next/cache'
 import { z } from 'zod'
-import { estMetier } from '@/content/metiers'
+import { estMetier, type MetierId } from '@/content/metiers'
 import { dependancesRealisations } from '@/lib/admin/dependances'
 import { espaceAdmin } from '@/lib/admin/espace'
 import { avecSession } from '@/lib/admin/garde'
-import { publierRealisations, type ResultatAdmin, type SaisieRealisation } from '@/lib/admin/realisations'
+import {
+  changerPublication,
+  deplacerRealisation,
+  mettreALaCorbeille,
+  modifierRealisation,
+  publierRealisations,
+  restaurerRealisation,
+  type DependancesRealisations,
+  type ModificationRealisation,
+  type ResultatAdmin,
+  type SaisieRealisation,
+} from '@/lib/admin/realisations'
 import { sessionCourante } from '@/lib/admin/serveur'
 import { signerEnvoiAdmin } from '@/lib/admin/signature'
 import type { SignatureEnvoi } from '@/lib/photos/types'
@@ -62,4 +73,80 @@ export async function publierAction(
       return { etat: 'erreur_technique' as const }
     }
   })
+}
+
+/* Les actions de « Mes réalisations » et de la fiche. Elles partagent la même
+   marche : session relue, arguments vérifiés, écriture, puis le site est
+   rafraîchi tout de suite. */
+
+/* Le dernier segment d'un identifiant Cloudinary : jamais de « / ». */
+const nomZod = z
+  .string()
+  .min(1)
+  .max(200)
+  .refine((n) => !n.includes('/'))
+const metierZod = z.string().refine(estMetier)
+const modificationZod = z
+  .object({
+    metier: metierZod,
+    titreFr: z.string().max(2000),
+    legendeFr: z.string().max(5000),
+    titreNl: z.string().max(2000),
+    legendeNl: z.string().max(5000),
+  })
+  .strict()
+
+type ReponseAction = ResultatAdmin | SessionExpiree | { etat: 'erreur_technique' }
+
+function ecrire(
+  verifier: () => boolean,
+  faire: (d: DependancesRealisations) => Promise<ResultatAdmin>,
+): Promise<ReponseAction> {
+  return avecSession(sessionCourante, async (): Promise<ReponseAction> => {
+    if (!verifier()) return { etat: 'erreur_technique' }
+    try {
+      const r = await faire(dependancesRealisations())
+      if (r.etat === 'ok') updateTag('photos')
+      return r
+    } catch (e) {
+      console.error("La modification d'une réalisation a échoué.", e)
+      return { etat: 'erreur_technique' }
+    }
+  })
+}
+
+export async function modifierAction(nom: string, m: ModificationRealisation): Promise<ReponseAction> {
+  const valide = modificationZod.safeParse(m)
+  return ecrire(
+    () => nomZod.safeParse(nom).success && valide.success,
+    (d) => modifierRealisation(nom, valide.data as ModificationRealisation, d),
+  )
+}
+
+export async function changerPublicationAction(nom: string, publiee: boolean): Promise<ReponseAction> {
+  return ecrire(
+    () => nomZod.safeParse(nom).success && typeof publiee === 'boolean',
+    (d) => changerPublication(nom, publiee, d),
+  )
+}
+
+export async function deplacerAction(nom: string, sens: -1 | 1, filtre: MetierId | null): Promise<ReponseAction> {
+  return ecrire(
+    () => nomZod.safeParse(nom).success && (sens === -1 || sens === 1) && (filtre === null || estMetier(filtre)),
+    (d) => deplacerRealisation(nom, sens, filtre, d),
+  )
+}
+
+export async function corbeilleAction(nom: string): Promise<ReponseAction> {
+  return ecrire(
+    () => nomZod.safeParse(nom).success,
+    (d) => mettreALaCorbeille(nom, d),
+  )
+}
+
+export async function restaurerAction(nom: string): Promise<ReponseAction> {
+  return ecrire(
+    () => nomZod.safeParse(nom).success,
+    (d) => restaurerRealisation(nom, d),
+  )
 }

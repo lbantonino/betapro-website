@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Photo } from '@/lib/photos/types'
+import { FicheRealisation, type ActionsFiche } from './FicheRealisation'
+
+const push = vi.fn()
+const refresh = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }))
+
+const PHOTO: Photo = {
+  publicId: 'betapro/realisations/cuisine',
+  largeur: 2000,
+  hauteur: 1500,
+  titre: { fr: 'Cuisine ouverte', nl: 'Open keuken' },
+  legende: { fr: 'Murs abattus.', nl: 'Muren weggebroken.' },
+  metier: 'renovation-complete',
+  publiee: true,
+  ordre: 1,
+  demo: false,
+  creeeLe: '2026-12-01T10:00:00.000Z',
+  corbeilleLe: null,
+  nlAVerifier: false,
+}
+
+function rendre(sur: Partial<Photo> = {}, quota = false, actions: Partial<ActionsFiche> = {}) {
+  const a: ActionsFiche = {
+    modifier: vi.fn(async () => ({ etat: 'ok' as const })),
+    changerPublication: vi.fn(async () => ({ etat: 'ok' as const })),
+    corbeille: vi.fn(async () => ({ etat: 'ok' as const })),
+    ...actions,
+  }
+  render(<FicheRealisation photo={{ ...PHOTO, ...sur }} nom="cuisine" traductionEpuisee={quota} actions={a} />)
+  return a
+}
+
+beforeEach(() => vi.clearAllMocks())
+
+describe('FicheRealisation', () => {
+  it('affiche les champs remplis et « Traduit automatiquement »', () => {
+    rendre()
+    expect((screen.getByLabelText('Titre') as HTMLInputElement).value).toBe('Cuisine ouverte')
+    expect((screen.getByLabelText('Titre en néerlandais') as HTMLInputElement).value).toBe('Open keuken')
+    expect(screen.getByText('Traduit automatiquement')).toBeTruthy()
+    expect(screen.queryByText(/La traduction n'a pas répondu/)).toBeNull()
+  })
+
+  it('affiche « Traduction à vérifier » quand le néerlandais vient d’une panne', () => {
+    rendre({ nlAVerifier: true })
+    expect(screen.getByText('Traduction à vérifier')).toBeTruthy()
+    expect(screen.queryByText('Traduit automatiquement')).toBeNull()
+    expect(screen.getByText(/La traduction n'a pas répondu/)).toBeTruthy()
+  })
+
+  it('dit quand la traduction automatique est épuisée', () => {
+    rendre({}, true)
+    expect(
+      screen.getByText("La traduction automatique n'est plus disponible : écrivez aussi le texte en néerlandais."),
+    ).toBeTruthy()
+  })
+
+  it('montre « Démo » pour une photo de démonstration', () => {
+    rendre({ demo: true })
+    expect(screen.getByText('Démo')).toBeTruthy()
+  })
+
+  it('enregistre les champs modifiés puis rafraîchit', async () => {
+    const user = userEvent.setup()
+    const a = rendre()
+    await user.clear(screen.getByLabelText('Titre'))
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine neuve')
+    await user.selectOptions(screen.getByLabelText('Métier'), 'carrelage')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(a.modifier).toHaveBeenCalledWith('cuisine', {
+      metier: 'carrelage',
+      titreFr: 'Cuisine neuve',
+      legendeFr: 'Murs abattus.',
+      titreNl: 'Open keuken',
+      legendeNl: 'Muren weggebroken.',
+    })
+    expect(await screen.findByText("Enregistré. Sur le site en moins d'une minute.")).toBeTruthy()
+    expect(refresh).toHaveBeenCalled()
+  })
+
+  it.each([
+    ['texte_manquant', 'Ajoutez un titre.'],
+    ['texte_trop_long', 'Ce texte est trop long.'],
+    ['nl_manquant', 'Écrivez aussi le texte en néerlandais.'],
+    ['introuvable', "Cette photo n'existe plus."],
+    ['position_invalide', 'Un problème est survenu. Réessayez dans un instant.'],
+  ] as const)('traduit le refus « %s »', async (raison, message) => {
+    const user = userEvent.setup()
+    rendre({}, false, { modifier: vi.fn(async () => ({ etat: 'refuse' as const, raison })) })
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect((await screen.findByRole('alert')).textContent).toBe(message)
+  })
+
+  it('garde la saisie et propose de se reconnecter quand la session a expiré', async () => {
+    const user = userEvent.setup()
+    rendre({}, false, { modifier: vi.fn(async () => ({ etat: 'session_expiree' as const })) })
+    await user.type(screen.getByLabelText('Titre'), ' bis')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Votre session a expiré.')
+    expect(screen.getByRole('link', { name: 'Reconnectez-vous.' }).getAttribute('href')).toBe('/admin/connexion')
+    expect((screen.getByLabelText('Titre') as HTMLInputElement).value).toBe('Cuisine ouverte bis')
+  })
+
+  it('une erreur technique ne vide rien et propose de réessayer', async () => {
+    const user = userEvent.setup()
+    rendre({}, false, { modifier: vi.fn(async () => ({ etat: 'erreur_technique' as const })) })
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Un problème est survenu. Réessayez dans un instant.')
+  })
+
+  it('« Masquer du site » devient « Publier sur le site » après l’action', async () => {
+    const user = userEvent.setup()
+    const a = rendre()
+    expect(screen.getByText('Publiée')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Masquer du site' }))
+    expect(a.changerPublication).toHaveBeenCalledWith('cuisine', false)
+    expect(await screen.findByRole('button', { name: 'Publier sur le site' })).toBeTruthy()
+    expect(screen.getByText('Masquée du site')).toBeTruthy()
+  })
+
+  it('la confirmation de suppression se ferme avec « Annuler »', async () => {
+    const user = userEvent.setup()
+    const a = rendre()
+    await user.click(screen.getByRole('button', { name: 'Supprimer' }))
+    expect(screen.getByText('Supprimer cette photo ?')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(screen.queryByText('Supprimer cette photo ?')).toBeNull()
+    expect(a.corbeille).not.toHaveBeenCalled()
+  })
+
+  it('le second « Supprimer » met à la corbeille puis revient à la liste', async () => {
+    const user = userEvent.setup()
+    const a = rendre()
+    await user.click(screen.getByRole('button', { name: 'Supprimer' }))
+    const dialogue = screen.getByRole('alertdialog')
+    await user.click(within(dialogue).getByRole('button', { name: 'Supprimer' }))
+    expect(a.corbeille).toHaveBeenCalledWith('cuisine')
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/admin/realisations'))
+  })
+})
+
