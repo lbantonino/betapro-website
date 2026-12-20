@@ -48,8 +48,19 @@ export async function reduirePhoto(fichier: File): Promise<Reduite> {
         const toile = document.createElement('canvas')
         toile.width = largeur
         toile.height = hauteur
-        toile.getContext('2d')?.drawImage(image, 0, 0, largeur, hauteur)
-        reduite = await new Promise<Blob | null>((resoudre) => toile.toBlob(resoudre, 'image/jpeg', QUALITE))
+        /* Sans contexte (Safari iOS au-delà de sa mémoire de toile), rien ne
+           serait dessiné et toBlob rendrait un JPEG noir, publié tel quel : on
+           traite la photo comme illisible (l'original, ou un refus clair). */
+        const contexte = toile.getContext('2d')
+        if (!contexte) throw new Error('Toile sans contexte 2D')
+        contexte.drawImage(image, 0, 0, largeur, hauteur)
+        try {
+          reduite = await new Promise<Blob | null>((resoudre) => toile.toBlob(resoudre, 'image/jpeg', QUALITE))
+        } finally {
+          // Rend tout de suite la mémoire de la toile : Safari iOS en a peu.
+          toile.width = 0
+          toile.height = 0
+        }
       } finally {
         image.close()
       }

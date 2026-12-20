@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { dimensionsReduites, LIMITE_OCTETS, planEnvoi, reduirePhoto } from './reduction'
 
 describe('dimensionsReduites', () => {
@@ -40,5 +41,58 @@ describe('reduirePhoto sans décodage possible', () => {
     const fichier = new File(['abc'], 'photo.heic', { type: 'image/heic' })
     Object.defineProperty(fichier, 'size', { value: LIMITE_OCTETS + 1 })
     expect(await reduirePhoto(fichier)).toEqual({ etat: 'trop_lourde' })
+  })
+})
+
+/* Un navigateur qui lit la photo : createImageBitmap et la toile sont simulés. */
+describe('reduirePhoto avec décodage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  function simulerDecodage() {
+    const close = vi.fn()
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 4032, height: 3024, close })))
+    return { close }
+  }
+
+  it("retombe sur l'original quand la toile n'a pas de contexte (Safari iOS à court de mémoire), jamais une photo noire", async () => {
+    const { close } = simulerDecodage()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    const toBlob = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+      .mockImplementation((rappel) => rappel(new Blob(['noir'], { type: 'image/jpeg' })))
+    const fichier = new File(['abc'], 'photo.jpg', { type: 'image/jpeg' })
+    expect(await reduirePhoto(fichier)).toEqual({ etat: 'pret', envoi: fichier, largeurOrigine: null })
+    expect(toBlob).not.toHaveBeenCalled()
+    expect(close).toHaveBeenCalled()
+  })
+
+  it('refuse quand la toile n’a pas de contexte et que l’original dépasse 10 Mo', async () => {
+    simulerDecodage()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((rappel) => rappel(new Blob(['noir'], { type: 'image/jpeg' })))
+    const fichier = new File(['abc'], 'photo.jpg', { type: 'image/jpeg' })
+    Object.defineProperty(fichier, 'size', { value: LIMITE_OCTETS + 1 })
+    expect(await reduirePhoto(fichier)).toEqual({ etat: 'trop_lourde' })
+  })
+
+  it('envoie la version réduite et libère la toile après l’encodage', async () => {
+    simulerDecodage()
+    const drawImage = vi.fn()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as unknown as CanvasRenderingContext2D)
+    const reduite = new Blob(['jpeg'], { type: 'image/jpeg' })
+    const creer = vi.spyOn(document, 'createElement')
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, rappel) {
+      expect(this.width).toBe(3000)
+      rappel(reduite)
+    })
+    const fichier = new File(['abc'], 'photo.jpg', { type: 'image/jpeg' })
+    expect(await reduirePhoto(fichier)).toEqual({ etat: 'pret', envoi: reduite, largeurOrigine: 4032 })
+    expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 3000, 2250)
+    const toile = creer.mock.results[0].value as HTMLCanvasElement
+    expect(toile.width).toBe(0)
+    expect(toile.height).toBe(0)
   })
 })
