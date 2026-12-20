@@ -3,7 +3,8 @@ import type { DepotDemandes } from '@/lib/demandes/depot'
 import type { Expediteur } from '@/lib/emails/envoi'
 import { emailSurveillance as messageSurveillance } from '@/lib/emails/modeles'
 import type { Photo } from '@/lib/photos/types'
-import { fusionnerImages, lireChoix, type ChoixPhoto } from '@/lib/photosSite/choix'
+import { conservationDepassee } from '@/lib/admin/conservation'
+import { fusionnerImages, lireChoix, lireChoixDe } from '@/lib/photosSite/choix'
 import type { StockageJson } from '@/lib/stockage'
 import { partiesBruxelles } from '@/lib/temps'
 
@@ -30,8 +31,6 @@ const HEURE = 60 * 60 * 1000
 /* Les photos d'un devis jamais envoyé (visiteur parti, demande refusée)
    sont effacées après ce délai : assez pour qu'un envoi en cours aboutisse. */
 const DELAI_PHOTOS_ORPHELINES = 30 * 24 * HEURE
-/* La corbeille et les photos fixes remplacées se gardent 30 jours : le temps de restaurer ou de revenir en arrière. */
-const DELAI_ADMIN = 30 * 24 * HEURE
 
 /** La tranche horaire du limiteur (AAAAMMJJHH, heure de Bruxelles). */
 function tranche(instant: Date): string {
@@ -39,70 +38,84 @@ function tranche(instant: Date): string {
   return `${p.date.replaceAll('-', '')}${String(p.heure).padStart(2, '0')}`
 }
 
-const ancienne = (date: string, deps: DependancesEntretien) =>
-  deps.maintenant.getTime() - new Date(date).getTime() >= DELAI_ADMIN
-
 /* Le ménage de l'admin ; rend le nombre de photos réellement effacées de
    Cloudinary. Chaque effacement a son propre essai : une erreur est notée et
-   laisse la photo pour le mois suivant, sans rien arrêter d'autre. */
+   laisse la photo pour le mois suivant, sans rien arrêter d'autre.
+   Les choix du client peuvent changer pendant le ménage (un « Revenir », un
+   remplacement) : on les relit avant chaque effacement et avant chaque
+   écriture, jamais une copie prise au départ. */
 async function menageAdmin(deps: DependancesEntretien): Promise<number> {
   const { admin } = deps
   let photosEffacees = 0
   const deja = new Set<string>()
-  let protegees = new Set<string>(Object.values(IMAGES).map((i) => i.publicId))
+  const ancienne = (date: string) => conservationDepassee(date, deps.maintenant)
 
-  /* Une photo citée dans IMAGES ou affichée aujourd'hui, quelle que soit la
-     clé, ne s'efface jamais : on le revérifie à chaque effacement. */
-  const effacer = async (publicId: string, quoi: string): Promise<boolean> => {
-    if (protegees.has(publicId)) return true
-    if (deja.has(publicId)) return true
+  /* Une photo citée dans IMAGES (les photos par défaut) ou affichée
+     aujourd'hui, quelle que soit la clé, ne s'efface jamais. */
+  const protegees = async (): Promise<Set<string>> => {
+    const ids = new Set(Object.values(IMAGES).map((i) => i.publicId))
+    for (const i of Object.values(fusionnerImages(await lireChoix(admin.stockage)))) ids.add(i.publicId)
+    return ids
+  }
+
+  /* « retiree » : effacée ou protégée, on peut l'ôter de la liste ; « echec » : à garder. */
+  const effacer = async (publicId: string, quoi: string): Promise<'retiree' | 'echec'> => {
     try {
+      if ((await protegees()).has(publicId) || deja.has(publicId)) return 'retiree'
       await admin.supprimerPhoto(publicId)
       deja.add(publicId)
       photosEffacees += 1
-      return true
+      return 'retiree'
     } catch (e) {
       console.error(`${quoi} ${publicId} non effacée, nouvel essai le mois prochain.`, e)
-      return false
+      return 'echec'
     }
   }
 
-  // Les photos fixes d'abord : on a besoin de savoir lesquelles sont affichées.
-  let choix: Partial<Record<string, ChoixPhoto>> = {}
+  // Les photos fixes d'abord, une clé après l'autre.
+  let cles: string[] = []
   try {
-    choix = await lireChoix(admin.stockage)
-    protegees = new Set([...protegees, ...Object.values(fusionnerImages(choix)).map((i) => i.publicId)])
+    cles = Object.keys(await lireChoix(admin.stockage))
   } catch (e) {
     console.error('Photos du site non lues, nouvel essai le mois prochain.', e)
+  }
+  for (const cle of cles) {
+    try {
+      const vu = await lireChoixDe(admin.stockage, cle)
+      if (!vu) continue
+      let avantRetire = false
+      const retirees: { publicId: string; depuis: string }[] = []
+      if (vu.avant && ancienne(vu.avant.remplaceeLe)) {
+        avantRetire = (await effacer(vu.avant.publicId, 'Photo d’avant')) === 'retiree'
+      }
+      for (const entree of vu.aEffacer) {
+        if (ancienne(entree.depuis) && (await effacer(entree.publicId, 'Photo remplacée')) === 'retiree') retirees.push(entree)
+      }
+      if (!avantRetire && retirees.length === 0) continue
+
+      /* On repart du choix tel qu'il est maintenant, et on n'ôte que ce
+         qu'on vient de traiter : un « avant » changé entre-temps est laissé. */
+      const frais = await lireChoixDe(admin.stockage, cle)
+      if (!frais) continue
+      const avantIdentique =
+        avantRetire && frais.avant?.publicId === vu.avant?.publicId && frais.avant?.remplaceeLe === vu.avant?.remplaceeLe
+      const aEffacer = frais.aEffacer.filter((e) => !retirees.some((r) => r.publicId === e.publicId && r.depuis === e.depuis))
+      const avant = avantIdentique ? null : frais.avant
+      if (avant !== frais.avant || aEffacer.length !== frais.aEffacer.length) {
+        await admin.stockage.ecrire(`photos-site/${cle}`, { ...frais, avant, aEffacer })
+      }
+    } catch (e) {
+      console.error(`Photos de « ${cle} » non nettoyées, nouvel essai le mois prochain.`, e)
+    }
   }
 
   try {
     for (const photo of await admin.realisations()) {
-      if (!photo.corbeilleLe || !ancienne(photo.corbeilleLe, deps)) continue
+      if (!photo.corbeilleLe || !ancienne(photo.corbeilleLe)) continue
       await effacer(photo.publicId, 'Réalisation')
     }
   } catch (e) {
     console.error('Réalisations non listées, nouvel essai le mois prochain.', e)
-  }
-
-  for (const [cle, c] of Object.entries(choix)) {
-    if (!c) continue
-    try {
-      let change = false
-      let avant = c.avant
-      if (avant && ancienne(avant.remplaceeLe, deps) && (await effacer(avant.publicId, 'Photo d’avant'))) {
-        avant = null
-        change = true
-      }
-      const aEffacer: ChoixPhoto['aEffacer'] = []
-      for (const entree of c.aEffacer) {
-        if (ancienne(entree.depuis, deps) && (await effacer(entree.publicId, 'Photo remplacée'))) change = true
-        else aEffacer.push(entree)
-      }
-      if (change) await admin.stockage.ecrire(`photos-site/${cle}`, { ...c, avant, aEffacer })
-    } catch (e) {
-      console.error(`Photos de « ${cle} » non nettoyées, nouvel essai le mois prochain.`, e)
-    }
   }
 
   try {

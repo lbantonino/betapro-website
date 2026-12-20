@@ -1,6 +1,7 @@
 import { IMAGES, type CleImage, type ImageFixe } from '@/content/images'
 import type { Langue } from '@/lib/i18n'
 import type { Espace } from '../admin/espace'
+import { conservationDepassee } from '../admin/conservation'
 import type { ResultatAdmin } from '../admin/realisations'
 import { decisionNl } from '../admin/retraduction'
 import { traduireVersNl, type DependancesTraduction } from '../admin/traduction'
@@ -73,6 +74,11 @@ const POSITION = /^(\d{1,3})% (\d{1,3})%$/
 
 export function estCleImage(s: string): s is CleImage {
   return Object.hasOwn(IMAGES, s)
+}
+
+/** Le choix d'une seule clé, lu à l'instant. */
+export async function lireChoixDe(s: StockageJson, cle: string): Promise<ChoixPhoto | null> {
+  return s.lire<ChoixPhoto>(PREFIXE + cle)
 }
 
 export async function lireChoix(s: StockageJson): Promise<Partial<Record<CleImage, ChoixPhoto>>> {
@@ -193,6 +199,8 @@ export async function revenirPhotoAvant(cle: CleImage, d: DependancesPhotosSite)
   const cleStockage = PREFIXE + cle
   const ancien = await d.stockage.lire<ChoixPhoto>(cleStockage)
   if (!ancien?.avant) return refus('introuvable')
+  // Passé 30 jours, l'entretien mensuel efface cette photo : plus de retour possible.
+  if (conservationDepassee(ancien.avant.remplaceeLe, d.maintenant())) return refus('introuvable')
 
   const maintenant = d.maintenant().toISOString()
   const retour: Version = { publicId: ancien.avant.publicId, alt: ancien.avant.alt, ...(ancien.avant.position ? { position: ancien.avant.position } : {}) }

@@ -209,12 +209,13 @@ describe('entretien mensuel de l’admin', () => {
     expect(r.photosEffacees).toBe(1)
   })
 
-  it('n’efface jamais une photo citée dans IMAGES, même dans aEffacer, et la retire de la liste', async () => {
+  it('n’efface jamais une photo par défaut citée dans IMAGES, même quittée et plus affichée nulle part', async () => {
+    // Premier remplacement de la photo par défaut de « toiture » : elle n'est plus affichée.
     await adminStockage.ecrire(
       'photos-site/toiture',
       choix('betapro/site/nouvelle', {
-        aEffacer: [{ publicId: IMAGES.heros.publicId, depuis: ilYA(60) }],
-        avant: { publicId: IMAGES.constructionNeuve.publicId, alt, remplaceeLe: ilYA(60) },
+        avant: { publicId: IMAGES.toiture.publicId, alt, remplaceeLe: ilYA(60) },
+        aEffacer: [{ publicId: IMAGES.toiture.publicId, depuis: ilYA(60) }],
       }),
     )
     const r = await entretienMensuel(deps())
@@ -223,6 +224,29 @@ describe('entretien mensuel de l’admin', () => {
     expect(c?.aEffacer).toEqual([])
     expect(c?.avant).toBeNull()
     expect(r.photosEffacees).toBe(0)
+  })
+
+  it('relit les choix avant d’effacer : une photo devenue affichée entre-temps est gardée et le nouveau choix n’est pas écrasé', async () => {
+    const P0 = 'betapro/site/p0'
+    const P1 = 'betapro/site/p1'
+    await adminStockage.ecrire(
+      'photos-site/toiture',
+      choix(P1, {
+        avant: { publicId: 'betapro/site/a', alt, remplaceeLe: ilYA(40) },
+        aEffacer: [{ publicId: P0, depuis: ilYA(40) }],
+      }),
+    )
+    // Pendant le premier effacement, le client clique « Revenir » : P0 redevient affichée.
+    supprimerPhoto.mockImplementation(async () => {
+      await adminStockage.ecrire('photos-site/toiture', choix(P0, { avant: null, aEffacer: [{ publicId: P1, depuis: maintenant.toISOString() }] }))
+    })
+    const r = await entretienMensuel(deps())
+    expect(supprimerPhoto.mock.calls).toEqual([['betapro/site/a']])
+    expect(r.photosEffacees).toBe(1)
+    const c = await adminStockage.lire<{ publicId: string; avant: unknown; aEffacer: unknown[] }>('photos-site/toiture')
+    expect(c?.publicId).toBe(P0)
+    expect(c?.avant).toBeNull()
+    expect(c?.aEffacer).toEqual([{ publicId: P1, depuis: maintenant.toISOString() }])
   })
 
   it('n’efface pas une photo encore affichée pour une autre clé', async () => {

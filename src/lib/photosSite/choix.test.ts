@@ -215,6 +215,18 @@ describe('revenirPhotoAvant', () => {
     expect(fusionnerImages({ toiture: c! }).toiture.publicId).toBe(id('a'))
   })
 
+  it('refuse le retour quand la photo d’avant est remplacée depuis 31 jours, l’accepte à 29', async () => {
+    const { d, stockage } = monde()
+    await remplacerPhoto('toiture', photo('a'), d)
+    await remplacerPhoto('toiture', photo('b'), d)
+    const vingtNeuf = { ...d, maintenant: () => new Date('2027-01-16T10:00:00Z') } // 29 jours après le 18/12
+    const trenteEtUn = { ...d, maintenant: () => new Date('2027-01-18T10:00:00Z') }
+    expect(await revenirPhotoAvant('toiture', trenteEtUn)).toEqual({ etat: 'refuse', raison: 'introuvable' })
+    expect((await choixDe(stockage, 'toiture'))?.publicId).toBe(id('b'))
+    expect(await revenirPhotoAvant('toiture', vingtNeuf)).toEqual({ etat: 'ok' })
+    expect((await choixDe(stockage, 'toiture'))?.publicId).toBe(id('a'))
+  })
+
   it('un deuxième retour donne introuvable ; sans choix aussi', async () => {
     const { d } = monde()
     expect(await revenirPhotoAvant('toiture', d)).toEqual({ etat: 'refuse', raison: 'introuvable' })

@@ -2,6 +2,7 @@ import { estMetier, type MetierId } from '@/content/metiers'
 import { cloudinary, configurer } from '../photos/cloudinary'
 import { trierPhotos } from '../photos/selection'
 import type { Photo } from '../photos/types'
+import { conservationDepassee } from './conservation'
 import type { Espace } from './espace'
 import { decisionNl } from './retraduction'
 import { traduireVersNl, type DependancesTraduction } from './traduction'
@@ -257,6 +258,8 @@ export async function mettreALaCorbeille(nom: string, d: DependancesRealisations
 export async function restaurerRealisation(nom: string, d: DependancesRealisations): Promise<ResultatAdmin> {
   const photo = trouver(await d.lister(), nom, d, true)
   if (!photo) return refus('introuvable')
+  // Passé 30 jours, l'entretien mensuel efface la photo : plus de restauration possible.
+  if (photo.corbeilleLe && conservationDepassee(photo.corbeilleLe, d.maintenant())) return refus('introuvable')
   await d.ecrivain.ecrireContexte(photo.publicId, { corbeille: '' })
   return { etat: 'ok' }
 }

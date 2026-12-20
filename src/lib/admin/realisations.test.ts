@@ -344,6 +344,17 @@ describe('corbeille', () => {
     expect(contextes(m.ecritures)[1]).toEqual({ type: 'contexte', publicId: id('b'), contexte: { corbeille: '' } })
   })
 
+  it('refuse de restaurer une photo à la corbeille depuis 31 jours, l’accepte à 29', async () => {
+    // « Maintenant » vaut le 18/12/2026 à 10 h.
+    const m = monde([
+      p({ publicId: id('vieille'), corbeilleLe: '2026-11-17T10:00:00Z' }),
+      p({ publicId: id('recente'), corbeilleLe: '2026-11-19T10:00:00Z' }),
+    ])
+    expect(await restaurerRealisation('vieille', m.d)).toEqual({ etat: 'refuse', raison: 'introuvable' })
+    expect(m.ecritures).toEqual([])
+    expect(await restaurerRealisation('recente', m.d)).toEqual({ etat: 'ok' })
+  })
+
   it('refuse les cas impossibles', async () => {
     const { d, ecritures } = monde([p({ publicId: id('a') }), p({ publicId: id('b'), corbeilleLe: '2026-12-01T00:00:00Z' })])
     expect(await mettreALaCorbeille('b', d)).toEqual({ etat: 'refuse', raison: 'introuvable' })
