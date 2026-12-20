@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { startTransition, useActionState, useEffect, useMemo, useState } from 'react'
+import { startTransition, useActionState, useMemo } from 'react'
 import { actionAdminSure } from './actionAdmin'
+import { useJetonDuLien } from './useJetonDuLien'
 import { classeBoutonPlein, Panneau, Titre } from './CadreAdmin'
 
 export type ResultatLien = { etat: 'expire' | 'erreur_technique' }
@@ -19,15 +20,7 @@ const LIEN_NOUVEAU = '/admin/connexion'
    consomme rien : seul le bouton, un envoi POST, ouvre la session. */
 export function BoutonLien({ action }: Props) {
   const [resultat, envoyer, enCours] = useActionState(useMemo(() => actionAdminSure(action), [action]), null)
-  /* undefined : pas encore lu (rendu serveur) ; '' : pas de jeton. */
-  const [jeton, setJeton] = useState<string | undefined>(undefined)
-
-  useEffect(() => {
-    const lu = decodeURIComponent(window.location.hash.slice(1))
-    if (lu) window.history.replaceState(null, '', window.location.pathname + window.location.search)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- le hash n'existe que dans le navigateur
-    setJeton(lu)
-  }, [])
+  const jeton = useJetonDuLien()
 
   function soumettre(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()

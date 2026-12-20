@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BoutonLien, type ResultatLien } from './BoutonLien'
 
@@ -46,6 +47,21 @@ describe('BoutonLien', () => {
     await user.click(await screen.findByRole('button', { name: 'Me connecter' }))
     expect(await screen.findByText('Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Demander un nouveau lien' })).toHaveAttribute('href', '/admin/connexion')
+  })
+
+  it('garde le jeton en mode strict de React, qui lance la lecture deux fois en développement', async () => {
+    window.history.replaceState(null, '', '/admin/lien#abc')
+    const user = userEvent.setup()
+    const action = vi.fn<(p: ResultatLien | null, fd: FormData) => Promise<ResultatLien>>(async () => ({
+      etat: 'expire',
+    }))
+    render(
+      <StrictMode>
+        <BoutonLien action={action} />
+      </StrictMode>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Me connecter' }))
+    expect(action.mock.calls[0][1].get('jeton')).toBe('abc')
   })
 
   it("montre directement « lien expiré » quand l'adresse n'a pas de jeton", async () => {

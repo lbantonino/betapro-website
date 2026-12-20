@@ -1,7 +1,8 @@
 'use client'
 
-import { startTransition, useActionState, useEffect, useMemo, useState } from 'react'
+import { startTransition, useActionState, useMemo } from 'react'
 import { actionAdminSure } from './actionAdmin'
+import { useJetonDuLien } from './useJetonDuLien'
 import { classeBoutonPlein, Panneau, Titre } from './CadreAdmin'
 import { LienExpire } from './BoutonLien'
 import type { ResultatCoupure } from '@/app/(admin)/admin/actions-acces'
@@ -17,14 +18,7 @@ type Props = {
    ouvrir la page ne coupe rien, seul le bouton agit. */
 export function BoutonCouper({ action, prenomClient }: Props) {
   const [resultat, envoyer, enCours] = useActionState(useMemo(() => actionAdminSure(action), [action]), null)
-  const [jeton, setJeton] = useState<string | undefined>(undefined)
-
-  useEffect(() => {
-    const lu = decodeURIComponent(window.location.hash.slice(1))
-    if (lu) window.history.replaceState(null, '', window.location.pathname + window.location.search)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- le hash n'existe que dans le navigateur
-    setJeton(lu)
-  }, [])
+  const jeton = useJetonDuLien()
 
   function soumettre(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
