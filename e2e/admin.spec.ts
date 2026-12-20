@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { espaceAdmin } from '../src/lib/admin/espace'
 import { empreinte } from '../src/lib/admin/jetons'
 
 /* Les parcours de l'admin, sur le site construit. Les identités sont celles
@@ -125,11 +126,16 @@ test.describe('réalisations (Cloudinary)', () => {
   }
   const { CLOUDINARY_CLOUD_NAME: nuage, CLOUDINARY_API_KEY: cle, CLOUDINARY_API_SECRET: secret } = process.env
   const configure = Boolean(nuage && cle && secret)
+  /* L'espace figé dans le site construit, calculé comme next.config.ts (une
+     variable du processus passe avant .env.local). Hors de l'essai, l'envoi
+     irait dans les vrais dossiers alors que le nettoyage ne vise que l'essai. */
+  const essai =
+    espaceAdmin({ ESPACE_ADMIN: process.env.ESPACE_ADMIN || (process.env.CONTEXT === 'production' ? 'production' : 'essai') }).nom === 'essai'
 
   /* Efface pour de bon les photos d'essai de ce passage, et rien d'autre :
      même étiquette, même dossier d'essai, même titre. */
   test.afterAll(async () => {
-    if (!configure) return
+    if (!configure || !essai) return
     const { v2: cloudinary } = await import('cloudinary')
     cloudinary.config({ cloud_name: nuage, api_key: cle, api_secret: secret, secure: true })
     const { resources } = await cloudinary.api.resources_by_tag(ETIQUETTE, { context: true, max_results: 500 })
@@ -142,6 +148,7 @@ test.describe('réalisations (Cloudinary)', () => {
 
   test('publier une photo, la supprimer, puis la restaurer', async ({ page, context, isMobile }) => {
     test.skip(!configure, 'Cloudinary n’est pas configuré (clés absentes de .env.local).')
+    test.skip(!essai, 'L’admin construit n’écrit pas dans l’espace d’essai (ESPACE_ADMIN=production ?) : la photo de test irait sur le vrai site.')
     test.skip(!existsSync(PHOTO), 'La photo d’essai est introuvable.')
     test.skip(Boolean(isMobile), 'Parcours lancé une fois, sur ordinateur : il écrit dans Cloudinary.')
     test.setTimeout(120_000)
