@@ -7,13 +7,13 @@ import { traductionEpuisee } from '@/lib/admin/traduction'
 import { chercherRealisations } from '@/lib/photos/chercher'
 import { changerPublicationAction, corbeilleAction, modifierAction, restaurerAction } from '../../actions-realisations'
 
-/* La fiche d'une réalisation. Un nom inconnu, ou une photo à la corbeille,
-   donne la page 404. */
+/* La fiche d'une réalisation. Un nom inconnu donne la page 404 ; une photo à la
+   corbeille montre l'écran de la corbeille, avec « Restaurer ». */
 export default async function PageFiche({ params }: { params: Promise<{ nom: string }> }) {
   await exigerSession()
   const { nom } = await params
   const espace = espaceAdmin()
-  const photo = (await chercherRealisations(espace)).find((p) => p.publicId === `${espace.dossierRealisations}/${nom}` && !p.corbeilleLe)
+  const photo = (await chercherRealisations(espace)).find((p) => p.publicId === `${espace.dossierRealisations}/${nom}`)
   if (!photo) notFound()
   return (
     <FicheRealisation

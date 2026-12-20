@@ -62,7 +62,8 @@ export function FicheRealisation({ photo, nom, traductionEpuisee, actions }: { p
   const [confirmation, setConfirmation] = useState(false)
   const [enCours, setEnCours] = useState(false)
   const [enregistre, setEnregistre] = useState(false)
-  const [supprimee, setSupprimee] = useState(false)
+  /* L'écran de la corbeille vient du serveur : la page relue montre la photo supprimée. */
+  const supprimee = !!photo.corbeilleLe
   const [probleme, setProbleme] = useState<string | 'session' | null>(null)
 
   /* Après un enregistrement, le serveur renvoie le néerlandais retraduit :
@@ -115,14 +116,13 @@ export function FicheRealisation({ photo, nom, traductionEpuisee, actions }: { p
 
   async function supprimer() {
     const ok = await lancer(() => actions.corbeille(nom))
-    if (ok) setSupprimee(true)
     setConfirmation(false)
+    if (ok) router.refresh()
   }
 
   async function restaurer() {
     const ok = await lancer(() => actions.restaurer(nom))
     if (ok) {
-      setSupprimee(false)
       router.refresh()
     }
   }

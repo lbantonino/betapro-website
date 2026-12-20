@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Photo } from '@/lib/photos/types'
@@ -134,26 +134,39 @@ describe('FicheRealisation', () => {
     expect(a.corbeille).not.toHaveBeenCalled()
   })
 
-  it('le second « Supprimer » met à la corbeille et montre l’écran de la corbeille', async () => {
+  it('le second « Supprimer » met à la corbeille puis relit la page', async () => {
     const user = userEvent.setup()
     const a = rendre()
     await user.click(screen.getByRole('button', { name: 'Supprimer' }))
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
     expect(a.corbeille).toHaveBeenCalledWith('cuisine')
-    expect(await screen.findByText('Photo mise à la corbeille')).toBeTruthy()
-    expect(screen.getByText("Elle n'est plus sur le site. Vous pouvez la restaurer pendant 30 jours.")).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Retour à mes réalisations' }).getAttribute('href')).toBe('/admin/realisations')
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
     expect(push).not.toHaveBeenCalled()
   })
 
-  it('« Restaurer » rappelle l’action et redonne la fiche', async () => {
+  it('une photo à la corbeille montre l’écran de la corbeille', () => {
+    rendre({ corbeilleLe: '2026-12-10T10:00:00.000Z' })
+    expect(screen.getByText('Photo mise à la corbeille')).toBeTruthy()
+    expect(screen.getByText("Elle n'est plus sur le site. Vous pouvez la restaurer pendant 30 jours.")).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Retour à mes réalisations' }).getAttribute('href')).toBe('/admin/realisations')
+    expect(screen.queryByText('Modifier la réalisation')).toBeNull()
+  })
+
+  it('« Restaurer » appelle l’action puis relit la page', async () => {
     const user = userEvent.setup()
-    const a = rendre()
-    await user.click(screen.getByRole('button', { name: 'Supprimer' }))
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
-    await user.click(await screen.findByRole('button', { name: 'Restaurer' }))
+    const a = rendre({ corbeilleLe: '2026-12-10T10:00:00.000Z' })
+    await user.click(screen.getByRole('button', { name: 'Restaurer' }))
     expect(a.restaurer).toHaveBeenCalledWith('cuisine')
-    expect(await screen.findByText('Modifier la réalisation')).toBeTruthy()
-    expect(refresh).toHaveBeenCalled()
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+  })
+
+  it('« Restaurer » dit quand la photo n’existe plus (corbeille de plus de 30 jours)', async () => {
+    const user = userEvent.setup()
+    rendre({ corbeilleLe: '2026-10-01T10:00:00.000Z' }, false, {
+      restaurer: vi.fn(async () => ({ etat: 'refuse' as const, raison: 'introuvable' as const })),
+    })
+    await user.click(screen.getByRole('button', { name: 'Restaurer' }))
+    expect((await screen.findByRole('alert')).textContent).toBe("Cette photo n'existe plus.")
+    expect(refresh).not.toHaveBeenCalled()
   })
 })
