@@ -6,7 +6,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /* Les photos jointes à un devis vont directement du navigateur vers un
    dossier privé de Cloudinary (type « authenticated ») : le serveur ne fait
    que signer l'envoi. Elles ne sont visibles que par une adresse signée. */
-const FORMATS = 'jpg,jpeg,png,webp,heic,heif'
+export const FORMATS = 'jpg,jpeg,png,webp,heic,heif'
 
 function dossierDemande(idDemande: string): string {
   if (!UUID.test(idDemande)) throw new Error(`Identifiant de demande invalide : ${idDemande}`)

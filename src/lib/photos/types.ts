@@ -27,7 +27,8 @@ export type SignatureEnvoi = {
   timestamp: number
   signature: string
   dossier: string
-  type: 'authenticated'
+  /** « authenticated » pour les devis (privé), « upload » pour l'admin (public). */
+  type: 'authenticated' | 'upload'
   /** Les formats acceptés, signés avec l'envoi : Cloudinary refuse le reste. */
   formats: string
 }
