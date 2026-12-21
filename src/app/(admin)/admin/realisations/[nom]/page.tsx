@@ -7,7 +7,7 @@ import { traductionEpuisee } from '@/lib/admin/traduction'
 import { chercherRealisations } from '@/lib/photos/chercher'
 import { photosDemoAffichees } from '@/lib/photos/selection'
 import { lireChoix } from '@/lib/photosSite/choix'
-import { EMPLACEMENTS, emplacementsDe } from '@/lib/photosSite/emplacements'
+import { EMPLACEMENTS, emplacementsDe, publicIdsUtilises } from '@/lib/photosSite/emplacements'
 import { stockageParDefaut } from '@/lib/stockage'
 import { changerPublicationAction, corbeilleAction, modifierAction, restaurerAction } from '../../actions-realisations'
 
@@ -21,8 +21,11 @@ export default async function PageFiche({ params }: { params: Promise<{ nom: str
   if (!photo) notFound()
   /* Les emplacements du site qui utilisent cette photo, lus à l'instant ; une lecture qui échoue n'en montre aucun. */
   let fondDe: string[] = []
+  let gardee = false
   try {
-    fondDe = emplacementsDe(photo.publicId, await lireChoix(stockageParDefaut(espace.magasin))).map((c) => EMPLACEMENTS[c].nom)
+    const choix = await lireChoix(stockageParDefaut(espace.magasin))
+    fondDe = emplacementsDe(photo.publicId, choix).map((c) => EMPLACEMENTS[c].nom)
+    gardee = publicIdsUtilises(choix).has(photo.publicId)
   } catch (e) {
     console.error('Les photos du site ne peuvent pas être lues.', e)
   }
@@ -35,6 +38,7 @@ export default async function PageFiche({ params }: { params: Promise<{ nom: str
       demoVisibles={photosDemoAffichees()}
       maintenant={new Date()}
       fondDe={fondDe}
+      gardee={gardee}
     />
   )
 }

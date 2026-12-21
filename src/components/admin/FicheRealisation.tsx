@@ -64,6 +64,7 @@ export function FicheRealisation({
   demoVisibles,
   maintenant,
   fondDe,
+  gardee,
 }: {
   photo: Photo
   nom: string
@@ -73,6 +74,8 @@ export function FicheRealisation({
   maintenant: Date
   /* Les noms des emplacements du site où cette photo sert de fond. */
   fondDe: string[]
+  /* Vrai tant qu'un emplacement l'utilise, comme photo actuelle ou « photo d'avant » : elle n'est pas effacée. */
+  gardee: boolean
 }) {
   const router = useRouter()
   const [metier, setMetier] = useState<MetierId>(photo.metier)
@@ -188,12 +191,16 @@ export function FicheRealisation({
         <main className="flex flex-col gap-[18px] px-6 pt-24">
           <h1 className="titre m-0 text-[30px] leading-[1.1]">Photo mise à la corbeille</h1>
           <p className="m-0 text-base leading-normal text-texte">
-            Elle n&apos;est plus sur le site.{tropTard ? '' : ' Vous pouvez la restaurer pendant 30 jours.'}
+            {fondDe.length > 0
+              ? `Elle n'est plus dans vos réalisations, mais elle sert encore de fond : ${fondDe.join(', ')}.`
+              : "Elle n'est plus sur le site."}
+            {tropTard || gardee ? '' : ' Vous pouvez la restaurer pendant 30 jours.'}
           </p>
+          {gardee && <p className="m-0 text-base leading-normal text-texte">Gardée tant qu&apos;elle sert de fond</p>}
           {probleme && <Alerte probleme={probleme} />}
           {/* Passé 30 jours, le serveur refuse : pas de bouton qui échouerait. */}
           {tropTard ? (
-            <p className="m-0 text-base leading-normal text-texte">Ne peut plus être restaurée.</p>
+            !gardee && <p className="m-0 text-base leading-normal text-texte">Ne peut plus être restaurée.</p>
           ) : (
             <button
               type="button"
@@ -374,7 +381,10 @@ export function FicheRealisation({
                   Supprimer cette photo ?
                 </h2>
                 <p className="m-0 text-[15px] leading-[1.45] text-texte">
-                  Elle quitte le site tout de suite. Vous pourrez la restaurer pendant 30 jours depuis la corbeille.
+                  {fondDe.length > 0
+                    ? `Elle quitte vos réalisations tout de suite, mais reste en fond : ${fondDe.join(', ')}.`
+                    : 'Elle quitte le site tout de suite.'}{' '}
+                  Vous pourrez la restaurer pendant 30 jours depuis la corbeille.
                 </p>
                 <div className="grid grid-cols-2 gap-2.5">
                   <button

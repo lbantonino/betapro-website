@@ -32,7 +32,7 @@ function rendre(
   sur: Partial<Photo> = {},
   quota = false,
   actions: Partial<ActionsFiche> = {},
-  { demoVisibles = true, fondDe = [] }: { demoVisibles?: boolean; fondDe?: string[] } = {},
+  { demoVisibles = true, fondDe = [], gardee = false }: { demoVisibles?: boolean; fondDe?: string[]; gardee?: boolean } = {},
 ) {
   const a: ActionsFiche = {
     modifier: vi.fn(async () => ({ etat: 'ok' as const })),
@@ -50,6 +50,7 @@ function rendre(
       demoVisibles={demoVisibles}
       maintenant={MAINTENANT}
       fondDe={fondDe}
+      gardee={gardee}
     />,
   )
   return a
@@ -181,6 +182,37 @@ describe('FicheRealisation', () => {
     expect(screen.getByText("Elle n'est plus sur le site. Vous pouvez la restaurer pendant 30 jours.")).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Retour à mes réalisations' }).getAttribute('href')).toBe('/admin/realisations')
     expect(screen.queryByText('Modifier la réalisation')).toBeNull()
+  })
+
+  it('à la corbeille et encore en fond : l’écran le dit, avec les noms', () => {
+    rendre({ corbeilleLe: '2026-12-10T10:00:00.000Z' }, false, {}, { fondDe: ['Contact', 'Accueil'], gardee: true })
+    expect(screen.getByText(/Elle n'est plus dans vos réalisations, mais elle sert encore de fond : Contact, Accueil\./)).toBeTruthy()
+    expect(screen.queryByText(/Elle n'est plus sur le site/)).toBeNull()
+    expect(screen.getByText("Gardée tant qu'elle sert de fond")).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Restaurer' })).toBeTruthy()
+    expect(screen.queryByText(/Vous pouvez la restaurer pendant 30 jours/)).toBeNull()
+  })
+
+  it('passé 30 jours et gardée en fond : « Gardée », jamais « Ne peut plus être restaurée »', () => {
+    rendre({ corbeilleLe: '2026-11-18T10:00:00.000Z' }, false, {}, { fondDe: ['Contact'], gardee: true })
+    expect(screen.getByText("Gardée tant qu'elle sert de fond")).toBeTruthy()
+    expect(screen.queryByText('Ne peut plus être restaurée.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Restaurer' })).toBeNull()
+  })
+
+  it('gardée comme « photo d’avant » seulement : libellé gardé, texte habituel', () => {
+    rendre({ corbeilleLe: '2026-11-18T10:00:00.000Z' }, false, {}, { gardee: true })
+    expect(screen.getByText("Gardée tant qu'elle sert de fond")).toBeTruthy()
+    expect(screen.getByText("Elle n'est plus sur le site.")).toBeTruthy()
+  })
+
+  it('la confirmation de suppression dit que la photo reste en fond', async () => {
+    const user = userEvent.setup()
+    rendre({}, false, {}, { fondDe: ['Contact', 'Accueil'] })
+    await user.click(screen.getByRole('button', { name: 'Supprimer' }))
+    const dialogue = within(screen.getByRole('alertdialog'))
+    expect(dialogue.getByText(/Elle quitte vos réalisations tout de suite, mais reste en fond : Contact, Accueil\./)).toBeTruthy()
+    expect(dialogue.queryByText(/quitte le site tout de suite/)).toBeNull()
   })
 
   it('« Restaurer » appelle l’action puis relit la page', async () => {

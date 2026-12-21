@@ -277,38 +277,41 @@ export function ListeRealisations({
             </svg>
           </summary>
           <div className="flex flex-col gap-2.5 pt-1.5">
-            {corbeille.map((p) => (
-              <div key={p.publicId} className="flex items-center gap-3 rounded-coin border border-dashed border-bordure-champ p-2">
-                <Vignette p={p} taille={56} opacite="opacity-55" />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-[15px] font-semibold text-white">{p.titre.fr}</span>
-                  {!(conservationDepassee(p.corbeilleLe!, maintenant) && gardees.includes(p.publicId)) && (
-                    <span className="text-[13px] leading-[1.35] text-[#969696]">Effacée pour de bon après le {effaceeApres(p.corbeilleLe!)}</span>
-                  )}
-                </span>
-                {/* Passé 30 jours, le serveur refuse : pas de bouton qui échouerait. */}
-                {conservationDepassee(p.corbeilleLe!, maintenant) ? (
-                  gardees.includes(p.publicId) ? (
-                    <span className="max-w-[132px] flex-none text-right text-[13px] leading-[1.35] text-[#969696]">Gardée tant qu&apos;elle sert de fond</span>
+            {corbeille.map((p) => {
+              const gardee = gardees.includes(p.publicId)
+              const depassee = conservationDepassee(p.corbeilleLe!, maintenant)
+              return (
+                <div key={p.publicId} className="flex items-center gap-3 rounded-coin border border-dashed border-bordure-champ p-2">
+                  <Vignette p={p} taille={56} opacite="opacity-55" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-[15px] font-semibold text-white">{p.titre.fr}</span>
+                    {gardee && !depassee && <span className="text-[13px] leading-[1.35] text-[#969696]">Gardée tant qu&apos;elle sert de fond</span>}
+                    {!gardee && <span className="text-[13px] leading-[1.35] text-[#969696]">Effacée pour de bon après le {effaceeApres(p.corbeilleLe!)}</span>}
+                  </span>
+                  {/* Passé 30 jours, le serveur refuse : pas de bouton qui échouerait. */}
+                  {depassee ? (
+                    gardee ? (
+                      <span className="max-w-[132px] flex-none text-right text-[13px] leading-[1.35] text-[#969696]">Gardée tant qu&apos;elle sert de fond</span>
+                    ) : (
+                      <span className="max-w-[112px] flex-none text-right text-[13px] leading-[1.35] text-[#969696]">Ne peut plus être restaurée.</span>
+                    )
                   ) : (
-                  <span className="max-w-[112px] flex-none text-right text-[13px] leading-[1.35] text-[#969696]">Ne peut plus être restaurée.</span>
-                  )
-                ) : (
-                  <form
-                    action={actions.restaurer.bind(null, nomDepuisPublicId(p.publicId)) as unknown as () => Promise<void>}
-                    onSubmit={(e) => lancer(e, () => actions.restaurer(nomDepuisPublicId(p.publicId)))}
-                  >
-                    <button
-                      type="submit"
-                      disabled={enCours}
-                      className="min-h-11 flex-none disabled:cursor-wait disabled:opacity-70 cursor-pointer rounded-coin border border-texte bg-transparent px-3.5 text-[15px] font-medium text-white"
+                    <form
+                      action={actions.restaurer.bind(null, nomDepuisPublicId(p.publicId)) as unknown as () => Promise<void>}
+                      onSubmit={(e) => lancer(e, () => actions.restaurer(nomDepuisPublicId(p.publicId)))}
                     >
-                      Restaurer
-                    </button>
-                  </form>
-                )}
-              </div>
-            ))}
+                      <button
+                        type="submit"
+                        disabled={enCours}
+                        className="min-h-11 flex-none disabled:cursor-wait disabled:opacity-70 cursor-pointer rounded-coin border border-texte bg-transparent px-3.5 text-[15px] font-medium text-white"
+                      >
+                        Restaurer
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )
+            })}
             <p className="m-0 text-[13px] leading-[1.45] text-[#969696]">
               Une photo supprimée quitte le site tout de suite. Vous pouvez la restaurer pendant 30 jours.
             </p>
