@@ -65,12 +65,18 @@ describe('catalogue', () => {
     expect(SEUILS.contact).toBe(1600)
     expect(SEUILS.toiture).toBe(800)
     expect(SEUILS.rappel).toBe(800)
+    expect(SEUILS.realisations).toBe(1600)
   })
 
-  it('les groupes couvrent les 14 clés, une fois chacune, métiers dans l’ordre de METIERS', () => {
+  it('le groupe « Pages » et l’emplacement du haut de la page Réalisations', () => {
+    expect(GROUPES.find((g) => g.nom === 'Pages')?.cles).toEqual(['services', 'realisations', 'contact'])
+    expect(EMPLACEMENTS.realisations).toEqual({ nom: 'Réalisations', ou: 'Haut de la page Réalisations' })
+  })
+
+  it('les groupes couvrent les 15 clés, une fois chacune, métiers dans l’ordre de METIERS', () => {
     const toutes = GROUPES.flatMap((g) => g.cles)
     expect([...toutes].sort()).toEqual(Object.keys(IMAGES).sort())
-    expect(new Set(toutes).size).toBe(14)
+    expect(new Set(toutes).size).toBe(15)
     expect(GROUPES.find((g) => g.nom === 'Métiers')?.cles).toEqual(METIERS.map((m) => m.image))
     for (const cle of toutes) expect(EMPLACEMENTS[cle].nom).not.toBe('')
   })

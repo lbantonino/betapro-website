@@ -15,20 +15,20 @@ const choix = (publicId: string): ChoixPhoto => ({
 })
 
 describe('ListePhotosSite', () => {
-  it('montre les 3 groupes et les 14 photos, chacune vers sa fiche', () => {
+  it('montre les 3 groupes et les 15 photos, chacune vers sa fiche', () => {
     render(<ListePhotosSite choix={{}} />)
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.firstChild?.textContent)).toEqual(['Accueil', 'Pages', 'Métiers'])
     const liens = screen.getAllByRole('link')
-    expect(liens).toHaveLength(14)
+    expect(liens).toHaveLength(15)
     expect(liens[0]).toHaveAttribute('href', '/admin/photos/heros')
     expect(screen.getByText('4 photos')).toBeVisible()
-    expect(screen.getByText('2 photos')).toBeVisible()
+    expect(screen.getByText('3 photos')).toBeVisible()
     expect(screen.getByText('8 photos')).toBeVisible()
   })
 
   it('sans choix, toutes les photos sont des photos de démo', () => {
     render(<ListePhotosSite choix={{}} />)
-    expect(screen.getAllByText('Photo de démo')).toHaveLength(14)
+    expect(screen.getAllByText('Photo de démo')).toHaveLength(15)
     expect(screen.queryByText('Votre photo')).toBeNull()
   })
 
@@ -43,6 +43,6 @@ describe('ListePhotosSite', () => {
     // Revenue à la photo de démo : elle redevient « de démo ».
     expect(within(screen.getByRole('link', { name: /Carrelage/ })).getByText('Photo de démo')).toBeVisible()
     expect(screen.getAllByText('Votre photo')).toHaveLength(1)
-    expect(screen.getAllByText('Photo de démo')).toHaveLength(13)
+    expect(screen.getAllByText('Photo de démo')).toHaveLength(14)
   })
 })

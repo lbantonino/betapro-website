@@ -83,7 +83,7 @@ test('un vrai lien de connexion ouvre la session, sans message d’erreur', asyn
   await expect(page.getByText(PROBLEME)).toHaveCount(0)
 })
 
-test('avec une session : l’accueil, les trois liens et les 14 photos du site', async ({ page, context }) => {
+test('avec une session : l’accueil, les trois liens et les 15 photos du site', async ({ page, context }) => {
   await ouvrirSession(context)
   await page.goto('/admin')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Bonjour ${CLIENT.prenom}`)
@@ -97,7 +97,7 @@ test('avec une session : l’accueil, les trois liens et les 14 photos du site',
   for (const groupe of ['Accueil', 'Pages', 'Métiers']) {
     await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^${groupe}`) })).toBeVisible()
   }
-  await expect(page.locator('main a[href^="/admin/photos/"]')).toHaveCount(14)
+  await expect(page.locator('main a[href^="/admin/photos/"]')).toHaveCount(15)
 })
 
 test('« Déconnecter tous les appareils » ramène à la connexion, sans erreur', async ({ page, context }) => {

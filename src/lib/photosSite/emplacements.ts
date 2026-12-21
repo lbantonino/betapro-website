@@ -10,6 +10,7 @@ export const SEUILS: Record<CleImage, number> = {
   herosRenover: 1600,
   herosFinir: 1600,
   services: 1600,
+  realisations: 1600,
   contact: 1600,
   rappel: 800,
   grosOeuvre: 800,
@@ -24,7 +25,7 @@ export const SEUILS: Record<CleImage, number> = {
 
 export const GROUPES: { nom: 'Accueil' | 'Pages' | 'Métiers'; cles: CleImage[] }[] = [
   { nom: 'Accueil', cles: ['heros', 'herosRenover', 'herosFinir', 'rappel'] },
-  { nom: 'Pages', cles: ['services', 'contact'] },
+  { nom: 'Pages', cles: ['services', 'realisations', 'contact'] },
   {
     nom: 'Métiers',
     cles: ['grosOeuvre', 'toiture', 'carrelage', 'plomberie', 'electricite', 'plafonnage', 'constructionNeuve', 'renovationComplete'],
@@ -40,6 +41,7 @@ export const EMPLACEMENTS: Record<CleImage, { nom: string; ou: string }> = {
   herosFinir: { nom: 'Héros « Finir »', ou: '3e photo du haut de l’accueil' },
   rappel: { nom: 'Être rappelé', ou: 'Section « Être rappelé » de l’accueil et des pages des métiers' },
   services: { nom: 'Construire', ou: 'Carte « Construire » de l’accueil, haut de la page Services' },
+  realisations: { nom: 'Réalisations', ou: 'Haut de la page Réalisations' },
   contact: { nom: 'Contact', ou: 'Haut de la page Contact' },
   grosOeuvre: { nom: 'Gros œuvre et maçonnerie', ou: OU_METIER },
   toiture: { nom: 'Toiture', ou: OU_METIER },

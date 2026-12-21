@@ -4,7 +4,7 @@ import { dependancesPhotosSite } from '@/lib/admin/dependances'
 import { exigerSession } from '@/lib/admin/serveur'
 import { lireChoix } from '@/lib/photosSite/choix'
 
-/* Les 14 photos fixes du site, lues à neuf à chaque visite. */
+/* Les 15 photos fixes du site, lues à neuf à chaque visite. */
 export default async function PagePhotosDuSite() {
   await exigerSession()
   const choix = await lireChoix(dependancesPhotosSite().stockage)
@@ -24,7 +24,7 @@ export default async function PagePhotosDuSite() {
         <div className="flex flex-col gap-1.5">
           <h1 className="titre m-0 text-[34px] leading-[1.05]">Photos du site</h1>
           <p className="m-0 text-[15px] leading-[1.45] text-texte">
-            14 photos. Touchez-en une pour la remplacer. Une photo du site ne peut pas être supprimée.
+            15 photos. Touchez-en une pour la remplacer. Une photo du site ne peut pas être supprimée.
           </p>
         </div>
         <ListePhotosSite choix={choix} />

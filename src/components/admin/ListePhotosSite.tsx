@@ -39,7 +39,7 @@ function Ligne({ cle, choix }: { cle: CleImage; choix: ChoixPhoto | undefined })
   )
 }
 
-/* Les 14 photos fixes du site, en trois groupes. */
+/* Les 15 photos fixes du site, en trois groupes. */
 export function ListePhotosSite({ choix }: { choix: Partial<Record<CleImage, ChoixPhoto>> }) {
   return (
     <>

@@ -11,6 +11,7 @@ export type CleImage =
   | 'rappel'
   | 'contact'
   | 'services'
+  | 'realisations'
   | 'grosOeuvre'
   | 'toiture'
   | 'carrelage'
@@ -73,6 +74,13 @@ export const IMAGES: Record<CleImage, ImageFixe> = {
     alt: {
       fr: 'Maçon qui pose des blocs de béton au mortier',
       nl: 'Metselaar die betonblokken met mortel legt',
+    },
+  },
+  realisations: {
+    publicId: 'betapro/site/cuisine',
+    alt: {
+      fr: 'Cuisine blanche ouverte, avec îlot central et plancher en bois',
+      nl: 'Witte open keuken met kookeiland en houten vloer',
     },
   },
   grosOeuvre: {

@@ -16,7 +16,7 @@ export default async function Page() {
   const [photos, images] = await Promise.all([photosDuSite(), imagesDuSite()])
   if (!galerieVisible(photos)) notFound()
   return (
-    <PageSite langue="fr" page="realisations" surPhoto={false} galerieVisible images={images}>
+    <PageSite langue="fr" page="realisations" surPhoto galerieVisible images={images}>
       <VueRealisations langue="fr" photos={photos} images={images} />
     </PageSite>
   )
