@@ -297,6 +297,11 @@ describe('actions de l’admin', () => {
     rienNaBouge()
   })
 
+  it('deplacerAction : un sens autre que -1 ou 1 est refusé sans écriture', async () => {
+    expect(await deplacerAction('b', 2 as never, { liste: 'galerie', metier: null })).toEqual({ etat: 'erreur_technique' })
+    rienNaBouge()
+  })
+
   it('un refus de la logique ne rafraîchit pas le site', async () => {
     expect(await corbeilleAction('inconnue')).toEqual({ etat: 'refuse', raison: 'introuvable' })
     expect(etat.updateTag).not.toHaveBeenCalled()
