@@ -26,6 +26,12 @@ describe('VueContact', () => {
     expect(screen.getByRole('link', { name: 'Demander un devis' })).toHaveAttribute('href', '#devis')
   })
 
+  it('garde les coordonnées sur une seule colonne, la carte ne dépassant pas 420 px', () => {
+    render(<VueContact langue="fr" images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} />)
+    const liste = screen.getByRole('complementary', { name: 'Nos coordonnées' }).querySelector('dl')!
+    expect(liste.className).not.toMatch(/grid-cols-2/)
+  })
+
   it('affiche les horaires et l’itinéraire vers le siège', () => {
     render(<VueContact langue="fr" images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} />)
     expect(screen.getByRole('link', { name: 'Itinéraire' })).toHaveAttribute(
