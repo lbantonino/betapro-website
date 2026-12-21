@@ -9,7 +9,7 @@ const classeCase =
   'flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[13px] font-semibold text-white no-underline'
 
 /* La barre fixée en bas des petits écrans : appeler, être rappelé, WhatsApp.
-   Tant que le numéro est inconnu, les liens qui en dépendent restent inactifs. */
+   Sans numéro WhatsApp, la case WhatsApp n'est pas affichée. */
 export function BarreMobile({ langue, coordonnees }: { langue: Langue; coordonnees: Coordonnees }) {
   const t = TEXTES[langue].barreMobile
   const tel = lienTelephone(coordonnees)
@@ -28,16 +28,12 @@ export function BarreMobile({ langue, coordonnees }: { langue: Langue; coordonne
         <IconeRappel />
         <span>{t.rappel}</span>
       </Link>
-      <a
-        href={whatsapp ?? undefined}
-        aria-disabled={whatsapp ? undefined : 'true'}
-        target={whatsapp ? '_blank' : undefined}
-        rel={whatsapp ? 'noopener' : undefined}
-        className={classeCase}
-      >
-        <IconeWhatsApp />
-        <span>{t.whatsapp}</span>
-      </a>
+      {whatsapp && (
+        <a href={whatsapp} target="_blank" rel="noopener" className={classeCase}>
+          <IconeWhatsApp />
+          <span>{t.whatsapp}</span>
+        </a>
+      )}
     </nav>
   )
 }

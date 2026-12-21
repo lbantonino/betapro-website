@@ -36,4 +36,16 @@ describe('VueContact', () => {
     expect(screen.getByText('Du lundi au vendredi, 07:00 à 16:30')).toBeVisible()
     expect(document.body.textContent).not.toContain('[')
   })
+
+  it('sans WhatsApp, aucun bouton WhatsApp', () => {
+    render(<VueContact langue="fr" images={IMAGES} coordonnees={{ ...COORDONNEES_PAR_DEFAUT, whatsappE164: null }} />)
+    expect(screen.queryByText('WhatsApp')).toBeNull()
+  })
+
+  it('sans e-mail, la ligne E-mail disparaît', () => {
+    render(<VueContact langue="fr" images={IMAGES} coordonnees={{ ...COORDONNEES_PAR_DEFAUT, email: '' }} />)
+    const coordonnees = within(screen.getByRole('complementary', { name: 'Nos coordonnées' }))
+    expect(coordonnees.queryByText('E-mail')).toBeNull()
+    expect(document.querySelector('a[href^="mailto:"]')).toBeNull()
+  })
 })

@@ -64,8 +64,8 @@ export async function enregistrerCoordonnees(s: SaisieCoordonnees, d: Dependance
   const commune = s.commune.trim()
   const horairesFr = s.horairesFr.trim()
   const horairesNlSaisi = s.horairesNl.trim()
-  // Un e-mail vide est permis : l'élément disparaît du site.
-  if (email !== '' && !EMAIL.test(email)) return refus('email_invalide')
+  // L'e-mail est obligatoire : il est affiché sur le site.
+  if (!EMAIL.test(email)) return refus('email_invalide')
   if (!CODE_POSTAL.test(codePostal)) return refus('code_postal_invalide')
   if (!commune || !horairesFr) return refus('texte_manquant')
   if ([email, adresse, commune, horairesFr, horairesNlSaisi].some((t) => t.length > TEXTE_MAX)) return refus('texte_trop_long')

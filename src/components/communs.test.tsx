@@ -229,7 +229,25 @@ describe('PageSite', () => {
         <p>x</p>
       </PageSite>,
     )
-    expect(screen.getByText('WhatsApp').closest('a')).not.toHaveAttribute('href')
+    expect(screen.queryByText('WhatsApp')).toBeNull()
+    expect(screen.getByText('Appeler')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Être rappelé' })).toBeVisible()
+  })
+
+  it('ne rend jamais de lien mailto sans e-mail dans le pied de page', () => {
+    render(
+      <PageSite
+        langue="fr"
+        page="accueil"
+        surPhoto
+        galerieVisible={false}
+        images={IMAGES}
+        coordonnees={{ ...COORDONNEES_PAR_DEFAUT, email: '' }}
+      >
+        <p>x</p>
+      </PageSite>,
+    )
+    expect(document.querySelector('a[href^="mailto:"]')).toBeNull()
   })
 
   it('parle néerlandais sur les pages néerlandaises', () => {

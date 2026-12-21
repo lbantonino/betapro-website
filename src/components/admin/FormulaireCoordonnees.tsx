@@ -18,7 +18,7 @@ const EXEMPLE = 'Écrivez un numéro belge, par exemple 0470 12 34 56.'
 const MESSAGES: Record<Extract<ResultatCoordonnees, { etat: 'refuse' }>['raison'], string> = {
   telephone_invalide: `Ce numéro de téléphone n’est pas valable. ${EXEMPLE}`,
   whatsapp_invalide: `Ce numéro WhatsApp n’est pas valable. ${EXEMPLE}`,
-  email_invalide: 'Cette adresse e-mail n’est pas valable.',
+  email_invalide: 'Écrivez une adresse e-mail valide, elle est affichée sur le site.',
   code_postal_invalide: 'Le code postal a quatre chiffres, par exemple 1700.',
   texte_manquant: 'Remplissez la commune et les horaires.',
   texte_trop_long: 'Un texte est trop long : 120 caractères au plus par champ.',

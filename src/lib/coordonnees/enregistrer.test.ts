@@ -78,13 +78,15 @@ describe('enregistrerCoordonnees : refus', () => {
     expect(await autre.stockage.lire(CLE_COORDONNEES)).toBeNull()
   })
 
-  it('l’e-mail peut être vide (élément caché), sinon il doit être une adresse', async () => {
-    const { d, stockage } = monde()
-    expect(await enregistrerCoordonnees(base({ email: '   ' }), d)).toEqual({ etat: 'ok' })
-    expect((await lireCoordonnees(stockage))?.email).toBe('')
-    for (const e of ['abc', 'a@b', 'a b@c.be', '@c.be']) {
-      expect(await enregistrerCoordonnees(base({ email: e }), monde().d)).toEqual(refuse('email_invalide'))
+  it('l’e-mail est obligatoire et doit être une adresse, sans écriture ni traduction sinon', async () => {
+    for (const e of ['', '   ', 'abc', 'a@b', 'a b@c.be', '@c.be']) {
+      const { d, stockage } = monde()
+      expect(await enregistrerCoordonnees(base({ email: e }), d)).toEqual(refuse('email_invalide'))
+      expect(await stockage.lire(CLE_COORDONNEES)).toBeNull()
     }
+    const { d, stockage } = monde()
+    expect(await enregistrerCoordonnees(base({ email: ' a@b.be ' }), d)).toEqual({ etat: 'ok' })
+    expect((await lireCoordonnees(stockage))?.email).toBe('a@b.be')
   })
 
   it('le code postal belge a quatre chiffres, sans zéro au début', async () => {

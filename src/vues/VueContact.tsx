@@ -18,19 +18,6 @@ import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import type { ImagesSite } from '@/lib/photosSite/choix'
 
-/* Un lien qui reste inactif (sans adresse) tant que sa valeur est inconnue. */
-function LienSiConnu({ href, children, className }: { href: string | null; children: React.ReactNode; className?: string }) {
-  return (
-    <a
-      href={href ?? undefined}
-      aria-disabled={href ? undefined : 'true'}
-      className={`${className ?? ''} ${href ? '' : 'cursor-not-allowed opacity-50'}`}
-    >
-      {children}
-    </a>
-  )
-}
-
 /* Les coordonnées, dans une carte en verre fumé posée sur la photo du
    haut de page. */
 function CarteCoordonnees({ langue, coordonnees }: { langue: Langue; coordonnees: Coordonnees }) {
@@ -62,18 +49,16 @@ function CarteCoordonnees({ langue, coordonnees }: { langue: Langue; coordonnees
             )}
           </dd>
         </div>
-        <div>
-          <dt className="text-[13px] text-texte-2">{c.email}</dt>
-          <dd className="m-0 mt-0.5 font-semibold break-all">
-            {email ? (
+        {email && (
+          <div>
+            <dt className="text-[13px] text-texte-2">{c.email}</dt>
+            <dd className="m-0 mt-0.5 font-semibold break-all">
               <a href={email} className={lienTexte}>
                 {coordonnees.email}
               </a>
-            ) : (
-              coordonnees.email
-            )}
-          </dd>
-        </div>
+            </dd>
+          </div>
+        )}
         <div>
           <dt className="text-[13px] text-texte-2">{c.adresse}</dt>
           <dd className="m-0 mt-0.5">
@@ -99,13 +84,15 @@ function CarteCoordonnees({ langue, coordonnees }: { langue: Langue; coordonnees
           <dd className="m-0 mt-0.5">{ENTREPRISE.bce}</dd>
         </div>
       </dl>
-      <LienSiConnu
-        href={whatsapp}
-        className="mt-6 flex min-h-12 items-center justify-center gap-2.5 rounded-coin border border-white/20 text-base font-semibold text-white no-underline transition-colors hover:border-white hover:bg-white/5"
-      >
-        <IconeWhatsApp />
-        <span>{t.boutons.whatsapp}</span>
-      </LienSiConnu>
+      {whatsapp && (
+        <a
+          href={whatsapp}
+          className="mt-6 flex min-h-12 items-center justify-center gap-2.5 rounded-coin border border-white/20 text-base font-semibold text-white no-underline transition-colors hover:border-white hover:bg-white/5"
+        >
+          <IconeWhatsApp />
+          <span>{t.boutons.whatsapp}</span>
+        </a>
+      )}
     </aside>
   )
 }

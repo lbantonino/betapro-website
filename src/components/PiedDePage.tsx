@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { adressePostale, ENTREPRISE, lienTelephone, telephoneAffiche, type Coordonnees } from '@/content/entreprise'
+import { adressePostale, ENTREPRISE, lienEmail, lienTelephone, telephoneAffiche, type Coordonnees } from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import { LANGUES, LOCALE } from '@/lib/i18n'
 import { alternatives, chemin } from '@/lib/routes'
@@ -15,7 +15,7 @@ type Props = ContextePage & { galerieVisible: boolean; coordonnees: Coordonnees 
 export function PiedDePage({ langue, page, metier, galerieVisible, coordonnees }: Props) {
   const t = TEXTES[langue].piedDePage
   const tel = lienTelephone(coordonnees)
-  const emailConnu = !coordonnees.email.includes('[')
+  const email = lienEmail(coordonnees)
   const autre = LANGUES.find((l) => l !== langue)!
   const titre = 'mb-3 text-[15px] font-semibold text-white'
   return (
@@ -55,15 +55,13 @@ export function PiedDePage({ langue, page, metier, galerieVisible, coordonnees }
                 telephoneAffiche(coordonnees)
               )}
             </p>
-            <p className="m-0">
-              {emailConnu ? (
-                <a href={`mailto:${coordonnees.email}`} className="hover:text-white">
+            {email && (
+              <p className="m-0">
+                <a href={email} className="hover:text-white">
                   {coordonnees.email}
                 </a>
-              ) : (
-                coordonnees.email
-              )}
-            </p>
+              </p>
+            )}
             <p className="m-0">{adressePostale(coordonnees)}</p>
           </div>
           <div>
