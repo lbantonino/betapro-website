@@ -166,7 +166,7 @@ export function ListeRealisations({
         <p className="m-0 text-[15px] text-[#969696]">{`${actives.length} photo${s}, ${surLeSite} sur le site`}</p>
       </div>
 
-      <FiltreMetier filtre={filtre} />
+      <FiltreMetier filtre={filtre} chemin="/admin/realisations" />
 
       <p className="m-0 text-sm leading-[1.45] text-[#969696]">
         Les flèches changent l&apos;ordre sur le site. Touchez une photo pour la modifier, la masquer ou la supprimer.

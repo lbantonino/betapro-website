@@ -1,0 +1,42 @@
+import Link from 'next/link'
+import { IMAGES, type CleImage } from '@/content/images'
+import { METIERS } from '@/content/metiers'
+import { cheminEcran, ecranDuService, retourVers } from '@/lib/admin/ecrans'
+import { dansListe } from '@/lib/photos/selection'
+import type { Photo } from '@/lib/photos/types'
+import { urlImage } from '@/lib/photos/url'
+import type { ChoixPhoto } from '@/lib/photosSite/choix'
+import { LignePhotoFixe } from '../LignePhotoFixe'
+import { SectionAdmin } from '../SectionAdmin'
+import { CadreEcran, classeCarte, Fleche, pluriel } from './CadreEcran'
+
+type Choix = Partial<Record<CleImage, ChoixPhoto>>
+
+/* La page Services : sa photo du haut, puis un lien par service. photos : les
+   réalisations, ou null si elles n'ont pas pu être lues (les comptes se taisent). */
+export function EcranServices({ choix, photos }: { choix: Choix; photos: Photo[] | null }) {
+  return (
+    <CadreEcran retour={retourVers('menu', 'menu')} titre="Services">
+      <SectionAdmin titre="Haut de page">
+        <LignePhotoFixe cle="services" choix={choix.services} ecran="services" />
+      </SectionAdmin>
+      <SectionAdmin titre="Les services">
+        {METIERS.map((m) => {
+          const publicId = choix[m.image]?.publicId ?? IMAGES[m.image].publicId
+          const n = photos?.filter((p) => !p.corbeilleLe && dansListe(p, { liste: 'service', metier: m.id })).length
+          return (
+            <Link key={m.id} href={cheminEcran(ecranDuService(m.id))} className={classeCarte}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- vignette Cloudinary de l'admin */}
+              <img src={urlImage(publicId, { largeur: 112, hauteur: 112 })} alt="" width={56} height={56} className="size-14 flex-none rounded-[4px] object-cover" />
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="text-base leading-tight font-semibold">{m.nom.fr}</span>
+                {n !== undefined && <span className="text-sm text-texte-2">{`${pluriel(n, 'réalisation')} sur la page`}</span>}
+              </span>
+              <Fleche />
+            </Link>
+          )
+        })}
+      </SectionAdmin>
+    </CadreEcran>
+  )
+}

@@ -1,5 +1,5 @@
 import type { CleImage } from '@/content/images'
-import { METIERS, metierParId, type MetierId } from '@/content/metiers'
+import { estMetier, METIERS, metierParId, type MetierId } from '@/content/metiers'
 
 /* Les écrans de l'admin rangés comme le site, et les endroits où s'affiche
    chaque photo fixe. Module sans code serveur : les écrans du navigateur
@@ -131,4 +131,9 @@ export function ecranPrincipal(cle: CleImage): EcranAdmin {
 
 export function clesDeLEcran(e: EcranAdmin): CleImage[] {
   return (Object.keys(LIEUX) as CleImage[]).filter((cle) => LIEUX[cle].some((l) => l.ecran === e))
+}
+
+/* Le métier d'une adresse /admin/site/services/<id> : seulement un métier connu. */
+export function metierDeLAdresse(s: string): MetierId | null {
+  return estMetier(s) ? s : null
 }
