@@ -266,7 +266,6 @@ describe('PageSite', () => {
       <PageSite
         langue="fr"
         page="accueil"
-       
         galerieVisible={false}
         images={IMAGES}
         coordonnees={{ ...COORDONNEES_PAR_DEFAUT, whatsappE164: null }}
@@ -284,7 +283,6 @@ describe('PageSite', () => {
       <PageSite
         langue="fr"
         page="accueil"
-       
         galerieVisible={false}
         images={IMAGES}
         coordonnees={{ ...COORDONNEES_PAR_DEFAUT, email: '' }}
