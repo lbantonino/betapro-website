@@ -38,6 +38,8 @@ function gardeeJusquau(iso: string): string {
   return fin.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', timeZone: fuseau })
 }
 
+const classeBoutonSecondaire =
+  'flex min-h-[52px] items-center justify-center rounded-coin border border-bordure-champ bg-transparent text-base font-medium text-white'
 const classeChamp =
   'min-h-[50px] w-full rounded-coin border border-bordure-champ bg-[#0e0d0d] px-3.5 text-base text-white focus:border-white focus:outline-none'
 
@@ -146,7 +148,10 @@ export function FichePhotoSite({
               <circle cx="9" cy="10" r="2" />
               <path d="m21 16-5-5-9 9" />
             </svg>
-            Remplacer la photo
+            Envoyer une nouvelle photo
+          </Link>
+          <Link href={`/admin/photos/${cle}/remplacer?depuis=mes-photos`} className={`${classeBoutonSecondaire} no-underline`}>
+            Choisir parmi mes photos
           </Link>
           {choix?.avant && !conservationDepassee(choix.avant.remplaceeLe, new Date()) && (
             <div className="flex items-center gap-3 rounded-coin border border-bordure p-2">

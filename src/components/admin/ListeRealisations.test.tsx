@@ -39,14 +39,14 @@ function rendre(
   photos: Photo[],
   filtre: MetierId | null = null,
   sur: Partial<ActionsListe> = {},
-  { demoVisibles = true, maintenant = MAINTENANT }: { demoVisibles?: boolean; maintenant?: Date } = {},
+  { demoVisibles = true, maintenant = MAINTENANT, gardees = [] }: { demoVisibles?: boolean; maintenant?: Date; gardees?: string[] } = {},
 ) {
   const actions = {
     deplacer: vi.fn<ActionsListe['deplacer']>(async () => ({ etat: 'ok' })),
     restaurer: vi.fn<ActionsListe['restaurer']>(async () => ({ etat: 'ok' })),
     ...sur,
   }
-  render(<ListeRealisations photos={photos} filtre={filtre} actions={actions} demoVisibles={demoVisibles} maintenant={maintenant} />)
+  render(<ListeRealisations photos={photos} filtre={filtre} actions={actions} demoVisibles={demoVisibles} maintenant={maintenant} gardees={gardees} />)
   return actions
 }
 
@@ -136,6 +136,25 @@ describe('ListeRealisations', () => {
     rendre([...trois, demoPubliee])
     expect(screen.getByText('4 photos, 3 sur le site')).toBeTruthy()
     expect(within(screen.getAllByRole('listitem')[3]).getByText('Publiée')).toBeTruthy()
+  })
+
+  it('passé 30 jours, une photo qui sert encore de fond est « Gardée », sans « Restaurer » ni « Ne peut plus »', () => {
+    const gardee = photo('f', 'Façade ouest', { corbeilleLe: '2026-11-01T10:00:00.000Z' })
+    const autre = photo('g', 'Toit plat', { corbeilleLe: '2026-11-01T10:00:00.000Z' })
+    rendre([gardee, autre], null, {}, { gardees: ['betapro/realisations/f'] })
+    const ligne = screen.getByText('Façade ouest').closest('div')!
+    expect(within(ligne).getByText("Gardée tant qu'elle sert de fond")).toBeVisible()
+    expect(within(ligne).queryByRole('button', { name: 'Restaurer' })).toBeNull()
+    expect(within(ligne).queryByText('Ne peut plus être restaurée.')).toBeNull()
+    expect(within(ligne).queryByText(/Effacée pour de bon/)).toBeNull()
+    expect(within(screen.getByText('Toit plat').closest('div')!).queryByText("Gardée tant qu'elle sert de fond")).toBeNull()
+  })
+
+  it('une photo récente à la corbeille garde son délai et « Restaurer », même si elle sert de fond', () => {
+    const recente = photo('d', 'Salle de bain grise', { corbeilleLe: '2026-12-10T10:00:00.000Z' })
+    rendre([recente], null, {}, { gardees: ['betapro/realisations/d'] })
+    expect(screen.getByRole('button', { name: 'Restaurer' })).toBeVisible()
+    expect(screen.queryByText("Gardée tant qu'elle sert de fond")).toBeNull()
   })
 
   it('sans photo à la corbeille, la section est absente', () => {

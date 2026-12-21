@@ -113,12 +113,15 @@ export function ListeRealisations({
   actions,
   demoVisibles,
   maintenant,
+  gardees,
 }: {
   photos: Photo[]
   filtre: MetierId | null
   actions: ActionsListe
   demoVisibles: boolean
   maintenant: Date
+  /* Les identifiants des photos qu'un emplacement du site utilise encore. */
+  gardees: string[]
 }) {
   const router = useRouter()
   const [enCours, setEnCours] = useState(false)
@@ -279,11 +282,17 @@ export function ListeRealisations({
                 <Vignette p={p} taille={56} opacite="opacity-55" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-[15px] font-semibold text-white">{p.titre.fr}</span>
-                  <span className="text-[13px] leading-[1.35] text-[#969696]">Effacée pour de bon après le {effaceeApres(p.corbeilleLe!)}</span>
+                  {!(conservationDepassee(p.corbeilleLe!, maintenant) && gardees.includes(p.publicId)) && (
+                    <span className="text-[13px] leading-[1.35] text-[#969696]">Effacée pour de bon après le {effaceeApres(p.corbeilleLe!)}</span>
+                  )}
                 </span>
                 {/* Passé 30 jours, le serveur refuse : pas de bouton qui échouerait. */}
                 {conservationDepassee(p.corbeilleLe!, maintenant) ? (
+                  gardees.includes(p.publicId) ? (
+                    <span className="max-w-[132px] flex-none text-right text-[13px] leading-[1.35] text-[#969696]">Gardée tant qu&apos;elle sert de fond</span>
+                  ) : (
                   <span className="max-w-[112px] flex-none text-right text-[13px] leading-[1.35] text-[#969696]">Ne peut plus être restaurée.</span>
+                  )
                 ) : (
                   <form
                     action={actions.restaurer.bind(null, nomDepuisPublicId(p.publicId)) as unknown as () => Promise<void>}

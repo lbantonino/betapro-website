@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CleImage } from '@/content/images'
 import type { SignatureEnvoi } from '@/lib/photos/types'
-import { FormulaireRemplacement, type Envoi } from './FormulaireRemplacement'
+import { FormulaireRemplacement, type Envoi, type PhotoChoisissable } from './FormulaireRemplacement'
 
 const SIGNATURE: SignatureEnvoi = {
   cloudName: 'demo',
@@ -26,8 +26,16 @@ function faux(surcharge: Partial<Envoi> = {}) {
   }
 }
 
-function rendre(envoyer: Envoi, cle: CleImage = 'heros', traductionEpuisee = false) {
-  return render(<FormulaireRemplacement cle={cle} traductionEpuisee={traductionEpuisee} envoyer={envoyer} />)
+function rendre(envoyer: Envoi, cle: CleImage = 'heros', traductionEpuisee = false, mesPhotos: PhotoChoisissable[] = [], ouvrirMesPhotos = false) {
+  return render(
+    <FormulaireRemplacement
+      cle={cle}
+      traductionEpuisee={traductionEpuisee}
+      envoyer={envoyer}
+      mesPhotos={mesPhotos}
+      ouvrirMesPhotos={ouvrirMesPhotos}
+    />,
+  )
 }
 
 async function choisir(user: ReturnType<typeof userEvent.setup>) {
@@ -269,5 +277,61 @@ describe('FormulaireRemplacement', () => {
     await choisir(user)
     expect(await screen.findByText('Cette photo dépasse 10 Mo, même réduite. Choisissez-en une autre.')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull()
+  })
+
+  describe('Choisir parmi mes photos', () => {
+    const GRANDE: PhotoChoisissable = { publicId: 'essai/betapro/realisations/cuisine', largeur: 2400, hauteur: 1600, titreFr: 'Cuisine ouverte' }
+    const PETITE: PhotoChoisissable = { publicId: 'essai/betapro/realisations/niche', largeur: 900, hauteur: 600, titreFr: 'Niche' }
+
+    it('sans l’option, la grille est absente et les deux envois de fichier restent', () => {
+      rendre(faux(), 'heros', false, [GRANDE])
+      expect(screen.getByLabelText('Choisir dans la galerie')).toBeInTheDocument()
+      expect(screen.queryByText('Cuisine ouverte')).toBeNull()
+    })
+
+    it('montre la grille avec les titres, grise une photo trop étroite et ne la laisse pas choisir', () => {
+      rendre(faux(), 'heros', false, [GRANDE, PETITE], true)
+      expect(screen.getByRole('button', { name: /Cuisine ouverte/ })).toBeEnabled()
+      const petite = screen.getByRole('button', { name: /Niche/ })
+      expect(petite).toBeDisabled()
+      expect(screen.getByText('Trop petite pour cet endroit')).toBeVisible()
+      expect(screen.getAllByText('Trop petite pour cet endroit')).toHaveLength(1)
+    })
+
+    it("sans réalisation : « Aucune réalisation pour l'instant. »", () => {
+      rendre(faux(), 'heros', false, [], true)
+      expect(screen.getByText("Aucune réalisation pour l'instant.")).toBeVisible()
+    })
+
+    it('choisir une photo passe aux étapes 2 à 4 sans aucun envoi, pré-remplit le texte et envoie son identifiant', async () => {
+      const user = userEvent.setup()
+      const e = faux()
+      rendre(e, 'heros', false, [GRANDE, PETITE], true)
+      await user.click(screen.getByRole('button', { name: /Cuisine ouverte/ }))
+      expect(await screen.findByRole('heading', { name: /Touchez le point important/ })).toBeVisible()
+      expect(screen.getByLabelText('En une phrase')).toHaveValue('Cuisine ouverte')
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+      await waitFor(() =>
+        expect(e.remplacer).toHaveBeenCalledWith('heros', {
+          publicId: 'essai/betapro/realisations/cuisine',
+          position: '50% 50%',
+          altFr: 'Cuisine ouverte',
+        }),
+      )
+      expect(e.signer).not.toHaveBeenCalled()
+      expect(e.televerser).not.toHaveBeenCalled()
+      expect(e.preparer).not.toHaveBeenCalled()
+    })
+
+    it('on peut passer à l’envoi d’un fichier, qui repart alors à neuf', async () => {
+      const user = userEvent.setup()
+      const e = faux()
+      rendre(e, 'heros', false, [GRANDE], true)
+      await user.click(screen.getByRole('button', { name: /Cuisine ouverte/ }))
+      await choisir(user)
+      await user.click(await screen.findByRole('button', { name: 'Enregistrer' }))
+      await waitFor(() => expect(e.televerser).toHaveBeenCalled())
+      expect(e.remplacer).toHaveBeenCalledWith('heros', expect.objectContaining({ publicId: 'essai/betapro/site/nouvelle' }))
+    })
   })
 })

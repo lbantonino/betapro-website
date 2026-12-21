@@ -28,11 +28,12 @@ beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T
 afterEach(() => vi.useRealTimers())
 
 describe('FichePhotoSite', () => {
-  it('sans choix : photo de démo, aucun retour en arrière, lien pour remplacer', () => {
+  it('sans choix : photo de démo, aucun retour en arrière, deux liens pour changer la photo', () => {
     render(<FichePhotoSite cle="heros" choix={null} actions={actions()} />)
     expect(screen.getByText('Photo de démo')).toBeVisible()
     expect(screen.queryByRole('button', { name: "Revenir à la photo d'avant" })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Remplacer la photo' })).toHaveAttribute('href', '/admin/photos/heros/remplacer')
+    expect(screen.getByRole('link', { name: 'Envoyer une nouvelle photo' })).toHaveAttribute('href', '/admin/photos/heros/remplacer')
+    expect(screen.getByRole('link', { name: 'Choisir parmi mes photos' })).toHaveAttribute('href', '/admin/photos/heros/remplacer?depuis=mes-photos')
   })
 
   it('un choix sans photo d’avant : pas de « Revenir »', () => {

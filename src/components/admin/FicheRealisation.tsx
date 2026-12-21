@@ -63,6 +63,7 @@ export function FicheRealisation({
   actions,
   demoVisibles,
   maintenant,
+  fondDe,
 }: {
   photo: Photo
   nom: string
@@ -70,6 +71,8 @@ export function FicheRealisation({
   actions: ActionsFiche
   demoVisibles: boolean
   maintenant: Date
+  /* Les noms des emplacements du site où cette photo sert de fond. */
+  fondDe: string[]
 }) {
   const router = useRouter()
   const [metier, setMetier] = useState<MetierId>(photo.metier)
@@ -224,6 +227,10 @@ export function FicheRealisation({
             </span>
           </div>
           {demoMasquee && <p className="m-0 -mt-2 text-sm leading-[1.45] text-[#969696]">Les photos de démo ne sont plus affichées sur le site.</p>}
+
+          {fondDe.length > 0 && (
+            <p className="m-0 -mt-2 text-sm leading-[1.45] text-texte">Cette photo sert aussi de fond : {fondDe.join(', ')}.</p>
+          )}
 
           {traductionEpuisee && (
             <p role="status" className="m-0 rounded-coin border border-[#f2a0a0] bg-surface px-4 py-3.5 text-[15px] leading-[1.45] text-white">

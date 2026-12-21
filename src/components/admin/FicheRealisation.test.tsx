@@ -32,7 +32,7 @@ function rendre(
   sur: Partial<Photo> = {},
   quota = false,
   actions: Partial<ActionsFiche> = {},
-  { demoVisibles = true }: { demoVisibles?: boolean } = {},
+  { demoVisibles = true, fondDe = [] }: { demoVisibles?: boolean; fondDe?: string[] } = {},
 ) {
   const a: ActionsFiche = {
     modifier: vi.fn(async () => ({ etat: 'ok' as const })),
@@ -49,6 +49,7 @@ function rendre(
       actions={a}
       demoVisibles={demoVisibles}
       maintenant={MAINTENANT}
+      fondDe={fondDe}
     />,
   )
   return a
@@ -57,6 +58,16 @@ function rendre(
 beforeEach(() => vi.clearAllMocks())
 
 describe('FicheRealisation', () => {
+  it('dit où la photo sert aussi de fond', () => {
+    rendre({}, false, {}, { fondDe: ['Contact', 'Héros « Bâtir »'] })
+    expect(screen.getByText('Cette photo sert aussi de fond : Contact, Héros « Bâtir ».')).toBeVisible()
+  })
+
+  it('ne dit rien quand la photo ne sert pas de fond', () => {
+    rendre()
+    expect(screen.queryByText(/sert aussi de fond/)).toBeNull()
+  })
+
   it('affiche les champs remplis et « Traduit automatiquement »', () => {
     rendre()
     expect((screen.getByLabelText('Titre') as HTMLInputElement).value).toBe('Cuisine ouverte')

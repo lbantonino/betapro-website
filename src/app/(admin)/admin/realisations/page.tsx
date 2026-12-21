@@ -5,6 +5,9 @@ import { espaceAdmin } from '@/lib/admin/espace'
 import { exigerSession } from '@/lib/admin/serveur'
 import { chercherRealisations } from '@/lib/photos/chercher'
 import { photosDemoAffichees } from '@/lib/photos/selection'
+import { lireChoix } from '@/lib/photosSite/choix'
+import { publicIdsUtilises } from '@/lib/photosSite/emplacements'
+import { stockageParDefaut } from '@/lib/stockage'
 import { deplacerAction, restaurerAction } from '../actions-realisations'
 
 /* Lue à neuf à chaque visite ; le filtre est dans l'adresse (?metier=…). */
@@ -12,7 +15,15 @@ export default async function PageRealisations({ searchParams }: { searchParams:
   await exigerSession()
   const { metier } = await searchParams
   const filtre = typeof metier === 'string' && estMetier(metier) ? metier : null
-  const photos = await chercherRealisations(espaceAdmin())
+  const espace = espaceAdmin()
+  const photos = await chercherRealisations(espace)
+  /* Les photos qu'un emplacement du site utilise encore, lues à l'instant ; une lecture qui échoue n'en garde aucune. */
+  let gardees: string[] = []
+  try {
+    gardees = [...publicIdsUtilises(await lireChoix(stockageParDefaut(espace.magasin)))]
+  } catch (e) {
+    console.error('Les photos du site ne peuvent pas être lues.', e)
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">
@@ -36,6 +47,7 @@ export default async function PageRealisations({ searchParams }: { searchParams:
         actions={{ deplacer: deplacerAction, restaurer: restaurerAction }}
         demoVisibles={photosDemoAffichees()}
         maintenant={new Date()}
+        gardees={gardees}
       />
     </div>
   )

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CleImage } from '@/content/images'
+import { urlImage } from '@/lib/photos/url'
 import { deplacerPoint, lirePoint, pointDepuisClic, POINT_PAR_DEFAUT } from '@/lib/admin/point'
 import type { NouvellePhoto } from '@/lib/photosSite/choix'
 import type { ResultatAdmin } from '@/lib/admin/realisations'
@@ -13,6 +14,9 @@ import { EMPLACEMENTS, SEUILS } from '@/lib/photosSite/emplacements'
 import { messageTropPetite } from '@/lib/photosSite/messages'
 import { ApercusRecadrage } from './ApercusRecadrage'
 import { classeBoutonPlein } from './CadreAdmin'
+import { GrilleMesPhotos, type PhotoChoisissable } from './GrilleMesPhotos'
+
+export type { PhotoChoisissable }
 
 type Echec = { etat: 'session_expiree' | 'erreur_technique' }
 
@@ -42,7 +46,8 @@ function messageDeRefus(raison: string, cle: CleImage): string {
   return RETENTER
 }
 
-type Choisie = { fichier: File; apercu: string; envoi: Blob; largeur: number | null }
+/* fichier et envoi sont nuls quand la photo vient des réalisations : elle est déjà chez Cloudinary. */
+type Choisie = { fichier: File | null; apercu: string; envoi: Blob | null; largeur: number | null }
 
 const classeChoix =
   'flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-coin border border-bordure-champ bg-surface text-base font-medium text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60'
@@ -79,10 +84,14 @@ export function FormulaireRemplacement({
   cle,
   traductionEpuisee,
   envoyer,
+  mesPhotos,
+  ouvrirMesPhotos,
 }: {
   cle: CleImage
   traductionEpuisee: boolean
   envoyer: Envoi
+  mesPhotos: PhotoChoisissable[]
+  ouvrirMesPhotos: boolean
 }) {
   const [choisie, setChoisie] = useState<Choisie | null>(null)
   const [lourde, setLourde] = useState(false)
@@ -141,6 +150,20 @@ export function FormulaireRemplacement({
     }
   }
 
+  /* Une réalisation : rien à envoyer, son identifiant est déjà celui de Cloudinary. */
+  function choisirRealisation(p: PhotoChoisissable) {
+    ++numeroChoix.current
+    setErreur(null)
+    setEnregistre(false)
+    setLourde(false)
+    if (apercu.current) URL.revokeObjectURL(apercu.current)
+    apercu.current = null
+    envoyee.current = p.publicId
+    setChoisie({ fichier: null, apercu: urlImage(p.publicId, { largeur: 1200, sansRecadrage: true }), envoi: null, largeur: p.largeur })
+    setPosition(POINT_PAR_DEFAUT)
+    setAltFr(p.titreFr)
+  }
+
   function toucher(e: MouseEvent<HTMLDivElement>) {
     setPosition(pointDepuisClic(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY))
     setEnregistre(false)
@@ -174,6 +197,7 @@ export function FormulaireRemplacement({
     try {
       let publicId = envoyee.current
       if (!publicId) {
+        if (!choisie.envoi) return setErreur(RETENTER)
         const signature = await envoyer.signer()
         if ('etat' in signature) return setErreur(signature.etat === 'session_expiree' ? 'session' : RETENTER)
         publicId = await envoyer.televerser(choisie.envoi, signature)
@@ -185,7 +209,7 @@ export function FormulaireRemplacement({
       if (r.etat === 'refuse') {
         if (r.raison === 'nl_manquant') setNlRequis(true)
         // La photo envoyée est refusée : un autre choix partira à neuf.
-        if (r.raison === 'trop_petite' || r.raison === 'hors_dossier') envoyee.current = null
+        if (choisie.envoi && (r.raison === 'trop_petite' || r.raison === 'hors_dossier')) envoyee.current = null
         return setErreur(messageDeRefus(r.raison, cle))
       }
       setErreur(RETENTER)
@@ -224,6 +248,12 @@ export function FormulaireRemplacement({
         <Etape n={1} titre="Choisissez une photo">
           {/* Pendant « Enregistrer », plus de nouveau choix : l'aperçu montré
               resterait celui d'une photo qui n'est pas celle enregistrée. */}
+          {ouvrirMesPhotos && (
+            <div className="flex flex-col gap-2.5">
+              <h3 className="m-0 text-[15px] font-medium text-white">Choisir parmi mes photos</h3>
+              <GrilleMesPhotos photos={mesPhotos} seuil={seuil} desactivee={enCours} onChoisir={choisirRealisation} />
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2.5">
             <label className={classeChoix}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
