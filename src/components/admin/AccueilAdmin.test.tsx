@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AccueilAdmin, type AccueilAdminProps } from './AccueilAdmin'
@@ -13,11 +13,9 @@ function props(sur: Partial<AccueilAdminProps> = {}): AccueilAdminProps {
     role: 'client',
     prenomClient: 'Salvatore',
     expireLe: '2027-01-17T10:00:00.000Z',
-    nbRealisations: 6,
-    nbSurLeSite: 5,
-    vignettesRealisations: ['https://x/1.jpg', 'https://x/2.jpg', 'https://x/3.jpg'],
-    vignettesSite: ['https://x/a.jpg', 'https://x/b.jpg', 'https://x/c.jpg'],
-    nbPhotosSite: 14,
+    galerie: { nb: 12, surLeSite: 9, vignettes: ['https://x/1.jpg', 'https://x/2.jpg', 'https://x/3.jpg'] },
+    vignettesSite: { accueil: ['https://x/a.jpg'], services: ['https://x/b.jpg'], contact: ['https://x/c.jpg'] },
+    nbCorbeille: 0,
     clientBloqueDepuis: null,
     actions: {
       deconnecter: vi.fn(async () => {}),
@@ -29,14 +27,34 @@ function props(sur: Partial<AccueilAdminProps> = {}): AccueilAdminProps {
 }
 
 describe('AccueilAdmin', () => {
-  it('salue la personne, dit jusqu’à quand elle est connectée et mène aux trois pages', () => {
+  it('salue la personne, dit jusqu’à quand elle est connectée et mène aux pages du site, dans l’ordre', () => {
     render(<AccueilAdmin {...props()} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Bonjour Salvatore' })).toBeInTheDocument()
     expect(screen.getByText("Connecté sur ce téléphone jusqu'au 17 janvier 2027.")).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Ajouter des réalisations/ })).toHaveAttribute('href', '/admin/ajouter')
-    expect(screen.getByRole('link', { name: /Mes réalisations/ })).toHaveAttribute('href', '/admin/realisations')
-    expect(screen.getByRole('link', { name: /Photos du site/ })).toHaveAttribute('href', '/admin/photos')
-    expect(screen.getByText('6 photos, 5 sur le site')).toBeInTheDocument()
+    const liens = within(screen.getByRole('navigation', { name: "Menu de l'admin" })).getAllByRole('link')
+    expect(liens.map((a) => a.getAttribute('href'))).toEqual([
+      '/admin/ajouter',
+      '/admin/site/accueil',
+      '/admin/site/services',
+      '/admin/site/realisations',
+      '/admin/site/contact',
+      '/admin/coordonnees',
+    ])
+    expect(liens[0]).toHaveTextContent('Ajouter des réalisations')
+    expect(liens[1]).toHaveTextContent('Accueil13 photos')
+    expect(liens[2]).toHaveTextContent('Services8 services')
+    expect(liens[3]).toHaveTextContent('Réalisations12 photos, 9 sur le site')
+    expect(liens[4]).toHaveTextContent('Contact2 photos')
+    expect(screen.queryByRole('link', { name: /Mes réalisations/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Photos du site/ })).toBeNull()
+  })
+
+  it('« Corbeille (n) » seulement s’il y a des photos à la corbeille', () => {
+    const { unmount } = render(<AccueilAdmin {...props({ nbCorbeille: 2 })} />)
+    expect(screen.getByRole('link', { name: 'Corbeille (2)' })).toHaveAttribute('href', '/admin/corbeille')
+    unmount()
+    render(<AccueilAdmin {...props()} />)
+    expect(screen.queryByRole('link', { name: /Corbeille/ })).toBeNull()
   })
 
   it('propose « Mes coordonnées », avec son sous-titre, vers /admin/coordonnees', () => {
@@ -116,12 +134,11 @@ describe('AccueilAdmin', () => {
   })
 
   it('reste utilisable quand les photos ne se chargent pas : pas de faux 0, menu et déconnexion présents', () => {
-    render(<AccueilAdmin {...props({ nbRealisations: null, nbSurLeSite: null, vignettesSite: null })} />)
-    expect(screen.getAllByText('Impossible de charger les photos pour l’instant.')).toHaveLength(2)
+    render(<AccueilAdmin {...props({ galerie: null, vignettesSite: null })} />)
+    expect(screen.getAllByText('Impossible de charger les photos pour l’instant.')).toHaveLength(4)
     expect(screen.queryByText(/photos?, /)).toBeNull()
     expect(screen.getByRole('link', { name: /Ajouter des réalisations/ })).toHaveAttribute('href', '/admin/ajouter')
-    expect(screen.getByRole('link', { name: /Mes réalisations/ })).toHaveAttribute('href', '/admin/realisations')
-    expect(screen.getByRole('link', { name: /Photos du site/ })).toHaveAttribute('href', '/admin/photos')
+    expect(screen.getByRole('link', { name: /^Réalisations/ })).toHaveAttribute('href', '/admin/site/realisations')
     expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Déconnecter tous les appareils' })).toBeInTheDocument()
   })

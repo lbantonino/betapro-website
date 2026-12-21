@@ -1,11 +1,11 @@
 import { AccueilAdmin } from '@/components/admin/AccueilAdmin'
-import { IMAGES } from '@/content/images'
+import type { CleImage } from '@/content/images'
 import { etatAcces } from '@/lib/admin/acces'
 import { espaceAdmin } from '@/lib/admin/espace'
 import { personnesAutorisees } from '@/lib/admin/personnes'
 import { dependancesAcces, exigerSession } from '@/lib/admin/serveur'
 import { chercherRealisations } from '@/lib/photos/chercher'
-import { photosDemoAffichees, photosVisibles, trierPhotos } from '@/lib/photos/selection'
+import { photosDemoAffichees, photosVisibles, pourGalerie, trierPhotos } from '@/lib/photos/selection'
 import { urlImage } from '@/lib/photos/url'
 import { fusionnerImages, lireChoix } from '@/lib/photosSite/choix'
 import { couperToutAction, deconnecterAction, rouvrirAccesAction } from './actions-acces'
@@ -37,8 +37,10 @@ export default async function PageAccueil() {
   ])
   /* La corbeille ne compte pas : une photo supprimée n'est plus « à Salvatore ». */
   const aGarder = realisations?.filter((p) => !p.corbeilleLe) ?? null
-  const surLeSite = aGarder && photosVisibles(aGarder, { demoVisibles: photosDemoAffichees() })
+  const galerie = aGarder && trierPhotos(aGarder.filter((p) => p.surRealisations))
+  const surLeSite = aGarder && pourGalerie(photosVisibles(aGarder, { demoVisibles: photosDemoAffichees() }))
   const images = choix && fusionnerImages(choix)
+  const vignettes = (cles: CleImage[]) => (images ? cles.map((c) => vignette(images[c].publicId)) : [])
 
   return (
     <AccueilAdmin
@@ -46,13 +48,17 @@ export default async function PageAccueil() {
       role={session.personne.role}
       prenomClient={personnesAutorisees().find((p) => p.role === 'client')?.prenom ?? 'du client'}
       expireLe={session.expireLe}
-      nbRealisations={aGarder?.length ?? null}
-      nbSurLeSite={surLeSite?.length ?? null}
-      vignettesRealisations={trierPhotos(aGarder ?? [])
-        .slice(0, 3)
-        .map((p) => vignette(p.publicId))}
-      vignettesSite={images && [images.heros, images.services, images.grosOeuvre].map((i) => vignette(i.publicId))}
-      nbPhotosSite={Object.keys(IMAGES).length}
+      galerie={
+        galerie && surLeSite && { nb: galerie.length, surLeSite: surLeSite.length, vignettes: galerie.slice(0, 3).map((p) => vignette(p.publicId)) }
+      }
+      vignettesSite={
+        images && {
+          accueil: vignettes(['heros', 'herosRenover', 'herosFinir']),
+          services: vignettes(['grosOeuvre', 'toiture', 'carrelage']),
+          contact: vignettes(['contact', 'rappel']),
+        }
+      }
+      nbCorbeille={realisations?.filter((p) => p.corbeilleLe).length ?? 0}
       clientBloqueDepuis={etat?.clientBloqueDepuis ?? null}
       actions={{ deconnecter: deconnecterAction, couperTout: couperToutAction, rouvrir: rouvrirAccesAction }}
     />

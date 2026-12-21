@@ -1,28 +1,25 @@
 import Link from 'next/link'
+import { METIERS } from '@/content/metiers'
+import { cheminEcran, clesDeLEcran } from '@/lib/admin/ecrans'
 import type { Role } from '@/lib/admin/personnes'
 import { FUSEAU } from '@/lib/temps'
 import { BoutonRouvrir, PiedAccueil, type ActionsAccueilProps } from './ActionsAccueil'
+import { Fleche, INDISPONIBLE, pluriel } from './ecrans/CadreEcran'
 
 export type AccueilAdminProps = {
   prenom: string
   role: Role
   prenomClient: string
   expireLe: string
-  /** null : la lecture a échoué, la carte le dit au lieu d'afficher un faux 0. */
-  nbRealisations: number | null
-  nbSurLeSite: number | null
-  /** Adresses de petites images (3 au plus). */
-  vignettesRealisations: string[]
+  /** null : la lecture a échoué, la carte le dit au lieu d'afficher un faux 0. Vignettes : 3 au plus. */
+  galerie: { nb: number; surLeSite: number; vignettes: string[] } | null
   /** null : les photos fixes n'ont pas pu être lues. */
-  vignettesSite: string[] | null
-  nbPhotosSite: number
+  vignettesSite: { accueil: string[]; services: string[]; contact: string[] } | null
+  /** Réalisations à la corbeille ; 0 cache le lien. */
+  nbCorbeille: number
   clientBloqueDepuis: string | null
   actions: ActionsAccueilProps
 }
-
-const INDISPONIBLE = 'Impossible de charger les photos pour l’instant.'
-
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
 
 function dateLongue(iso: string): string {
   return new Date(iso).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: FUSEAU })
@@ -58,11 +55,17 @@ function Vignettes({ urls }: { urls: string[] }) {
 const classeCarte =
   'flex min-h-[88px] items-center gap-3.5 rounded-coin border border-bordure bg-surface py-0 pr-4 pl-5 text-white no-underline'
 
-function Fleche() {
+/* Une carte du menu : une page du site, son résumé et quelques vignettes. */
+function CartePage({ href, titre, resume, vignettes }: { href: string; titre: string; resume: string | null; vignettes: string[] | null }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#969696" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m9 6 6 6-6 6" />
-    </svg>
+    <Link href={href} className={classeCarte}>
+      <span className="flex flex-1 flex-col gap-1">
+        <span className="text-[19px] font-semibold">{titre}</span>
+        <span className="text-sm text-texte-2">{resume ?? INDISPONIBLE}</span>
+      </span>
+      {resume !== null && vignettes && <Vignettes urls={vignettes} />}
+      <Fleche />
+    </Link>
   )
 }
 
@@ -109,29 +112,30 @@ export function AccueilAdmin(p: AccueilAdminProps) {
             </span>
           </Link>
 
-          <Link href="/admin/realisations" className={classeCarte}>
-            <span className="flex flex-1 flex-col gap-1">
-              <span className="text-[19px] font-semibold">Mes réalisations</span>
-              <span className="text-sm text-texte-2">
-                {p.nbRealisations === null || p.nbSurLeSite === null
-                  ? INDISPONIBLE
-                  : `${pluriel(p.nbRealisations, 'photo')}, ${p.nbSurLeSite} sur le site`}
-              </span>
-            </span>
-            {p.nbRealisations !== null && <Vignettes urls={p.vignettesRealisations} />}
-            <Fleche />
-          </Link>
-
-          <Link href="/admin/photos" className={classeCarte}>
-            <span className="flex flex-1 flex-col gap-1">
-              <span className="text-[19px] font-semibold">Photos du site</span>
-              <span className="text-sm text-texte-2">
-                {p.vignettesSite === null ? INDISPONIBLE : `${p.nbPhotosSite} photos : accueil, pages, métiers`}
-              </span>
-            </span>
-            {p.vignettesSite !== null && <Vignettes urls={p.vignettesSite} />}
-            <Fleche />
-          </Link>
+          <CartePage
+            href={cheminEcran('accueil')}
+            titre="Accueil"
+            resume={p.vignettesSite && pluriel(clesDeLEcran('accueil').length, 'photo')}
+            vignettes={p.vignettesSite?.accueil ?? null}
+          />
+          <CartePage
+            href={cheminEcran('services')}
+            titre="Services"
+            resume={p.vignettesSite && pluriel(METIERS.length, 'service')}
+            vignettes={p.vignettesSite?.services ?? null}
+          />
+          <CartePage
+            href={cheminEcran('realisations')}
+            titre="Réalisations"
+            resume={p.galerie && `${pluriel(p.galerie.nb, 'photo')}, ${p.galerie.surLeSite} sur le site`}
+            vignettes={p.galerie?.vignettes ?? null}
+          />
+          <CartePage
+            href={cheminEcran('contact')}
+            titre="Contact"
+            resume={p.vignettesSite && pluriel(clesDeLEcran('contact').length, 'photo')}
+            vignettes={p.vignettesSite?.contact ?? null}
+          />
           <Link href="/admin/coordonnees" className={classeCarte}>
             <span className="flex flex-1 flex-col gap-1">
               <span className="text-[19px] font-semibold">Mes coordonnées</span>
@@ -140,6 +144,12 @@ export function AccueilAdmin(p: AccueilAdminProps) {
             <Fleche />
           </Link>
         </nav>
+
+        {p.nbCorbeille > 0 && (
+          <Link href="/admin/corbeille" className="flex min-h-11 items-center self-start text-[15px] text-texte-2 underline underline-offset-4 hover:text-white">
+            Corbeille ({p.nbCorbeille})
+          </Link>
+        )}
       </main>
 
       <PiedAccueil role={p.role} prenomClient={p.prenomClient} actions={p.actions} />
