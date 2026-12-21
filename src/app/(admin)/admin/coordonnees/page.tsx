@@ -7,7 +7,8 @@ import { lireCoordonnees } from '@/lib/coordonnees/magasin'
 
 /* « Mes coordonnées », lues à neuf à chaque visite (jamais par le cache du
    site public). Sans valeur enregistrée, ou si la lecture échoue, le formulaire
-   part des coordonnées par défaut. */
+   part des coordonnées par défaut. Après un enregistrement, Next refait la page dans
+   la réponse de l'action : le formulaire reste monté et suit les nouvelles valeurs. */
 export default async function PageCoordonnees() {
   await exigerSession()
   let enregistrees = null
@@ -19,7 +20,6 @@ export default async function PageCoordonnees() {
   const { horairesNlAVerifier, ...c } = enregistrees ?? { ...COORDONNEES_PAR_DEFAUT, horairesNlAVerifier: false }
   return (
     <FormulaireCoordonneesReel
-      key={enregistrees?.modifieLe ?? 'par-defaut'}
       actuelles={{
         telephoneE164: c.telephoneE164,
         whatsappE164: c.whatsappE164,

@@ -15,14 +15,12 @@ const actuelles = (sur: Partial<Actuelles> = {}): Actuelles => ({
 })
 
 let enregistrer: ReturnType<typeof vi.fn<(s: SaisieCoordonnees) => Promise<Retour>>>
-let apres: ReturnType<typeof vi.fn<() => void>>
 beforeEach(() => {
   enregistrer = vi.fn(async () => ({ etat: 'ok' as const }))
-  apres = vi.fn()
 })
 
 function rendre(a: Actuelles = actuelles(), traductionEpuisee = false) {
-  return render(<FormulaireCoordonnees actuelles={a} traductionEpuisee={traductionEpuisee} enregistrer={enregistrer} apresEnregistrement={apres} />)
+  return render(<FormulaireCoordonnees actuelles={a} traductionEpuisee={traductionEpuisee} enregistrer={enregistrer} />)
 }
 const bouton = () => screen.getByRole('button', { name: 'Enregistrer' })
 
@@ -60,7 +58,7 @@ describe('FormulaireCoordonnees', () => {
     expect(screen.getByLabelText('WhatsApp')).toHaveValue('')
   })
 
-  it('envoie la saisie, dit « Enregistré » et rafraîchit', async () => {
+  it('envoie la saisie, dit « Enregistré » ', async () => {
     const user = userEvent.setup()
     rendre()
     await user.clear(screen.getByLabelText('Commune'))
@@ -78,7 +76,6 @@ describe('FormulaireCoordonnees', () => {
       horairesFr: COORDONNEES_PAR_DEFAUT.horaires.fr,
       horairesNl: COORDONNEES_PAR_DEFAUT.horaires.nl,
     })
-    expect(apres).toHaveBeenCalledTimes(1)
   })
 
   it('un téléphone invalide est refusé tout de suite, sans appeler le serveur', async () => {
@@ -120,7 +117,6 @@ describe('FormulaireCoordonnees', () => {
     await user.click(bouton())
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(screen.queryByText(/Enregistré\./)).toBeNull()
-    expect(apres).not.toHaveBeenCalled()
   })
 
   it('session expirée : message et lien vers la connexion', async () => {
@@ -176,5 +172,17 @@ describe('FormulaireCoordonnees', () => {
     await user.click(bouton())
     await waitFor(() => expect(enregistrer).toHaveBeenCalled())
     expect(enregistrer.mock.calls[0][0].email).toBe('')
+  })
+
+  it('le message « Enregistré » reste après un nouveau rendu aux valeurs mises à jour, et le néerlandais suit les props', async () => {
+    const user = userEvent.setup()
+    const { rerender } = rendre()
+    await user.click(bouton())
+    await screen.findByText(/Enregistré\./)
+    const maj = actuelles({ horaires: { fr: 'Du lundi au samedi', nl: 'NL retraduit' }, horairesNlAVerifier: true })
+    rerender(<FormulaireCoordonnees actuelles={maj} traductionEpuisee={false} enregistrer={enregistrer} />)
+    expect(screen.getByText(/Enregistré\./)).toBeInTheDocument()
+    expect(screen.getByLabelText('Horaires en néerlandais')).toHaveValue('NL retraduit')
+    expect(screen.getByText('Traduction à vérifier')).toBeInTheDocument()
   })
 })

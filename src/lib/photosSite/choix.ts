@@ -3,7 +3,7 @@ import type { Langue } from '@/lib/i18n'
 import type { Espace } from '../admin/espace'
 import { conservationDepassee } from '../admin/conservation'
 import type { ResultatAdmin } from '../admin/realisations'
-import { decisionNl } from '../admin/retraduction'
+import { nlApresModification } from '../admin/retraduction'
 import { traduireVersNl, type DependancesTraduction } from '../admin/traduction'
 import type { StockageJson } from '../stockage'
 import { estCleImage, SEUILS } from './emplacements'
@@ -201,25 +201,13 @@ export async function modifierTexteAlt(cle: CleImage, t: { altFr: string; altNl:
   const cleStockage = PREFIXE + cle
   const ancien = await d.stockage.lire<ChoixPhoto>(cleStockage)
   const courante = actuelle(cle, ancien)
-  const decision = decisionNl({ frAvant: courante.alt.fr, frApres: altFr, nlAvant: courante.alt.nl, nlSaisi: altNlSaisi })
-
-  let altNl = altNlSaisi
-  let aVerifier = ancien?.altNlAVerifier ?? false
-  // Un néerlandais corrigé à la main n'a plus besoin d'être vérifié.
-  if (decision === 'garder' && altNl !== courante.alt.nl) aVerifier = false
-
-  // Néerlandais vide, ou français changé sans que le néerlandais l'ait été : on traduit.
-  if (decision === 'retraduire' || !altNl) {
-    const r = await traduireVersNl([altFr], d.traduction)
-    if (r.etat === 'epuise') {
-      // Un champ vide ne peut pas rester vide ; un néerlandais périmé est gardé, à vérifier.
-      if (!altNl) return refus('nl_manquant')
-      aVerifier = true
-    } else {
-      altNl = r.textes[0]
-      aVerifier = r.aVerifier
-    }
-  }
+  const nl = await nlApresModification(
+    { frAvant: courante.alt.fr, nlAvant: courante.alt.nl, aVerifierAvant: ancien?.altNlAVerifier ?? false, frApres: altFr, nlSaisi: altNlSaisi },
+    d.traduction,
+  )
+  if (nl === 'nl_manquant') return refus('nl_manquant')
+  const altNl = nl.nl
+  const aVerifier = nl.aVerifier
 
   const maintenant = d.maintenant().toISOString()
   const choix: ChoixPhoto = {

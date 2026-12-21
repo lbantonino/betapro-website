@@ -45,13 +45,10 @@ export function FormulaireCoordonnees({
   actuelles,
   traductionEpuisee,
   enregistrer,
-  apresEnregistrement,
 }: {
   actuelles: Actuelles
   traductionEpuisee: boolean
   enregistrer: (s: SaisieCoordonnees) => Promise<Retour>
-  /** Rafraîchit l'écran : les valeurs relues (néerlandais retraduit) remplacent celles du formulaire. */
-  apresEnregistrement: () => void
 }) {
   const montrer = (e164: string | null) => (e164 ? formaterTelephone(e164) : '')
   const [telephone, setTelephone] = useState(montrer(actuelles.telephoneE164))
@@ -101,7 +98,6 @@ export function FormulaireCoordonnees({
       if (r.etat === 'ok') {
         setNlSaisi(null)
         setEnregistre(true)
-        apresEnregistrement()
         return
       }
       if (r.etat === 'session_expiree') return setErreur('session')

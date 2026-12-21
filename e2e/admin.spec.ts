@@ -203,14 +203,14 @@ test.describe('mes coordonnées', () => {
       await page.getByRole('link', { name: /Mes coordonnées/ }).click()
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mes coordonnées')
 
-      const telephone = page.getByLabel('Téléphone')
+      const telephone = page.getByLabel('Téléphone', { exact: true })
       await telephone.fill('+33 6 12 34 56 78')
       await page.getByRole('button', { name: 'Enregistrer' }).click()
-      await expect(page.getByRole('alert')).toContainText('Ce numéro de téléphone n’est pas valable.')
+      await expect(page.locator('main').getByRole('alert')).toContainText('Ce numéro de téléphone n’est pas valable.')
 
       await telephone.fill('0470 12 34 56')
       await page.getByRole('button', { name: 'Enregistrer' }).click()
-      await expect(page.getByRole('status')).toContainText('Enregistré. Le site est à jour dans moins d’une minute.')
+      await expect(page.locator('main').getByRole('status')).toContainText('Enregistré. Le site est à jour dans moins d’une minute.')
 
       await expect(async () => {
         await page.goto('/fr/contact')
@@ -221,9 +221,9 @@ test.describe('mes coordonnées', () => {
          rafraîchit), puis on efface l'entrée, pour que le magasin d'essai redevienne vide. */
       try {
         await page.goto('/admin/coordonnees')
-        await page.getByLabel('Téléphone').fill('0477 49 24 22')
+        await page.getByLabel('Téléphone', { exact: true }).fill('0477 49 24 22')
         await page.getByRole('button', { name: 'Enregistrer' }).click()
-        await expect(page.getByRole('status')).toContainText('Enregistré.')
+        await expect(page.locator('main').getByRole('status')).toContainText('Enregistré.')
       } finally {
         await rm(FICHIER, { force: true })
       }

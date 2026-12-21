@@ -1,6 +1,6 @@
 import { COORDONNEES_PAR_DEFAUT, type Coordonnees } from '@/content/entreprise'
-import { decisionNl } from '../admin/retraduction'
-import { traduireVersNl, type DependancesTraduction } from '../admin/traduction'
+import { nlApresModification } from '../admin/retraduction'
+import type { DependancesTraduction } from '../admin/traduction'
 import type { StockageJson } from '../stockage'
 import { telephoneBelge } from '../telephone'
 import { CLE_COORDONNEES, type CoordonneesEnregistrees } from './magasin'
@@ -72,30 +72,19 @@ export async function enregistrerCoordonnees(s: SaisieCoordonnees, d: Dependance
 
   const ancien = await d.stockage.lire<CoordonneesEnregistrees>(CLE_COORDONNEES)
   const courantes: Coordonnees = ancien ?? COORDONNEES_PAR_DEFAUT
-  const decision = decisionNl({
-    frAvant: courantes.horaires.fr,
-    frApres: horairesFr,
-    nlAvant: courantes.horaires.nl,
-    nlSaisi: horairesNlSaisi,
-  })
-
-  let horairesNl = horairesNlSaisi
-  let aVerifier = ancien?.horairesNlAVerifier ?? false
-  // Un néerlandais corrigé à la main n'a plus besoin d'être vérifié.
-  if (decision === 'garder' && horairesNl !== courantes.horaires.nl) aVerifier = false
-
-  // Néerlandais vide, ou français changé sans que le néerlandais l'ait été : on traduit.
-  if (decision === 'retraduire' || !horairesNl) {
-    const r = await traduireVersNl([horairesFr], d.traduction)
-    if (r.etat === 'epuise') {
-      // Un champ vide ne peut pas rester vide ; un néerlandais périmé est gardé, à vérifier.
-      if (!horairesNl) return refus('nl_manquant')
-      aVerifier = true
-    } else {
-      horairesNl = r.textes[0]
-      aVerifier = r.aVerifier
-    }
-  }
+  const nl = await nlApresModification(
+    {
+      frAvant: courantes.horaires.fr,
+      nlAvant: courantes.horaires.nl,
+      aVerifierAvant: ancien?.horairesNlAVerifier ?? false,
+      frApres: horairesFr,
+      nlSaisi: horairesNlSaisi,
+    },
+    d.traduction,
+  )
+  if (nl === 'nl_manquant') return refus('nl_manquant')
+  const horairesNl = nl.nl
+  const aVerifier = nl.aVerifier
 
   const enregistrees: CoordonneesEnregistrees = {
     telephoneE164,
