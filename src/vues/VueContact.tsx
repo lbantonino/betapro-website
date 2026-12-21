@@ -31,7 +31,7 @@ function CarteCoordonnees({ langue, coordonnees }: { langue: Langue; coordonnees
   return (
     <aside
       aria-labelledby="titre-coordonnees"
-      className="w-full shrink-0 rounded-coin bg-black/65 p-6 backdrop-blur-md sm:p-7 lg:w-[400px]"
+      className="w-full shrink-0 rounded-coin bg-black/65 p-6 backdrop-blur-md sm:p-7"
     >
       <h2 id="titre-coordonnees" className="titre m-0 text-[24px] leading-tight">
         {c.coordonnees}
