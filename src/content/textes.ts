@@ -49,7 +49,6 @@ export type Textes = {
   barreMobile: { libelle: string; appeler: string; rappel: string; whatsapp: string }
   boutons: {
     etreRappele: string
-    choisirMoment: string
     parlerProjet: string
     demanderRappel: string
     demanderDevis: string
@@ -102,8 +101,6 @@ export type Textes = {
     titre: string[]
     /** Deux phrases, une par ligne. */
     accroche: string[]
-    ctaTitre: string
-    ctaTexte: string
     ouAppelez: string
     metiersTitre: string
     metiersIntro: string
@@ -193,7 +190,6 @@ export const TEXTES: Record<Langue, Textes> = {
     },
     boutons: {
       etreRappele: 'Être rappelé',
-      choisirMoment: 'Choisir un moment',
       parlerProjet: 'Parler de mon projet',
       demanderRappel: 'Demander un rappel',
       demanderDevis: 'Demander un devis',
@@ -265,8 +261,6 @@ export const TEXTES: Record<Langue, Textes> = {
     accueil: {
       titre: ['Bâtir.', 'Rénover.', 'Finir.'],
       accroche: ['Construction et rénovation partout en Belgique.', 'Tous les métiers du bâtiment, une seule équipe.'],
-      ctaTitre: 'Un projet ?',
-      ctaTexte: 'BetaPro vous rappelle au moment qui vous arrange.',
       ouAppelez: 'ou appelez le',
       metiersTitre: 'Tous les corps de métier',
       metiersIntro: 'Un seul devis, une seule équipe, un seul numéro. BetaPro coordonne chaque étape de votre chantier.',
@@ -398,7 +392,6 @@ export const TEXTES: Record<Langue, Textes> = {
     },
     boutons: {
       etreRappele: 'Teruggebeld worden',
-      choisirMoment: 'Kies een moment',
       parlerProjet: 'Over mijn project praten',
       demanderRappel: 'Terugbellen aanvragen',
       demanderDevis: 'Offerte aanvragen',
@@ -470,8 +463,6 @@ export const TEXTES: Record<Langue, Textes> = {
     accueil: {
       titre: ['Bouwen.', 'Renoveren.', 'Afwerken.'],
       accroche: ['Bouw en renovatie in heel België.', 'Alle bouwvakken, één ploeg.'],
-      ctaTitre: 'Een project?',
-      ctaTexte: 'BetaPro belt u terug op een moment dat u past.',
       ouAppelez: 'of bel',
       metiersTitre: 'Alle bouwvakken',
       metiersIntro: 'Eén offerte, één ploeg, één nummer. BetaPro coördineert elke stap van uw werf.',

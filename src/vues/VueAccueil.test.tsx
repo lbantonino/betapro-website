@@ -31,9 +31,36 @@ describe('VueAccueil', () => {
       'betapro/site/toiture-tuiles',
     )
     expect(screen.getByTestId('tuile-toiture')).toHaveAttribute('href', '/fr/services/toiture')
-    expect(screen.getByRole('link', { name: 'Choisir un moment' })).toHaveAttribute('href', '#rappel')
+    expect(within(heros).getByRole('link', { name: 'Être rappelé' })).toHaveAttribute('href', '#rappel')
     expect(document.getElementById('rappel')).not.toBeNull()
     expect(screen.getByRole('heading', { name: 'Être rappelé' })).toBeVisible()
+  })
+
+  it('centre le haut de l’accueil, sans la carte « Un projet ? », avec un petit bouton sur ordinateur', () => {
+    render(<VueAccueil langue="fr" photos={[]} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} />)
+    const titre = screen.getByRole('heading', { level: 1 })
+    const heros = titre.closest('section')!
+    expect(titre.parentElement).toHaveClass('items-center', 'text-center')
+    expect(within(heros).queryByText('Un projet ?')).toBeNull()
+    const bouton = within(heros).getByRole('link', { name: 'Être rappelé' })
+    expect(bouton).toHaveAttribute('href', '#rappel')
+    expect(bouton.parentElement).toHaveClass('hidden', 'md:flex')
+    expect(within(heros).getByText(/ou appelez le/)).toBeVisible()
+    expect(within(heros).getByRole('link', { name: '+32 477 49 24 22' })).toHaveAttribute('href', 'tel:+32477492422')
+  })
+
+  it('sans numéro de téléphone, garde le bouton sans « ou appelez le »', () => {
+    render(
+      <VueAccueil
+        langue="nl"
+        photos={[]}
+        images={IMAGES}
+        coordonnees={{ ...COORDONNEES_PAR_DEFAUT, telephoneE164: null }}
+      />,
+    )
+    const heros = screen.getByRole('heading', { level: 1 }).closest('section')!
+    expect(within(heros).getByRole('link', { name: 'Teruggebeld worden' })).toHaveAttribute('href', '#rappel')
+    expect(within(heros).queryByText(/of bel/)).toBeNull()
   })
 
   it('propose de construire, de tout rénover ou un seul service', () => {
