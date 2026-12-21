@@ -1,4 +1,5 @@
 import { METIERS, type MetierId } from '@/content/metiers'
+import { CasesDestination } from './CasesDestination'
 
 export type SaisiePhoto = {
   id: number
@@ -7,6 +8,8 @@ export type SaisiePhoto = {
   titre: string
   legende: string
   metier: MetierId
+  surRealisations: boolean
+  surService: boolean
   titreNl: string
   legendeNl: string
 }
@@ -16,6 +19,7 @@ export type ErreursPhoto = {
   legende?: string
   titreNl?: string
   legendeNl?: string
+  destination?: string
   /** Un message qui concerne toute la photo (trop lourde, refus technique). */
   photo?: string
 }
@@ -159,6 +163,15 @@ export function CarteAjout({
           ))}
         </select>
       </div>
+
+      <CasesDestination
+        id={`destination-${p.id}`}
+        metier={p.metier}
+        surRealisations={p.surRealisations}
+        surService={p.surService}
+        onChange={modifier}
+        erreur={erreurs.destination}
+      />
 
       <Erreur id={`photo-${p.id}-erreur`}>{erreurs.photo}</Erreur>
     </article>

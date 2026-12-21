@@ -84,6 +84,12 @@ function Fleche({
   )
 }
 
+/* Où la photo est montrée, en deux mots. */
+function destinationDe(p: Photo): string {
+  if (p.surRealisations && p.surService) return 'Réalisations · Service'
+  return p.surRealisations ? 'Réalisations' : 'Service'
+}
+
 function Vignette({ p, taille, opacite }: { p: Photo; taille: number; opacite: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- vignette Cloudinary de l'admin
@@ -196,6 +202,7 @@ export function ListeRealisations({
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="text-base leading-tight font-semibold">{p.titre.fr}</span>
                   <span className="text-sm text-[#969696]">{metierParId(p.metier).nom.fr}</span>
+                  <span className="text-sm text-[#969696]">{destinationDe(p)}</span>
                   <span className="flex gap-1.5">
                     <span
                       className={`rounded-[3px] border px-[7px] py-0.5 text-xs font-medium text-white ${visible ? 'border-bordure-champ' : 'border-[#5a5353] bg-bordure'}`}

@@ -287,4 +287,66 @@ describe('FormulaireAjout', () => {
       expect(screen.getByLabelText(nom).closest('label')).toHaveClass('has-[:focus-visible]:outline-2')
     }
   })
+
+  describe('destination', () => {
+    async function preparer(envoyer = faux()) {
+      const user = userEvent.setup()
+      render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+      await choisir(user, 'a.jpg', 'b.jpg')
+      return { user, envoyer }
+    }
+
+    it('chaque photo montre deux cases cochées, avec le nom du métier choisi', async () => {
+      const { user } = await preparer()
+      const pages = screen.getAllByRole('checkbox', { name: 'Page Réalisations' })
+      expect(pages).toHaveLength(2)
+      pages.forEach((c) => expect((c as HTMLInputElement).checked).toBe(true))
+      expect(screen.getAllByLabelText('Page du service « Gros œuvre et maçonnerie »')).toHaveLength(2)
+      await user.selectOptions(screen.getAllByLabelText('Métier')[0], 'toiture')
+      expect(screen.getAllByLabelText('Page du service « Toiture »')).toHaveLength(1)
+      expect(screen.getAllByLabelText('Page du service « Gros œuvre et maçonnerie »')).toHaveLength(1)
+    })
+
+    it('donne les deux aides, avec les seuils', async () => {
+      await preparer()
+      expect(screen.getAllByText('La galerie apparaît dès 4 photos.')).toHaveLength(2)
+      expect(
+        screen.getAllByText('La section « Nos réalisations en Gros œuvre et maçonnerie » apparaît dès 3 photos.'),
+      ).toHaveLength(2)
+    })
+
+    it('décocher les deux bloque « Publier » pour cette photo', async () => {
+      const { user, envoyer } = await preparer()
+      await user.type(screen.getAllByLabelText('Titre')[0], 'A')
+      await user.type(screen.getAllByLabelText('Titre')[1], 'B')
+      await user.click(screen.getAllByLabelText('Page Réalisations')[1])
+      await user.click(screen.getAllByLabelText(/^Page du service/)[1])
+      await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
+      expect(screen.getByText('Cochez au moins un endroit où montrer la photo.')).toBeVisible()
+      expect(envoyer.signer).not.toHaveBeenCalled()
+      expect(envoyer.publier).not.toHaveBeenCalled()
+    })
+
+    it('la saisie envoyée porte les deux valeurs', async () => {
+      const { user, envoyer } = await preparer()
+      await user.type(screen.getAllByLabelText('Titre')[0], 'A')
+      await user.type(screen.getAllByLabelText('Titre')[1], 'B')
+      await user.click(screen.getAllByLabelText('Page Réalisations')[1])
+      await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
+      await screen.findByText('2 photos publiées')
+      const saisies = vi.mocked(envoyer.publier).mock.calls[0][0]
+      expect(saisies.map((x) => [x.surRealisations, x.surService])).toEqual([
+        [true, true],
+        [false, true],
+      ])
+    })
+
+    it('un refus « destination_manquante » dit le message sous la photo', async () => {
+      const { user } = await preparer(faux({ publier: vi.fn(async () => ({ etat: 'refuse' as const, raison: 'destination_manquante' as const, index: 0 })) }))
+      await user.type(screen.getAllByLabelText('Titre')[0], 'A')
+      await user.type(screen.getAllByLabelText('Titre')[1], 'B')
+      await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
+      expect(await screen.findByText('Cochez au moins un endroit où montrer la photo.')).toBeVisible()
+    })
+  })
 })

@@ -8,6 +8,7 @@ import type { NlPublication, ResultatAdmin, SaisieRealisation } from '@/lib/admi
 import type { reduirePhoto } from '@/lib/admin/reduction'
 import type { SignatureEnvoi } from '@/lib/photos/types'
 import { classeBoutonPlein } from './CadreAdmin'
+import { MESSAGE_DESTINATION } from './CasesDestination'
 import { CarteAjout, type ErreursPhoto, type SaisiePhoto } from './CarteAjout'
 
 type Echec = { etat: 'session_expiree' | 'erreur_technique' }
@@ -39,6 +40,7 @@ function verifier(p: SaisiePhoto, quota: boolean): ErreursPhoto {
   if (!titre) e.titre = 'Ajoutez un titre.'
   else if (titre.length > TITRE_MAX) e.titre = TROP_LONG
   if (p.legende.trim().length > LEGENDE_MAX) e.legende = TROP_LONG
+  if (!p.surRealisations && !p.surService) e.destination = MESSAGE_DESTINATION
   if (quota) {
     const titreNl = p.titreNl.trim()
     if (!titreNl) e.titreNl = MANQUE_NL
@@ -59,6 +61,7 @@ function erreurDeRefus(raison: string, p: SaisiePhoto): ErreursPhoto {
     /* Le champ néerlandais qui reste vide : le titre d'abord, sinon la légende. */
     return p.titreNl.trim() ? { legendeNl: MANQUE_NL } : { titreNl: MANQUE_NL }
   }
+  if (raison === 'destination_manquante') return { destination: MESSAGE_DESTINATION }
   return { photo: RETENTER }
 }
 
@@ -131,6 +134,8 @@ export function FormulaireAjout({ traductionEpuisee, envoyer }: { traductionEpui
         titre: '',
         legende: '',
         metier: METIERS[0].id,
+        surRealisations: true,
+        surService: true,
         titreNl: '',
         legendeNl: '',
       }
@@ -208,9 +213,8 @@ export function FormulaireAjout({ traductionEpuisee, envoyer }: { traductionEpui
           metier: p.metier,
           titreFr: p.titre,
           legendeFr: p.legende,
-          // Provisoire : les vraies cases arrivent avec la tâche 2.
-          surRealisations: true,
-          surService: true,
+          surRealisations: p.surRealisations,
+          surService: p.surService,
           ...(quota ? { titreNl: p.titreNl, legendeNl: p.legendeNl } : {}),
         })),
       )
@@ -243,7 +247,7 @@ export function FormulaireAjout({ traductionEpuisee, envoyer }: { traductionEpui
     }
   }
 
-  const refuse = Object.values(erreurs).some((e) => e.photo || e.titre || e.titreNl || e.legende || e.legendeNl)
+  const refuse = Object.values(erreurs).some((e) => e.photo || e.destination || e.titre || e.titreNl || e.legende || e.legendeNl)
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">

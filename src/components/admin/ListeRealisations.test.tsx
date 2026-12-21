@@ -180,4 +180,16 @@ describe('ListeRealisations', () => {
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1))
     expect(screen.getByRole('button', { name: 'Monter « Toit neuf »' })).toHaveProperty('disabled', false)
   })
+
+  it('dit sous chaque photo où elle est montrée', () => {
+    rendre([
+      photo('a', 'Alpha', { ordre: 1 }),
+      photo('b', 'Bravo', { ordre: 2, surService: false }),
+      photo('c', 'Charlie', { ordre: 3, surRealisations: false }),
+    ])
+    const ligne = (t: string) => screen.getByText(t).closest('li') as HTMLElement
+    expect(within(ligne('Alpha')).getByText('Réalisations · Service')).toBeTruthy()
+    expect(within(ligne('Bravo')).getByText('Réalisations')).toBeTruthy()
+    expect(within(ligne('Charlie')).getByText('Service')).toBeTruthy()
+  })
 })

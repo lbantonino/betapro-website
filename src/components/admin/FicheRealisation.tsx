@@ -9,6 +9,7 @@ import type { ModificationRealisation, ResultatAdmin } from '@/lib/admin/realisa
 import type { Photo } from '@/lib/photos/types'
 import { urlImage } from '@/lib/photos/url'
 import { classeBoutonPlein } from './CadreAdmin'
+import { CasesDestination, MESSAGE_DESTINATION } from './CasesDestination'
 
 type Reponse = ResultatAdmin | { etat: 'session_expiree' } | { etat: 'erreur_technique' }
 
@@ -26,6 +27,7 @@ function messageDeRefus(raison: string): string {
   if (raison === 'texte_manquant') return 'Ajoutez un titre.'
   if (raison === 'texte_trop_long') return 'Ce texte est trop long.'
   if (raison === 'nl_manquant') return 'Écrivez aussi le texte en néerlandais.'
+  if (raison === 'destination_manquante') return MESSAGE_DESTINATION
   if (raison === 'introuvable') return "Cette photo n'existe plus."
   return RETENTER
 }
@@ -76,6 +78,8 @@ export function FicheRealisation({
   const [titreNl, setTitreNl] = useState(photo.titre.nl)
   const [legendeNl, setLegendeNl] = useState(photo.legende.nl)
   const [publiee, setPubliee] = useState(photo.publiee)
+  const [surRealisations, setSurRealisations] = useState(photo.surRealisations)
+  const [surService, setSurService] = useState(photo.surService)
   /* Une démo publiée n'est pas sur le site quand PHOTOS_DEMO les masque. */
   const demoMasquee = photo.demo && !demoVisibles
   const [confirmation, setConfirmation] = useState(false)
@@ -97,6 +101,8 @@ export function FicheRealisation({
     setTitreNl(photo.titre.nl)
     setLegendeNl(photo.legende.nl)
     setPubliee(photo.publiee)
+    setSurRealisations(photo.surRealisations)
+    setSurService(photo.surService)
   }
 
   /* Un seul passage pour les trois actions : boutons bloqués pendant l'appel,
@@ -122,8 +128,11 @@ export function FicheRealisation({
   }
 
   async function enregistrer() {
-    // Provisoire : les vraies cases arrivent avec la tâche 2.
-    const ok = await lancer(() => actions.modifier(nom, { metier, titreFr, legendeFr, titreNl, legendeNl, surRealisations: true, surService: true }))
+    if (!surRealisations && !surService) {
+      setProbleme(MESSAGE_DESTINATION)
+      return
+    }
+    const ok = await lancer(() => actions.modifier(nom, { metier, titreFr, legendeFr, titreNl, legendeNl, surRealisations, surService }))
     if (ok) {
       setEnregistre(true)
       router.refresh()
@@ -238,6 +247,17 @@ export function FicheRealisation({
               ))}
             </select>
           </div>
+
+          <CasesDestination
+            id="destination"
+            metier={metier}
+            surRealisations={surRealisations}
+            surService={surService}
+            onChange={(c) => {
+              if (c.surRealisations !== undefined) setSurRealisations(c.surRealisations)
+              if (c.surService !== undefined) setSurService(c.surService)
+            }}
+          />
 
           <section className="flex flex-col gap-3">
             <h2 className={classeSousTitre}>Français</h2>

@@ -211,4 +211,40 @@ describe('FicheRealisation', () => {
     expect((await screen.findByRole('alert')).textContent).toBe("Cette photo n'existe plus.")
     expect(refresh).not.toHaveBeenCalled()
   })
+
+  describe('destination', () => {
+    it('montre les cases avec l’état de la photo, et le nom du métier', () => {
+      rendre({ surRealisations: false, surService: true, metier: 'toiture' })
+      expect((screen.getByLabelText('Page Réalisations') as HTMLInputElement).checked).toBe(false)
+      expect((screen.getByLabelText('Page du service « Toiture »') as HTMLInputElement).checked).toBe(true)
+      expect(screen.getByText('La galerie apparaît dès 4 photos.')).toBeTruthy()
+      expect(screen.getByText('La section « Nos réalisations en Toiture » apparaît dès 3 photos.')).toBeTruthy()
+    })
+
+    it('envoie les cases avec « Enregistrer »', async () => {
+      const user = userEvent.setup()
+      const a = rendre({ surRealisations: false, surService: true })
+      await user.click(screen.getByLabelText('Page Réalisations'))
+      await user.click(screen.getByLabelText(/^Page du service/))
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+      expect(a.modifier).toHaveBeenCalledWith('cuisine', expect.objectContaining({ surRealisations: true, surService: false }))
+    })
+
+    it('un refus « destination_manquante » affiche le message', async () => {
+      const user = userEvent.setup()
+      rendre({}, false, { modifier: vi.fn(async () => ({ etat: 'refuse' as const, raison: 'destination_manquante' as const })) })
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+      expect((await screen.findByRole('alert')).textContent).toBe('Cochez au moins un endroit où montrer la photo.')
+    })
+
+    it('décocher les deux bloque l’envoi avec le message', async () => {
+      const user = userEvent.setup()
+      const a = rendre()
+      await user.click(screen.getByLabelText('Page Réalisations'))
+      await user.click(screen.getByLabelText(/^Page du service/))
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+      expect((await screen.findByRole('alert')).textContent).toBe('Cochez au moins un endroit où montrer la photo.')
+      expect(a.modifier).not.toHaveBeenCalled()
+    })
+  })
 })
