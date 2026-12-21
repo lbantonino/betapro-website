@@ -25,6 +25,11 @@ function rendre(a: Actuelles = actuelles(), traductionEpuisee = false) {
 const bouton = () => screen.getByRole('button', { name: 'Enregistrer' })
 
 describe('FormulaireCoordonnees', () => {
+  it('le lien de retour s’appelle « Menu » et mène au menu', () => {
+    rendre()
+    expect(screen.getByRole('link', { name: 'Menu' })).toHaveAttribute('href', '/admin')
+  })
+
   it('montre les valeurs actuelles, numéros à la belge, et les textes d’aide', () => {
     rendre()
     expect(screen.getByLabelText('Téléphone')).toHaveValue('+32 477 49 24 22')

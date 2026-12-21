@@ -1,6 +1,7 @@
 'use client'
 
 import { publierAction, signerEnvoiAction } from '@/app/(admin)/admin/actions-realisations'
+import type { Retour, Vers } from '@/lib/admin/ecrans'
 import { reduirePhoto } from '@/lib/admin/reduction'
 import { televerserPhoto } from '@/lib/photos/televerser'
 import { FormulaireAjout, type Envoi } from './FormulaireAjout'
@@ -14,6 +15,6 @@ const envoiReel: Envoi = {
   publier: publierAction,
 }
 
-export function FormulaireAjoutReel({ traductionEpuisee }: { traductionEpuisee: boolean }) {
-  return <FormulaireAjout traductionEpuisee={traductionEpuisee} envoyer={envoiReel} />
+export function FormulaireAjoutReel({ traductionEpuisee, vers, retour }: { traductionEpuisee: boolean; vers: Vers; retour: Retour }) {
+  return <FormulaireAjout traductionEpuisee={traductionEpuisee} envoyer={envoiReel} vers={vers} retour={retour} />
 }

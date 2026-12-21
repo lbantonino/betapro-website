@@ -3,13 +3,15 @@
 import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { METIERS } from '@/content/metiers'
+import { METIERS, type MetierId } from '@/content/metiers'
+import type { Retour, Vers } from '@/lib/admin/ecrans'
 import type { NlPublication, ResultatAdmin, SaisieRealisation } from '@/lib/admin/realisations'
 import type { reduirePhoto } from '@/lib/admin/reduction'
 import type { SignatureEnvoi } from '@/lib/photos/types'
 import { classeBoutonPlein } from './CadreAdmin'
 import { MESSAGE_DESTINATION } from './CasesDestination'
 import { CarteAjout, type ErreursPhoto, type SaisiePhoto } from './CarteAjout'
+import { EnteteAdmin } from './EnteteAdmin'
 
 type Echec = { etat: 'session_expiree' | 'erreur_technique' }
 
@@ -65,28 +67,30 @@ function erreurDeRefus(raison: string, p: SaisiePhoto): ErreursPhoto {
   return { photo: RETENTER }
 }
 
-function Entete() {
-  return (
-    <header className="flex h-16 items-center justify-between border-b border-bordure pr-3 pl-2">
-      <Link
-        href="/admin"
-        className="flex min-h-11 items-center gap-1.5 px-2 text-base text-texte-2 no-underline hover:text-white"
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m15 6-6 6 6 6" />
-        </svg>
-        Accueil
-      </Link>
-      {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-      <img src="/logo/nom.webp" alt="BetaPro" width={168} height={25} className="h-[22px] w-auto" />
-    </header>
-  )
+/* Les cases d'une nouvelle photo selon l'écran d'où l'on vient : la galerie,
+   la page d'un service, ou rien de coché depuis le menu. */
+function destinationDeVers(vers: Vers): { metier: MetierId; surRealisations: boolean; surService: boolean } {
+  if (vers === null) return { metier: METIERS[0].id, surRealisations: false, surService: false }
+  if (vers.liste === 'service') return { metier: vers.metier, surRealisations: false, surService: true }
+  return { metier: METIERS[0].id, surRealisations: true, surService: false }
 }
 
 const classeChoix =
   'flex min-h-[52px] cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-white items-center justify-center gap-2 rounded-coin border border-bordure-champ bg-surface text-base font-medium text-white'
 
-export function FormulaireAjout({ traductionEpuisee, envoyer }: { traductionEpuisee: boolean; envoyer: Envoi }) {
+export function FormulaireAjout({
+  traductionEpuisee,
+  envoyer,
+  vers,
+  retour,
+}: {
+  traductionEpuisee: boolean
+  envoyer: Envoi
+  /** Où va la photo, d'après l'écran d'où l'on vient : coche les bonnes cases. */
+  vers: Vers
+  /** L'écran d'où l'on vient : en-tête et lien de l'écran de fin. */
+  retour: Retour
+}) {
   /* Le quota peut s'épuiser pendant la saisie : le serveur le dit au refus. */
   const [quota, setQuota] = useState(traductionEpuisee)
   const [photos, setPhotos] = useState<SaisiePhoto[]>([])
@@ -133,9 +137,7 @@ export function FormulaireAjout({ traductionEpuisee, envoyer }: { traductionEpui
         apercu,
         titre: '',
         legende: '',
-        metier: METIERS[0].id,
-        surRealisations: true,
-        surService: true,
+        ...destinationDeVers(vers),
         titreNl: '',
         legendeNl: '',
       }
@@ -251,7 +253,7 @@ export function FormulaireAjout({ traductionEpuisee, envoyer }: { traductionEpui
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">
-      <Entete />
+      <EnteteAdmin retour={retour} />
 
       {phase === 'envoi' && (
         <main className="flex flex-col gap-[18px] px-6 pt-[120px]">
@@ -283,12 +285,12 @@ export function FormulaireAjout({ traductionEpuisee, envoyer }: { traductionEpui
           </span>
           <h1 className="titre m-0 text-[30px] leading-[1.1]">{pluriel(publiees)} publiée{publiees > 1 ? 's' : ''}</h1>
           <p className="m-0 text-base leading-normal text-texte">
-            {publiees > 1 ? 'Elles sont sur le site' : 'Elle est sur le site'}, en premier dans les réalisations.
+            {publiees > 1 ? 'Elles sont sur le site, en premier dans leur liste.' : 'Elle est sur le site, en premier dans sa liste.'}
             {nlPublie === 'traduit' && ' Le néerlandais a été traduit tout seul.'}
             {nlPublie === 'a_verifier' && ` Vérifiez le néerlandais ${publiees > 1 ? 'dans les fiches' : 'dans la fiche'}.`}
           </p>
-          <Link href="/admin/realisations" className={`${classeBoutonPlein} no-underline`}>
-            Voir mes réalisations
+          <Link href={retour.href} className={`${classeBoutonPlein} no-underline`}>
+            {retour.cible === 'menu' ? 'Retour au menu' : `Voir la page ${retour.libelle}`}
           </Link>
           <button
             type="button"

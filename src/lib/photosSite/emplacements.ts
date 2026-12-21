@@ -32,25 +32,23 @@ export const GROUPES: { nom: 'Accueil' | 'Pages' | 'Métiers'; cles: CleImage[] 
   },
 ]
 
-/* Les noms et textes de la maquette « Photos du site ». */
-const OU_METIER = 'Tuile de l’accueil, menu, page Services, haut de sa page'
-
-export const EMPLACEMENTS: Record<CleImage, { nom: string; ou: string }> = {
-  heros: { nom: 'Héros « Bâtir »', ou: '1re photo du haut de l’accueil, aperçu quand on partage le site' },
-  herosRenover: { nom: 'Héros « Rénover »', ou: '2e photo du haut de l’accueil' },
-  herosFinir: { nom: 'Héros « Finir »', ou: '3e photo du haut de l’accueil' },
-  rappel: { nom: 'Être rappelé', ou: 'Section « Être rappelé » de l’accueil et des pages des métiers' },
-  services: { nom: 'Construire', ou: 'Carte « Construire » de l’accueil, haut de la page Services' },
-  realisations: { nom: 'Réalisations', ou: 'Haut de la page Réalisations' },
-  contact: { nom: 'Contact', ou: 'Haut de la page Contact' },
-  grosOeuvre: { nom: 'Gros œuvre et maçonnerie', ou: OU_METIER },
-  toiture: { nom: 'Toiture', ou: OU_METIER },
-  carrelage: { nom: 'Carrelage', ou: OU_METIER },
-  plomberie: { nom: 'Plomberie et chauffage', ou: OU_METIER },
-  electricite: { nom: 'Électricité', ou: OU_METIER },
-  plafonnage: { nom: 'Plafonnage, peinture, isolation', ou: OU_METIER },
-  constructionNeuve: { nom: 'Construction neuve', ou: OU_METIER },
-  renovationComplete: { nom: 'Rénovation complète', ou: OU_METIER + ', fond de la carte « Rénover » de l’accueil' },
+/* Le nom de chaque photo fixe dans l'admin ; où elle s'affiche : ouEst (lib/admin/ecrans). */
+export const EMPLACEMENTS: Record<CleImage, { nom: string }> = {
+  heros: { nom: 'Héros « Bâtir »' },
+  herosRenover: { nom: 'Héros « Rénover »' },
+  herosFinir: { nom: 'Héros « Finir »' },
+  rappel: { nom: 'Être rappelé' },
+  services: { nom: 'Construire' },
+  realisations: { nom: 'Réalisations' },
+  contact: { nom: 'Contact' },
+  grosOeuvre: { nom: 'Gros œuvre et maçonnerie' },
+  toiture: { nom: 'Toiture' },
+  carrelage: { nom: 'Carrelage' },
+  plomberie: { nom: 'Plomberie et chauffage' },
+  electricite: { nom: 'Électricité' },
+  plafonnage: { nom: 'Plafonnage, peinture, isolation' },
+  constructionNeuve: { nom: 'Construction neuve' },
+  renovationComplete: { nom: 'Rénovation complète' },
 }
 
 export function estCleImage(s: string): s is CleImage {

@@ -47,6 +47,21 @@ export function retourVers(retour: unknown, defaut: CibleRetour): Retour {
   return { cible, href: cheminEcran(cible), libelle: titreEcran(cible) }
 }
 
+/* Où va une photo ajoutée depuis un écran : la galerie, la page d'un service,
+   ou rien de coché (ajout depuis le menu). */
+export type Vers = { liste: 'galerie' } | { liste: 'service'; metier: MetierId } | null
+
+export function lireVers(vers: unknown, metier: unknown): Vers {
+  if (vers === 'galerie') return { liste: 'galerie' }
+  if (vers === 'service' && typeof metier === 'string' && estMetier(metier)) return { liste: 'service', metier }
+  return null
+}
+
+export function cibleDeVers(v: Vers): CibleRetour {
+  if (v === null) return 'menu'
+  return v.liste === 'galerie' ? 'realisations' : ecranDuService(v.metier)
+}
+
 export type Lieu = { ecran: EcranAdmin | null; texte: string }
 
 const nomDe = (cle: CleImage) => {

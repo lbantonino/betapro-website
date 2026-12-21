@@ -5,11 +5,13 @@ import { unstable_rethrow, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { METIERS, type MetierId } from '@/content/metiers'
 import { conservationDepassee } from '@/lib/admin/conservation'
+import type { Retour } from '@/lib/admin/ecrans'
 import type { ModificationRealisation, ResultatAdmin } from '@/lib/admin/realisations'
 import type { Photo } from '@/lib/photos/types'
 import { urlImage } from '@/lib/photos/url'
 import { classeBoutonPlein } from './CadreAdmin'
 import { CasesDestination, MESSAGE_DESTINATION } from './CasesDestination'
+import { EnteteAdmin } from './EnteteAdmin'
 
 type Reponse = ResultatAdmin | { etat: 'session_expiree' } | { etat: 'erreur_technique' }
 
@@ -65,6 +67,7 @@ export function FicheRealisation({
   maintenant,
   fondDe,
   gardee,
+  retour,
 }: {
   photo: Photo
   nom: string
@@ -76,6 +79,8 @@ export function FicheRealisation({
   fondDe: string[]
   /* Vrai tant qu'un emplacement l'utilise, comme photo actuelle ou « photo d'avant » : elle n'est pas effacée. */
   gardee: boolean
+  /* L'écran d'où l'on vient : en-tête et bouton de retour de la corbeille. */
+  retour: Retour
 }) {
   const router = useRouter()
   const [metier, setMetier] = useState<MetierId>(photo.metier)
@@ -166,26 +171,7 @@ export function FicheRealisation({
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">
-      <header className="flex h-16 items-center justify-between border-b border-bordure pr-3 pl-2">
-        <Link href="/admin/realisations" className="flex min-h-11 items-center gap-1.5 px-2 text-base text-texte-2 no-underline hover:text-white">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m15 6-6 6 6 6" />
-          </svg>
-          Mes réalisations
-        </Link>
-        {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-        <img src="/logo/nom.webp" alt="BetaPro" width={168} height={25} className="h-[22px] w-auto" />
-      </header>
+      <EnteteAdmin retour={retour} />
 
       {supprimee ? (
         <main className="flex flex-col gap-[18px] px-6 pt-24">
@@ -211,8 +197,8 @@ export function FicheRealisation({
               Restaurer
             </button>
           )}
-          <Link href="/admin/realisations" className={`${classeBoutonPlein} no-underline`}>
-            Retour à mes réalisations
+          <Link href={retour.href} className={`${classeBoutonPlein} no-underline`}>
+            {`Retour : ${retour.libelle}`}
           </Link>
         </main>
       ) : (

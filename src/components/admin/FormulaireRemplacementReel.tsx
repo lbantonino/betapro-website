@@ -5,6 +5,7 @@ import { signerEnvoiAction } from '@/app/(admin)/admin/actions-realisations'
 import { reduirePhoto } from '@/lib/admin/reduction'
 import { televerserPhoto } from '@/lib/photos/televerser'
 import type { CleImage } from '@/content/images'
+import type { Retour } from '@/lib/admin/ecrans'
 import { FormulaireRemplacement, type Envoi, type PhotoChoisissable } from './FormulaireRemplacement'
 
 /* Le formulaire branché sur les vraies fonctions : les tests de
@@ -21,11 +22,13 @@ export function FormulaireRemplacementReel({
   traductionEpuisee,
   mesPhotos,
   ouvrirMesPhotos,
+  retour,
 }: {
   cle: CleImage
   traductionEpuisee: boolean
   mesPhotos: PhotoChoisissable[]
   ouvrirMesPhotos: boolean
+  retour: Retour
 }) {
   return (
     <FormulaireRemplacement
@@ -34,6 +37,7 @@ export function FormulaireRemplacementReel({
       envoyer={envoiReel}
       mesPhotos={mesPhotos}
       ouvrirMesPhotos={ouvrirMesPhotos}
+      retour={retour}
     />
   )
 }

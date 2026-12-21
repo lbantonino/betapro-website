@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { IMAGES, type CleImage } from '@/content/images'
-import { aussiSur, clesDeLEcran, ecranPrincipal, LIEUX, ouEst, retourVers } from './ecrans'
+import { aussiSur, cibleDeVers, clesDeLEcran, ecranPrincipal, LIEUX, lireVers, ouEst, retourVers } from './ecrans'
 
 describe('aussiSur', () => {
   it('regroupe les pages de service vues depuis un service', () => {
@@ -91,4 +91,32 @@ describe('retourVers', () => {
       expect(retourVers(x, 'realisations')).toEqual({ cible: 'realisations', href: '/admin/site/realisations', libelle: 'Réalisations' })
     },
   )
+})
+
+describe('lireVers', () => {
+  it('la galerie', () => {
+    expect(lireVers('galerie', undefined)).toEqual({ liste: 'galerie' })
+  })
+
+  it('la page d’un service connu', () => {
+    expect(lireVers('service', 'toiture')).toEqual({ liste: 'service', metier: 'toiture' })
+  })
+
+  it.each([
+    ['service', 'inconnu'],
+    ['service', undefined],
+    ['n-importe-quoi', 'toiture'],
+    [['galerie'], undefined],
+    [undefined, undefined],
+  ])('rien de reconnu (%j, %j) donne null', (vers, metier) => {
+    expect(lireVers(vers, metier)).toBeNull()
+  })
+})
+
+describe('cibleDeVers', () => {
+  it('galerie, service, rien', () => {
+    expect(cibleDeVers({ liste: 'galerie' })).toBe('realisations')
+    expect(cibleDeVers({ liste: 'service', metier: 'toiture' })).toBe('services/toiture')
+    expect(cibleDeVers(null)).toBe('menu')
+  })
 })

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CleImage } from '@/content/images'
+import { retourVers } from '@/lib/admin/ecrans'
 import type { SignatureEnvoi } from '@/lib/photos/types'
 import { FormulaireRemplacement, type Envoi, type PhotoChoisissable } from './FormulaireRemplacement'
 
@@ -29,6 +30,7 @@ function faux(surcharge: Partial<Envoi> = {}) {
 function rendre(envoyer: Envoi, cle: CleImage = 'heros', traductionEpuisee = false, mesPhotos: PhotoChoisissable[] = [], ouvrirMesPhotos = false) {
   return render(
     <FormulaireRemplacement
+      retour={retourVers('accueil', 'menu')}
       cle={cle}
       traductionEpuisee={traductionEpuisee}
       envoyer={envoyer}
@@ -56,6 +58,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('FormulaireRemplacement', () => {
+  it('« Annuler » ramène à la fiche, en gardant la page d’origine', () => {
+    rendre(faux())
+    expect(screen.getByRole('link', { name: 'Annuler' })).toHaveAttribute('href', '/admin/photos/heros?retour=accueil')
+  })
+
   it('avant le choix d’une photo, seule l’étape 1 est visible', () => {
     rendre(faux())
     expect(screen.getByRole('heading', { name: /Choisissez une photo/ })).toBeVisible()
@@ -145,7 +152,7 @@ describe('FormulaireRemplacement', () => {
       position: '46% 52%',
       altFr: 'Maison neuve',
     })
-    expect(screen.getByRole('link', { name: 'Retour à la photo' })).toHaveAttribute('href', '/admin/photos/heros')
+    expect(screen.getByRole('link', { name: 'Retour à la photo' })).toHaveAttribute('href', '/admin/photos/heros?retour=accueil')
   })
 
   it('après « Enregistré », déplacer le point et réenregistrer renvoie la même photo, sans la téléverser deux fois', async () => {

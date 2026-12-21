@@ -5,12 +5,14 @@ import { unstable_rethrow, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { IMAGES, type CleImage } from '@/content/images'
 import { conservationDepassee } from '@/lib/admin/conservation'
+import { ouEst, type Retour } from '@/lib/admin/ecrans'
 import type { ResultatAdmin } from '@/lib/admin/realisations'
 import { urlImage } from '@/lib/photos/url'
 import type { ChoixPhoto } from '@/lib/photosSite/choix'
 import { EMPLACEMENTS, estPhotoDeDemo } from '@/lib/photosSite/emplacements'
 import { ApercusRecadrage } from './ApercusRecadrage'
 import { classeBoutonPlein } from './CadreAdmin'
+import { EnteteAdmin } from './EnteteAdmin'
 
 type Reponse = ResultatAdmin | { etat: 'session_expiree' } | { etat: 'erreur_technique' }
 
@@ -43,14 +45,17 @@ const classeBoutonSecondaire =
 const classeChamp =
   'min-h-[50px] w-full rounded-coin border border-bordure-champ bg-[#0e0d0d] px-3.5 text-base text-white focus:border-white focus:outline-none'
 
+/* retour : l'écran d'où l'on vient ; les liens vers le remplacement le gardent. */
 export function FichePhotoSite({
   cle,
   choix,
   actions,
+  retour,
 }: {
   cle: CleImage
   choix: ChoixPhoto | null
   actions: ActionsFichePhoto
+  retour: Retour
 }) {
   const router = useRouter()
   const courante = choix ?? IMAGES[cle]
@@ -106,21 +111,12 @@ export function FichePhotoSite({
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">
-      <header className="flex h-16 items-center justify-between border-b border-bordure pr-3 pl-2">
-        <Link href="/admin/photos" className="flex min-h-11 items-center gap-1.5 px-2 text-base text-texte-2 no-underline hover:text-white">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m15 6-6 6 6 6" />
-          </svg>
-          Photos du site
-        </Link>
-        {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-        <img src="/logo/nom.webp" alt="BetaPro" width={168} height={25} className="h-[22px] w-auto" />
-      </header>
+      <EnteteAdmin retour={retour} />
 
       <main className="flex flex-col gap-5 px-5 pt-5 pb-8">
         <div className="flex flex-col gap-1.5">
           <h1 className="titre m-0 text-[32px] leading-[1.05]">{EMPLACEMENTS[cle].nom}</h1>
-          <p className="m-0 text-[15px] leading-[1.45] text-texte">{EMPLACEMENTS[cle].ou}</p>
+          <p className="m-0 text-[15px] leading-[1.45] text-texte">{ouEst(cle)}</p>
         </div>
 
         <div className="relative">
@@ -142,7 +138,7 @@ export function FichePhotoSite({
         </section>
 
         <div className="flex flex-col gap-2.5">
-          <Link href={`/admin/photos/${cle}/remplacer`} className={`${classeBoutonPlein} gap-2 no-underline`}>
+          <Link href={`/admin/photos/${cle}/remplacer?retour=${retour.cible}`} className={`${classeBoutonPlein} gap-2 no-underline`}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="4" width="18" height="16" rx="2" />
               <circle cx="9" cy="10" r="2" />
@@ -150,7 +146,7 @@ export function FichePhotoSite({
             </svg>
             Envoyer une nouvelle photo
           </Link>
-          <Link href={`/admin/photos/${cle}/remplacer?depuis=mes-photos`} className={`${classeBoutonSecondaire} no-underline`}>
+          <Link href={`/admin/photos/${cle}/remplacer?depuis=mes-photos&retour=${retour.cible}`} className={`${classeBoutonSecondaire} no-underline`}>
             Choisir parmi mes photos
           </Link>
           {choix?.avant && !conservationDepassee(choix.avant.remplaceeLe, new Date()) && (

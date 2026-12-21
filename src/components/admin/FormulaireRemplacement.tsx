@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CleImage } from '@/content/images'
+import type { Retour } from '@/lib/admin/ecrans'
 import { urlImage } from '@/lib/photos/url'
 import { deplacerPoint, lirePoint, pointDepuisClic, POINT_PAR_DEFAUT } from '@/lib/admin/point'
 import type { NouvellePhoto } from '@/lib/photosSite/choix'
@@ -86,12 +87,15 @@ export function FormulaireRemplacement({
   envoyer,
   mesPhotos,
   ouvrirMesPhotos,
+  retour,
 }: {
   cle: CleImage
   traductionEpuisee: boolean
   envoyer: Envoi
   mesPhotos: PhotoChoisissable[]
   ouvrirMesPhotos: boolean
+  /** L'écran d'où l'on vient : le retour à la fiche le garde. */
+  retour: Retour
 }) {
   const [choisie, setChoisie] = useState<Choisie | null>(null)
   const [lourde, setLourde] = useState(false)
@@ -230,7 +234,7 @@ export function FormulaireRemplacement({
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">
       <header className="flex h-16 items-center justify-between border-b border-bordure pr-3 pl-2">
-        <Link href={`/admin/photos/${cle}`} className="flex min-h-11 items-center gap-1.5 px-2 text-base text-texte-2 no-underline hover:text-white">
+        <Link href={`/admin/photos/${cle}?retour=${retour.cible}`} className="flex min-h-11 items-center gap-1.5 px-2 text-base text-texte-2 no-underline hover:text-white">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
@@ -374,7 +378,7 @@ export function FormulaireRemplacement({
               {enregistre && (
                 <div role="status" className="flex flex-col items-center gap-2">
                   <p className="m-0 text-[15px] text-white">Enregistré. Sur le site en moins d&apos;une minute.</p>
-                  <Link href={`/admin/photos/${cle}`} className="flex min-h-11 items-center text-[15px] text-texte">
+                  <Link href={`/admin/photos/${cle}?retour=${retour.cible}`} className="flex min-h-11 items-center text-[15px] text-texte">
                     Retour à la photo
                   </Link>
                 </div>

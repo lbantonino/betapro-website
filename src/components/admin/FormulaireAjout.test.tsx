@@ -2,8 +2,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { retourVers, type Vers } from '@/lib/admin/ecrans'
 import type { SignatureEnvoi } from '@/lib/photos/types'
 import { FormulaireAjout, type Envoi } from './FormulaireAjout'
+
+/* Venu de l'écran Réalisations : le cas des tests qui ne parlent pas de l'origine. */
+const GALERIE = { vers: { liste: 'galerie' } as Vers, retour: retourVers('realisations', 'menu') }
 
 const SIGNATURE: SignatureEnvoi = {
   cloudName: 'demo',
@@ -43,7 +47,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('FormulaireAjout', () => {
   async function publierUne(publier: Envoi['publier']) {
     const user = userEvent.setup()
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={faux({ publier })} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={faux({ publier })} />)
     await choisir(user, 'a.jpg')
     await user.type(screen.getByLabelText('Titre'), 'Cuisine ouverte')
     await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
@@ -71,7 +75,7 @@ describe('FormulaireAjout', () => {
   it("refuse une photo sans titre, sous son champ, et n'envoie rien", async () => {
     const user = userEvent.setup()
     const envoyer = faux()
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
     await choisir(user, 'a.jpg', 'b.jpg')
     await user.type(screen.getAllByLabelText('Titre')[0], 'Cuisine ouverte')
     await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
@@ -84,7 +88,7 @@ describe('FormulaireAjout', () => {
   it('envoie les photos une à une puis publie les deux saisies dans l’ordre', async () => {
     const user = userEvent.setup()
     const envoyer = faux()
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
     await choisir(user, 'a.jpg', 'b.jpg')
     const titres = screen.getAllByLabelText('Titre')
     await user.type(titres[0], 'Cuisine ouverte')
@@ -108,14 +112,15 @@ describe('FormulaireAjout', () => {
         legendeFr: 'Posé sous la fenêtre',
       }),
     ])
-    expect(screen.getByRole('link', { name: 'Voir mes réalisations' })).toHaveAttribute('href', '/admin/realisations')
+    expect(screen.getByRole('link', { name: 'Voir la page Réalisations' })).toHaveAttribute('href', '/admin/site/realisations')
+    expect(screen.getByText(/Elles sont sur le site, en premier dans leur liste\./)).toBeVisible()
   })
 
   it('annonce la progression « Envoi de la photo 1 sur 2 »', async () => {
     const user = userEvent.setup()
     let liberer: (id: string) => void = () => {}
     const envoyer = faux({ televerser: vi.fn(() => new Promise<string>((r) => (liberer = r))) })
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
     await choisir(user, 'a.jpg', 'b.jpg')
     for (const c of screen.getAllByLabelText('Titre')) await user.type(c, 'Titre')
     await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
@@ -127,7 +132,7 @@ describe('FormulaireAjout', () => {
   it("quota épuisé : avertit et rend le titre en néerlandais obligatoire", async () => {
     const user = userEvent.setup()
     const envoyer = faux()
-    render(<FormulaireAjout traductionEpuisee envoyer={envoyer} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee envoyer={envoyer} />)
     expect(
       screen.getByText("La traduction automatique n'est plus disponible : écrivez aussi le texte en néerlandais."),
     ).toBeVisible()
@@ -145,7 +150,7 @@ describe('FormulaireAjout', () => {
 
   it('sans quota épuisé, aucun champ néerlandais', async () => {
     const user = userEvent.setup()
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={faux()} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={faux()} />)
     await choisir(user, 'a.jpg')
     expect(screen.queryByLabelText('Titre en néerlandais')).toBeNull()
   })
@@ -153,7 +158,7 @@ describe('FormulaireAjout', () => {
   it('photo trop lourde même réduite : message clair, rien de publié', async () => {
     const user = userEvent.setup()
     const envoyer = faux({ preparer: vi.fn(async () => ({ etat: 'trop_lourde' as const })) })
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
     await choisir(user, 'a.jpg')
     await user.type(screen.getByLabelText('Titre'), 'Cuisine')
     await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
@@ -168,7 +173,7 @@ describe('FormulaireAjout', () => {
   it('session expirée : message, lien de reconnexion, textes gardés', async () => {
     const user = userEvent.setup()
     const envoyer = faux({ publier: vi.fn(async () => ({ etat: 'session_expiree' as const })) })
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
     await choisir(user, 'a.jpg')
     await user.type(screen.getByLabelText('Titre'), 'Cuisine ouverte')
     await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
@@ -181,7 +186,7 @@ describe('FormulaireAjout', () => {
   it("session expirée dès la signature : rien n'est envoyé", async () => {
     const user = userEvent.setup()
     const envoyer = faux({ signer: vi.fn(async () => ({ etat: 'session_expiree' as const })) })
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
     await choisir(user, 'a.jpg')
     await user.type(screen.getByLabelText('Titre'), 'Cuisine')
     await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
@@ -192,7 +197,7 @@ describe('FormulaireAjout', () => {
   it('refus du serveur sur la 2e photo : le message apparaît sur cette photo', async () => {
     const user = userEvent.setup()
     const envoyer = faux({ publier: vi.fn(async () => ({ etat: 'refuse' as const, raison: 'texte_trop_long' as const, index: 1 })) })
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
     await choisir(user, 'a.jpg', 'b.jpg')
     for (const c of screen.getAllByLabelText('Titre')) await user.type(c, 'Titre')
     await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
@@ -210,7 +215,7 @@ describe('FormulaireAjout', () => {
       .mockResolvedValueOnce({ etat: 'ok' })
     const envoyer = faux({ publier })
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
     await choisir(user, 'a.jpg')
     await user.type(screen.getByLabelText('Titre'), 'Cuisine')
     await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
@@ -223,7 +228,7 @@ describe('FormulaireAjout', () => {
 
   it("libère l'aperçu d'une photo retirée", async () => {
     const user = userEvent.setup()
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={faux()} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={faux()} />)
     await choisir(user, 'a.jpg')
     await user.click(screen.getByRole('button', { name: 'Retirer cette photo' }))
     await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:aperçu-1'))
@@ -233,7 +238,7 @@ describe('FormulaireAjout', () => {
   it('quota épuisé : la légende en néerlandais devient obligatoire quand la légende française est remplie', async () => {
     const user = userEvent.setup()
     const envoyer = faux()
-    render(<FormulaireAjout traductionEpuisee envoyer={envoyer} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee envoyer={envoyer} />)
     await choisir(user, 'a.jpg')
     await user.type(screen.getByLabelText('Titre'), 'Cuisine')
     await user.type(screen.getByLabelText('Titre en néerlandais'), 'Keuken')
@@ -253,7 +258,7 @@ describe('FormulaireAjout', () => {
       .mockResolvedValueOnce({ etat: 'refuse', raison: 'nl_manquant', index: 0 })
       .mockResolvedValueOnce({ etat: 'ok' })
     const envoyer = faux({ publier })
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
     await choisir(user, 'a.jpg')
     await user.type(screen.getByLabelText('Titre'), 'Cuisine')
     await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
@@ -273,7 +278,7 @@ describe('FormulaireAjout', () => {
   it('refuse plus de 20 photos avant tout envoi', async () => {
     const user = userEvent.setup()
     const envoyer = faux()
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
     await choisir(user, ...Array.from({ length: 21 }, (_, i) => `p${i}.jpg`))
 
     expect(screen.getByText('20 photos au plus par envoi.')).toBeVisible()
@@ -282,7 +287,7 @@ describe('FormulaireAjout', () => {
   })
 
   it('les deux boutons de choix de photo montrent le focus au clavier', () => {
-    render(<FormulaireAjout traductionEpuisee={false} envoyer={faux()} />)
+    render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={faux()} />)
     for (const nom of ['Choisir dans la galerie', 'Prendre une photo']) {
       expect(screen.getByLabelText(nom).closest('label')).toHaveClass('has-[:focus-visible]:outline-2')
     }
@@ -291,12 +296,12 @@ describe('FormulaireAjout', () => {
   describe('destination', () => {
     async function preparer(envoyer = faux()) {
       const user = userEvent.setup()
-      render(<FormulaireAjout traductionEpuisee={false} envoyer={envoyer} />)
+      render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
       await choisir(user, 'a.jpg', 'b.jpg')
       return { user, envoyer }
     }
 
-    it('chaque photo montre deux cases cochées, avec le nom du métier choisi', async () => {
+    it('chaque photo montre les deux cases, avec le nom du métier choisi', async () => {
       const { user } = await preparer()
       const pages = screen.getAllByRole('checkbox', { name: 'Page Réalisations' })
       expect(pages).toHaveLength(2)
@@ -315,12 +320,11 @@ describe('FormulaireAjout', () => {
       ).toHaveLength(2)
     })
 
-    it('décocher les deux bloque « Publier » pour cette photo', async () => {
+    it('aucune case cochée bloque « Publier » pour cette photo', async () => {
       const { user, envoyer } = await preparer()
       await user.type(screen.getAllByLabelText('Titre')[0], 'A')
       await user.type(screen.getAllByLabelText('Titre')[1], 'B')
       await user.click(screen.getAllByLabelText('Page Réalisations')[1])
-      await user.click(screen.getAllByLabelText(/^Page du service/)[1])
       await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
       expect(screen.getByText('Cochez au moins un endroit où montrer la photo.')).toBeVisible()
       expect(envoyer.signer).not.toHaveBeenCalled()
@@ -331,7 +335,9 @@ describe('FormulaireAjout', () => {
       const { user, envoyer } = await preparer()
       await user.type(screen.getAllByLabelText('Titre')[0], 'A')
       await user.type(screen.getAllByLabelText('Titre')[1], 'B')
+      await user.click(screen.getAllByLabelText(/^Page du service/)[0])
       await user.click(screen.getAllByLabelText('Page Réalisations')[1])
+      await user.click(screen.getAllByLabelText(/^Page du service/)[1])
       await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
       await screen.findByText('2 photos publiées')
       const saisies = vi.mocked(envoyer.publier).mock.calls[0][0]
@@ -347,6 +353,87 @@ describe('FormulaireAjout', () => {
       await user.type(screen.getAllByLabelText('Titre')[1], 'B')
       await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
       expect(await screen.findByText('Cochez au moins un endroit où montrer la photo.')).toBeVisible()
+    })
+  })
+
+  describe('ouvert depuis une page', () => {
+    it('depuis la page Toiture : seule la case du service est cochée, métier Toiture', async () => {
+      const user = userEvent.setup()
+      render(
+        <FormulaireAjout
+          vers={{ liste: 'service', metier: 'toiture' }}
+          retour={retourVers('services/toiture', 'menu')}
+          traductionEpuisee={false}
+          envoyer={faux()}
+        />,
+      )
+      await choisir(user, 'a.jpg')
+      expect(screen.getByRole('checkbox', { name: 'Page du service « Toiture »' })).toBeChecked()
+      expect(screen.getByRole('checkbox', { name: 'Page Réalisations' })).not.toBeChecked()
+      expect(screen.getByLabelText('Métier')).toHaveValue('toiture')
+    })
+
+    it('depuis l’écran Réalisations : seule « Page Réalisations » est cochée', async () => {
+      const user = userEvent.setup()
+      render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={faux()} />)
+      await choisir(user, 'a.jpg')
+      expect(screen.getByRole('checkbox', { name: 'Page Réalisations' })).toBeChecked()
+      expect(screen.getByRole('checkbox', { name: /Page du service/ })).not.toBeChecked()
+      expect(screen.getByLabelText('Métier')).toHaveValue('gros-oeuvre')
+    })
+
+    it('depuis le menu : aucune case cochée, et publier sans en cocher est refusé', async () => {
+      const user = userEvent.setup()
+      const envoyer = faux()
+      render(<FormulaireAjout vers={null} retour={retourVers('menu', 'menu')} traductionEpuisee={false} envoyer={envoyer} />)
+      await choisir(user, 'a.jpg')
+      expect(screen.getByRole('checkbox', { name: 'Page Réalisations' })).not.toBeChecked()
+      expect(screen.getByRole('checkbox', { name: /Page du service/ })).not.toBeChecked()
+      await user.type(screen.getByLabelText('Titre'), 'Cuisine')
+      await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+      expect(screen.getByText('Cochez au moins un endroit où montrer la photo.')).toBeVisible()
+      expect(envoyer.publier).not.toHaveBeenCalled()
+    })
+
+    it('l’en-tête ramène à la page d’origine', () => {
+      render(
+        <FormulaireAjout
+          vers={{ liste: 'service', metier: 'toiture' }}
+          retour={retourVers('services/toiture', 'menu')}
+          traductionEpuisee={false}
+          envoyer={faux()}
+        />,
+      )
+      expect(screen.getByRole('link', { name: 'Toiture' })).toHaveAttribute('href', '/admin/site/services/toiture')
+    })
+
+    it('écran de fin : « Voir la page Toiture », « en premier dans sa liste »', async () => {
+      const user = userEvent.setup()
+      render(
+        <FormulaireAjout
+          vers={{ liste: 'service', metier: 'toiture' }}
+          retour={retourVers('services/toiture', 'menu')}
+          traductionEpuisee={false}
+          envoyer={faux()}
+        />,
+      )
+      await choisir(user, 'a.jpg')
+      await user.type(screen.getByLabelText('Titre'), 'Toit refait')
+      await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+      await screen.findByText('1 photo publiée')
+      expect(screen.getByText(/Elle est sur le site, en premier dans sa liste\./)).toBeVisible()
+      expect(screen.getByRole('link', { name: 'Voir la page Toiture' })).toHaveAttribute('href', '/admin/site/services/toiture')
+    })
+
+    it('écran de fin depuis le menu : « Retour au menu »', async () => {
+      const user = userEvent.setup()
+      render(<FormulaireAjout vers={null} retour={retourVers('menu', 'menu')} traductionEpuisee={false} envoyer={faux()} />)
+      await choisir(user, 'a.jpg')
+      await user.type(screen.getByLabelText('Titre'), 'Cuisine')
+      await user.click(screen.getByRole('checkbox', { name: 'Page Réalisations' }))
+      await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+      await screen.findByText('1 photo publiée')
+      expect(screen.getByRole('link', { name: 'Retour au menu' })).toHaveAttribute('href', '/admin')
     })
   })
 })

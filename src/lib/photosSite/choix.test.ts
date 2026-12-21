@@ -72,7 +72,7 @@ describe('catalogue', () => {
 
   it('le groupe « Pages » et l’emplacement du haut de la page Réalisations', () => {
     expect(GROUPES.find((g) => g.nom === 'Pages')?.cles).toEqual(['services', 'realisations', 'contact'])
-    expect(EMPLACEMENTS.realisations).toEqual({ nom: 'Réalisations', ou: 'Haut de la page Réalisations' })
+    expect(EMPLACEMENTS.realisations).toEqual({ nom: 'Réalisations' })
   })
 
   it('les groupes couvrent les 15 clés, une fois chacune, métiers dans l’ordre de METIERS', () => {

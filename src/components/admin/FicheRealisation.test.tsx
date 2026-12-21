@@ -2,6 +2,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { retourVers, type Retour } from '@/lib/admin/ecrans'
 import type { Photo } from '@/lib/photos/types'
 import { FicheRealisation, type ActionsFiche } from './FicheRealisation'
 
@@ -32,7 +33,12 @@ function rendre(
   sur: Partial<Photo> = {},
   quota = false,
   actions: Partial<ActionsFiche> = {},
-  { demoVisibles = true, fondDe = [], gardee = false }: { demoVisibles?: boolean; fondDe?: string[]; gardee?: boolean } = {},
+  {
+    demoVisibles = true,
+    fondDe = [],
+    gardee = false,
+    retour = retourVers('realisations', 'menu'),
+  }: { demoVisibles?: boolean; fondDe?: string[]; gardee?: boolean; retour?: Retour } = {},
 ) {
   const a: ActionsFiche = {
     modifier: vi.fn(async () => ({ etat: 'ok' as const })),
@@ -43,6 +49,7 @@ function rendre(
   }
   render(
     <FicheRealisation
+      retour={retour}
       photo={{ ...PHOTO, ...sur }}
       nom="cuisine"
       traductionEpuisee={quota}
@@ -176,11 +183,21 @@ describe('FicheRealisation', () => {
     expect(push).not.toHaveBeenCalled()
   })
 
+  it('l’en-tête ramène à l’écran d’où l’on vient', () => {
+    rendre({}, false, {}, { retour: retourVers('services/toiture', 'menu') })
+    expect(screen.getByRole('link', { name: 'Toiture' })).toHaveAttribute('href', '/admin/site/services/toiture')
+  })
+
+  it('à la corbeille, le bouton de retour suit la page d’origine', () => {
+    rendre({ corbeilleLe: '2026-12-10T10:00:00.000Z' }, false, {}, { retour: retourVers('services/toiture', 'menu') })
+    expect(screen.getByRole('link', { name: 'Retour : Toiture' })).toHaveAttribute('href', '/admin/site/services/toiture')
+  })
+
   it('une photo à la corbeille montre l’écran de la corbeille', () => {
     rendre({ corbeilleLe: '2026-12-10T10:00:00.000Z' })
     expect(screen.getByText('Photo mise à la corbeille')).toBeTruthy()
     expect(screen.getByText("Elle n'est plus sur le site. Vous pouvez la restaurer pendant 30 jours.")).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Retour à mes réalisations' }).getAttribute('href')).toBe('/admin/realisations')
+    expect(screen.getByRole('link', { name: 'Retour : Réalisations' }).getAttribute('href')).toBe('/admin/site/realisations')
     expect(screen.queryByText('Modifier la réalisation')).toBeNull()
   })
 
@@ -229,7 +246,7 @@ describe('FicheRealisation', () => {
     expect(screen.queryByRole('button', { name: 'Restaurer' })).toBeNull()
     expect(screen.getByText('Ne peut plus être restaurée.')).toBeTruthy()
     expect(screen.queryByText(/Vous pouvez la restaurer pendant 30 jours/)).toBeNull()
-    expect(screen.getByRole('link', { name: 'Retour à mes réalisations' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Retour : Réalisations' })).toBeTruthy()
   })
 
   it('une démo publiée, alors que les démos sont masquées du site, n’est pas dite « Publiée »', () => {
