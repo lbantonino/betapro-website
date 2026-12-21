@@ -6,6 +6,7 @@ function endroit(cle: CleImage): string {
   if (cle === 'heros' || cle === 'herosRenover' || cle === 'herosFinir') return "le haut de l'accueil"
   if (cle === 'rappel') return 'la section « Être rappelé »'
   if (cle === 'services') return 'le haut de la page Services'
+  if (cle === 'realisations') return 'le haut de la page Réalisations'
   if (cle === 'contact') return 'le haut de la page Contact'
   return `la page du métier « ${EMPLACEMENTS[cle].nom} »`
 }
