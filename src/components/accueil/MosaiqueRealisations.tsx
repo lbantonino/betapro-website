@@ -34,7 +34,7 @@ export function MosaiqueRealisations({
   return (
     <section aria-labelledby="titre-realisations" className="marges pb-20 md:pb-28">
       <div className="conteneur">
-        <h2 id="titre-realisations" className="titre-section m-0 mb-10 md:mb-12">
+        <h2 id="titre-realisations" className="titre-section m-0 mb-10 text-center md:mb-12 md:text-left">
           {t.menu.realisations}
         </h2>
         <div className="grid auto-rows-[180px] grid-cols-2 gap-3 sm:gap-4 md:auto-rows-[300px] md:grid-cols-4">

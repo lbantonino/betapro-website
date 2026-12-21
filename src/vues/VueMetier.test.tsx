@@ -135,4 +135,17 @@ describe('pages métiers', () => {
     expect(await paramsFr()).toHaveLength(8)
     expect(await paramsNl()).toContainEqual({ metier: 'totaalrenovatie' })
   })
+
+  it('centre sur téléphone les titres « Le service » et « Nos réalisations en … », pas la description', () => {
+    const photos = [p({ metier: 'toiture' }), p({ metier: 'toiture' }), p({ metier: 'toiture' })]
+    render(<VueMetier images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} langue="fr" metier="toiture" photos={photos} />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Le service' })).toHaveClass('text-center', 'md:text-left')
+    expect(screen.getByRole('heading', { level: 2, name: /Nos réalisations en/ })).toHaveClass(
+      'text-center',
+      'md:text-left',
+    )
+    expect(screen.getByRole('heading', { level: 2, name: 'Le service' }).nextElementSibling).not.toHaveClass(
+      'text-center',
+    )
+  })
 })

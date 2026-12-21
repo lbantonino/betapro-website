@@ -55,11 +55,13 @@ export function VueAccueil({
       <Heros langue={langue} images={images} coordonnees={coordonnees} />
       <section aria-labelledby="titre-metiers" className="marges py-20 md:py-28">
         <div className="conteneur">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-6 md:mb-12">
-            <h2 id="titre-metiers" className="titre-section m-0">
+          <div className="mb-10 flex flex-col items-center gap-6 md:mb-12 md:flex-row md:flex-wrap md:items-end md:justify-between">
+            <h2 id="titre-metiers" className="titre-section m-0 text-center md:text-left">
               {t.accueil.metiersTitre}
             </h2>
-            <p className="m-0 max-w-[420px] text-[17px] leading-[1.6] text-texte-2">{t.accueil.metiersIntro}</p>
+            <p className="m-0 max-w-[420px] text-center text-[17px] leading-[1.6] text-texte-2 md:text-left">
+              {t.accueil.metiersIntro}
+            </p>
           </div>
           <TuilesMetiers langue={langue} images={images} />
           <Projets langue={langue} images={images} />

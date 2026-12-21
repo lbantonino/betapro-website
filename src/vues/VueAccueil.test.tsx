@@ -63,6 +63,17 @@ describe('VueAccueil', () => {
     expect(within(heros).queryByText(/of bel/)).toBeNull()
   })
 
+  it('centre sur téléphone les titres hors des cartes, pas sur ordinateur', () => {
+    const quatre = [p({}), p({}), p({}), p({})]
+    render(<VueAccueil langue="fr" photos={quatre} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} />)
+    for (const nom of ['Tous les corps de métier', 'Réalisations', 'Questions fréquentes'])
+      expect(screen.getByRole('heading', { level: 2, name: nom })).toHaveClass('text-center', 'md:text-left')
+    const intro = screen.getByText(/Un seul devis, une seule équipe/)
+    expect(intro).toHaveClass('text-center', 'md:text-left')
+    // Les réponses de la FAQ restent alignées à gauche.
+    expect(screen.getByText(/vous pouvez faire appel à BetaPro pour un seul métier/)).not.toHaveClass('text-center')
+  })
+
   it('propose de construire, de tout rénover ou un seul service', () => {
     render(<VueAccueil langue="fr" photos={[]} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} />)
     const carte = (nom: string) => screen.getByRole('heading', { level: 3, name: nom }).closest('article')!

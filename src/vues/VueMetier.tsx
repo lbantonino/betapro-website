@@ -50,7 +50,7 @@ export function VueMetier({
       <section aria-labelledby="titre-service" className="marges py-20 md:py-28">
         <div className="conteneur grid items-start gap-11 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-[72px]">
           <div>
-            <h2 id="titre-service" className="titre-section m-0 mb-7">
+            <h2 id="titre-service" className="titre-section m-0 mb-7 text-center md:text-left">
               {t.metier.service}
             </h2>
             <p className="m-0 max-w-[660px] text-[17px] leading-[1.75] text-texte md:text-[19px]">
@@ -91,7 +91,7 @@ export function VueMetier({
       {chantiers.length >= MINIMUM_CHANTIERS && (
         <section aria-labelledby="titre-chantiers" className="marges pb-20 md:pb-28">
           <div className="conteneur">
-            <h2 id="titre-chantiers" className="titre-section m-0 mb-10 md:mb-12">
+            <h2 id="titre-chantiers" className="titre-section m-0 mb-10 text-center md:mb-12 md:text-left">
               {t.metier.realisationsEn} {metier.nom[langue].toLowerCase()}
             </h2>
             <ChantiersMetier langue={langue} photos={chantiers} />

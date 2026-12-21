@@ -8,7 +8,7 @@ export function QuestionsFrequentes({ langue }: { langue: Langue }) {
   return (
     <section aria-labelledby="titre-questions" className="marges pb-20 md:pb-28">
       <div className="conteneur grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <h2 id="titre-questions" className="titre-section m-0">
+        <h2 id="titre-questions" className="titre-section m-0 text-center md:text-left">
           {q.titre}
         </h2>
         <div>
