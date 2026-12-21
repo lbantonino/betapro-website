@@ -1,4 +1,4 @@
-import { ENTREPRISE } from '@/content/entreprise'
+import { COORDONNEES_PAR_DEFAUT, ENTREPRISE } from '@/content/entreprise'
 import { metierParId } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { Demande, TravauxId } from '@/lib/demandes/types'
@@ -54,7 +54,7 @@ export function gabarit(langue: Langue, corps: string): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff">
 <tr><td style="background:#000000;padding:18px 24px;color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:0.06em">BETAPRO</td></tr>
 <tr><td style="padding:24px;font-size:16px;line-height:1.5">${corps}</td></tr>
-<tr><td style="padding:16px 24px;border-top:1px solid #e5e5e5;font-size:12px;color:#6b6b6b">${ENTREPRISE.nom}, ${ENTREPRISE.bce}, ${ENTREPRISE.commune}</td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #e5e5e5;font-size:12px;color:#6b6b6b">${ENTREPRISE.nom}, ${ENTREPRISE.bce}, ${COORDONNEES_PAR_DEFAUT.commune}</td></tr>
 </table></td></tr></table></body></html>`
 }
 

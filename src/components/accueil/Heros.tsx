@@ -1,4 +1,4 @@
-import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
+import { lienTelephone, telephoneAffiche, type Coordonnees } from '@/content/entreprise'
 import type { CleImage } from '@/content/images'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
@@ -13,9 +13,9 @@ const DIAPOS: CleImage[] = ['heros', 'herosRenover', 'herosFinir']
    bain) ; « Bâtir. Rénover. Finir. » sur trois lignes, aligné à gauche et
    centré en hauteur, et, en bas à droite, une carte en verre fumé qui mène
    au rappel. */
-export function Heros({ langue, images }: { langue: Langue; images: ImagesSite }) {
+export function Heros({ langue, images, coordonnees }: { langue: Langue; images: ImagesSite; coordonnees: Coordonnees }) {
   const t = TEXTES[langue]
-  const tel = lienTelephone()
+  const tel = lienTelephone(coordonnees)
   return (
     <section aria-labelledby="titre-heros" className="hauteur-heros relative flex flex-col overflow-hidden">
       <div className="absolute inset-0 overflow-hidden">
@@ -77,10 +77,10 @@ export function Heros({ langue, images }: { langue: Langue; images: ImagesSite }
               {t.accueil.ouAppelez}{' '}
               {tel ? (
                 <a href={tel} className="font-semibold whitespace-nowrap text-white no-underline hover:underline">
-                  {ENTREPRISE.telephoneAffiche}
+                  {telephoneAffiche(coordonnees)}
                 </a>
               ) : (
-                ENTREPRISE.telephoneAffiche
+                telephoneAffiche(coordonnees)
               )}
             </p>
           </div>

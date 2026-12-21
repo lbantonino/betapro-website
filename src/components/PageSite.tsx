@@ -1,4 +1,5 @@
 import { TEXTES } from '@/content/textes'
+import type { Coordonnees } from '@/content/entreprise'
 import type { ImagesSite } from '@/lib/photosSite/choix'
 import { BarreMobile } from './BarreMobile'
 import { EnTete } from './EnTete'
@@ -12,13 +13,15 @@ type Props = ContextePage & {
   galerieVisible: boolean
   /** Les photos fixes du site : celles du menu des services. */
   images: ImagesSite
+  /** Les coordonnées de l'entreprise : pied de page et barre mobile. */
+  coordonnees: Coordonnees
   children: React.ReactNode
 }
 
 /* Le cadre de chaque page : lien d'évitement, en-tête, contenu, pied de
    page et barre mobile. Sur téléphone, une marge en bas laisse la place
    à la barre fixe. */
-export function PageSite({ langue, page, metier, surPhoto, galerieVisible, images, children }: Props) {
+export function PageSite({ langue, page, metier, surPhoto, galerieVisible, images, coordonnees, children }: Props) {
   return (
     <>
       <a
@@ -32,9 +35,9 @@ export function PageSite({ langue, page, metier, surPhoto, galerieVisible, image
         {!surPhoto && <div aria-hidden="true" className="h-20 md:h-32" />}
         {children}
       </main>
-      <PiedDePage langue={langue} page={page} metier={metier} galerieVisible={galerieVisible} />
+      <PiedDePage langue={langue} page={page} metier={metier} galerieVisible={galerieVisible} coordonnees={coordonnees} />
       <div aria-hidden="true" className="h-16 md:hidden" />
-      <BarreMobile langue={langue} />
+      <BarreMobile langue={langue} coordonnees={coordonnees} />
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { envoyerRappel } from '@/app/actions'
-import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
+import { lienTelephone, telephoneAffiche, type Coordonnees } from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import type { ImagesSite } from '@/lib/photosSite/choix'
@@ -16,14 +16,16 @@ import { Photo } from '../Photo'
 export function SectionRappel({
   langue,
   images,
+  coordonnees,
   variante = 'accueil',
 }: {
   langue: Langue
   images: ImagesSite
+  coordonnees: Coordonnees
   variante?: 'accueil' | 'contact'
 }) {
   const t = TEXTES[langue]
-  const tel = lienTelephone()
+  const tel = lienTelephone(coordonnees)
   const etapes = t.rappel.etapes
   return (
     <section id="rappel" aria-labelledby="titre-rappel" className="marges pb-20 md:pb-28">
@@ -76,7 +78,7 @@ export function SectionRappel({
               {t.rappel.titre}
             </h2>
             <p className="mt-4 mb-0 max-w-[560px] text-[17px] leading-[1.6] text-texte-2">{t.rappel.intro}</p>
-            <FormulaireRappel langue={langue} variante={variante} action={envoyerRappel} />
+            <FormulaireRappel langue={langue} coordonnees={coordonnees} variante={variante} action={envoyerRappel} />
             <p className="mt-8 mb-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/15 pt-6 text-[15px] text-texte-2">
               {t.formulaire.preferAppeler}
               {tel ? (
@@ -85,10 +87,10 @@ export function SectionRappel({
                   className="inline-flex items-center gap-2 font-semibold text-white no-underline hover:underline"
                 >
                   <IconeTelephone className="size-4" />
-                  {ENTREPRISE.telephoneAffiche}
+                  {telephoneAffiche(coordonnees)}
                 </a>
               ) : (
-                <span className="font-semibold text-white">{ENTREPRISE.telephoneAffiche}</span>
+                <span className="font-semibold text-white">{telephoneAffiche(coordonnees)}</span>
               )}
             </p>
           </div>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { startTransition, useActionState, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
+import { lienTelephone, telephoneAffiche, type Coordonnees } from '@/content/entreprise'
 import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { Resultat } from '@/lib/demandes/traiter'
@@ -15,6 +15,7 @@ import { Champ } from './Champ'
 import { attendreJeton, Turnstile } from './Turnstile'
 
 type Props = {
+  coordonnees: Coordonnees
   langue: Langue
   variante: 'accueil' | 'contact'
   action: (precedent: Resultat | null, fd: FormData) => Promise<Resultat>
@@ -28,7 +29,7 @@ const CHAMPS_PRECISIONS = ['travaux', 'message', 'email']
 /* Le formulaire « Être rappelé » : jour, moment, nom, téléphone, et des
    précisions facultatives. Les jours se calculent dans le navigateur, à
    l'heure où le visiteur ouvre la page, jamais à l'heure du build. */
-export function FormulaireRappel({ langue, variante, action, horloge = maintenant }: Props) {
+export function FormulaireRappel({ langue, coordonnees, variante, action, horloge = maintenant }: Props) {
   const t = TEXTES[langue]
   const f = t.formulaire
   const id = useId()
@@ -52,7 +53,7 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
   const erreurs = resultat?.etat === 'erreurs' ? resultat.erreurs : {}
   const messageErreur = (champ: string) => (erreurs[champ] ? t.erreurs[erreurs[champ]] : undefined)
   const precisions = precisionsOuvertes || CHAMPS_PRECISIONS.some((c) => c in erreurs)
-  const tel = lienTelephone()
+  const tel = lienTelephone(coordonnees)
 
   async function soumettre(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -221,10 +222,10 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
           {t.erreurs[resultat.raison]}{' '}
           {tel ? (
             <a href={tel} className="font-semibold text-white">
-              {ENTREPRISE.telephoneAffiche}
+              {telephoneAffiche(coordonnees)}
             </a>
           ) : (
-            ENTREPRISE.telephoneAffiche
+            telephoneAffiche(coordonnees)
           )}
         </p>
       )}

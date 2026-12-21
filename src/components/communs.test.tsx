@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { COORDONNEES_PAR_DEFAUT } from '@/content/entreprise'
 import { IMAGES } from '@/content/images'
 import { PageSite } from './PageSite'
 import { Photo } from './Photo'
@@ -17,7 +18,7 @@ function defiler(y: number) {
 describe('PageSite', () => {
   it('relie le sélecteur de langue à la même page', () => {
     render(
-      <PageSite langue="fr" page="metier" metier="toiture" surPhoto galerieVisible={false} images={IMAGES}>
+      <PageSite langue="fr" page="metier" metier="toiture" surPhoto galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -29,13 +30,13 @@ describe('PageSite', () => {
 
   it('cache Réalisations tant que la galerie est vide', () => {
     const { rerender } = render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES}>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
     expect(screen.queryByRole('link', { name: 'Réalisations' })).toBeNull()
     rerender(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES}>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -44,7 +45,7 @@ describe('PageSite', () => {
 
   it("n'a plus de page À propos : Accueil, Services, Réalisations, Contact", () => {
     render(
-      <PageSite langue="fr" page="services" surPhoto galerieVisible images={IMAGES}>
+      <PageSite langue="fr" page="services" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -61,7 +62,7 @@ describe('PageSite', () => {
   it('ouvre le sous-menu des services avec chaque métier', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES}>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -80,7 +81,7 @@ describe('PageSite', () => {
   it('montre chaque métier dans le menu plein écran du bouton ☰', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="nl" page="accueil" surPhoto galerieVisible images={IMAGES}>
+      <PageSite langue="nl" page="accueil" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -99,7 +100,7 @@ describe('PageSite', () => {
   it('met FR / NL dans le menu du bouton ☰', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="fr" page="metier" metier="toiture" surPhoto galerieVisible images={IMAGES}>
+      <PageSite langue="fr" page="metier" metier="toiture" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -112,7 +113,7 @@ describe('PageSite', () => {
 
   it('replie la barre dans le bouton ☰ dès qu’on fait défiler, et la redéploie tout en haut', async () => {
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES}>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -127,7 +128,7 @@ describe('PageSite', () => {
   it('referme le sous-menu Services quand la barre se replie', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES}>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -141,7 +142,7 @@ describe('PageSite', () => {
 
   it('range le pied de page en logo, navigation, contact et entreprise', () => {
     render(
-      <PageSite langue="nl" page="contact" surPhoto={false} galerieVisible images={IMAGES}>
+      <PageSite langue="nl" page="contact" surPhoto={false} galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -163,7 +164,7 @@ describe('PageSite', () => {
   it('ouvre et ferme le menu mobile', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES}>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -183,7 +184,7 @@ describe('PageSite', () => {
 
   it('relie la barre mobile au téléphone et au WhatsApp de BetaPro', () => {
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES}>
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -192,9 +193,48 @@ describe('PageSite', () => {
     expect(screen.getByRole('link', { name: 'Être rappelé' })).toHaveAttribute('href', '/fr/contact#rappel')
   })
 
+  it('affiche d’autres coordonnées dans le pied de page et la barre mobile, liens compris', () => {
+    const autres = {
+      ...COORDONNEES_PAR_DEFAUT,
+      telephoneE164: '+3221234567',
+      whatsappE164: '+32470123456',
+      email: 'autre@exemple.be',
+      adresse: 'Rue Haute 1',
+      codePostal: '1000',
+      commune: 'Bruxelles',
+    }
+    render(
+      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES} coordonnees={autres}>
+        <p>x</p>
+      </PageSite>,
+    )
+    const pied = within(screen.getByRole('contentinfo'))
+    expect(pied.getByRole('link', { name: '+32 2 123 45 67' })).toHaveAttribute('href', 'tel:+3221234567')
+    expect(pied.getByRole('link', { name: 'autre@exemple.be' })).toHaveAttribute('href', 'mailto:autre@exemple.be')
+    expect(pied.getByText('Rue Haute 1, 1000 Bruxelles')).toBeVisible()
+    expect(screen.getByText('Appeler').closest('a')).toHaveAttribute('href', 'tel:+3221234567')
+    expect(screen.getByText('WhatsApp').closest('a')?.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/32470123456/)
+  })
+
+  it('n’a pas de bouton WhatsApp actif sans numéro WhatsApp', () => {
+    render(
+      <PageSite
+        langue="fr"
+        page="accueil"
+        surPhoto
+        galerieVisible={false}
+        images={IMAGES}
+        coordonnees={{ ...COORDONNEES_PAR_DEFAUT, whatsappE164: null }}
+      >
+        <p>x</p>
+      </PageSite>,
+    )
+    expect(screen.getByText('WhatsApp').closest('a')).not.toHaveAttribute('href')
+  })
+
   it('parle néerlandais sur les pages néerlandaises', () => {
     render(
-      <PageSite langue="nl" page="contact" surPhoto={false} galerieVisible={false} images={IMAGES}>
+      <PageSite langue="nl" page="contact" surPhoto={false} galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )

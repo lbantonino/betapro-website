@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { COORDONNEES_PAR_DEFAUT } from '@/content/entreprise'
 import { IMAGES } from '@/content/images'
 import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +9,7 @@ beforeEach(() => vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'demo'))
 
 describe('VueContact', () => {
   it('réunit le rappel complet, la place du devis et les coordonnées', () => {
-    render(<VueContact langue="fr" images={IMAGES} />)
+    render(<VueContact langue="fr" images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} />)
     expect(document.getElementById('rappel')).not.toBeNull()
     expect(document.getElementById('devis')).not.toBeNull()
     expect(screen.getByLabelText('Message')).toBeVisible()
@@ -26,7 +27,7 @@ describe('VueContact', () => {
   })
 
   it('affiche les horaires et l’itinéraire vers le siège', () => {
-    render(<VueContact langue="fr" images={IMAGES} />)
+    render(<VueContact langue="fr" images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} />)
     expect(screen.getByRole('link', { name: 'Itinéraire' })).toHaveAttribute(
       'href',
       'https://www.google.com/maps/dir/?api=1&destination=Molenstraat%2023%2C%201700%20Dilbeek%2C%20Belgique',

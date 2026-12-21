@@ -2,6 +2,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { COORDONNEES_PAR_DEFAUT } from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import type { Resultat } from '@/lib/demandes/traiter'
 import type { SignatureEnvoi } from '@/lib/photos/types'
@@ -23,7 +24,7 @@ function monter() {
   const action = vi.fn<(p: Resultat | null, fd: FormData) => Promise<Resultat>>(async () => ({ etat: 'succes' }))
   const signer = vi.fn(async (id: string) => sig(id))
   const televerser = vi.fn(async (f: File, s: SignatureEnvoi) => `${s.dossier}/${f.name.replace('.jpg', '')}`)
-  render(<FormulaireDevis langue="fr" action={action} signer={signer} televerser={televerser} />)
+  render(<FormulaireDevis langue="fr" coordonnees={COORDONNEES_PAR_DEFAUT} action={action} signer={signer} televerser={televerser} />)
   return { action, signer, televerser }
 }
 

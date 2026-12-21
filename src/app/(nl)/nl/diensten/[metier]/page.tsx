@@ -5,6 +5,7 @@ import { METIERS, metierDepuisSlug } from '@/content/metiers'
 import { metadonnees } from '@/lib/metadonnees'
 import { photosDuSite } from '@/lib/photos/lister'
 import { galerieVisible } from '@/lib/photos/selection'
+import { coordonneesDuSite } from '@/lib/coordonnees/lire'
 import { imagesDuSite } from '@/lib/photosSite/lire'
 import { VueMetier } from '@/vues/VueMetier'
 
@@ -23,10 +24,10 @@ export async function generateMetadata({ params }: { params: Promise<{ metier: s
 export default async function Page({ params }: { params: Promise<{ metier: string }> }) {
   const metier = metierDepuisSlug((await params).metier, 'nl')
   if (!metier) notFound()
-  const [photos, images] = await Promise.all([photosDuSite(), imagesDuSite()])
+  const [photos, images, coordonnees] = await Promise.all([photosDuSite(), imagesDuSite(), coordonneesDuSite()])
   return (
-    <PageSite langue="nl" page="metier" metier={metier} surPhoto galerieVisible={galerieVisible(photos)} images={images}>
-      <VueMetier langue="nl" metier={metier} photos={photos} images={images} />
+    <PageSite langue="nl" page="metier" metier={metier} surPhoto galerieVisible={galerieVisible(photos)} images={images} coordonnees={coordonnees}>
+      <VueMetier langue="nl" metier={metier} photos={photos} images={images} coordonnees={coordonnees} />
     </PageSite>
   )
 }

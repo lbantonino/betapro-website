@@ -3,7 +3,17 @@ import { SectionRappel } from '@/components/accueil/SectionRappel'
 import { BandeauPage } from '@/components/BandeauPage'
 import { FormulaireDevis } from '@/components/FormulaireDevis'
 import { IconeRappel, IconeWhatsApp } from '@/components/Icones'
-import { adressePostale, connue, ENTREPRISE, lienEmail, lienItineraire, lienTelephone, lienWhatsApp } from '@/content/entreprise'
+import {
+  adressePostale,
+  connue,
+  ENTREPRISE,
+  lienEmail,
+  lienItineraire,
+  lienTelephone,
+  lienWhatsApp,
+  telephoneAffiche,
+  type Coordonnees,
+} from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import type { ImagesSite } from '@/lib/photosSite/choix'
@@ -23,13 +33,13 @@ function LienSiConnu({ href, children, className }: { href: string | null; child
 
 /* Les coordonnées, dans une carte en verre fumé posée sur la photo du
    haut de page. */
-function Coordonnees({ langue }: { langue: Langue }) {
+function CarteCoordonnees({ langue, coordonnees }: { langue: Langue; coordonnees: Coordonnees }) {
   const t = TEXTES[langue]
   const c = t.contact
-  const tel = lienTelephone()
-  const email = lienEmail()
-  const whatsapp = lienWhatsApp()
-  const itineraire = lienItineraire()
+  const tel = lienTelephone(coordonnees)
+  const email = lienEmail(coordonnees)
+  const whatsapp = lienWhatsApp(coordonnees)
+  const itineraire = lienItineraire(coordonnees)
   const lienTexte = 'text-white underline decoration-rouge decoration-2 underline-offset-[5px] hover:decoration-white'
   return (
     <aside
@@ -45,10 +55,10 @@ function Coordonnees({ langue }: { langue: Langue }) {
           <dd className="m-0 mt-0.5 font-semibold">
             {tel ? (
               <a href={tel} className={lienTexte}>
-                {ENTREPRISE.telephoneAffiche}
+                {telephoneAffiche(coordonnees)}
               </a>
             ) : (
-              ENTREPRISE.telephoneAffiche
+              telephoneAffiche(coordonnees)
             )}
           </dd>
         </div>
@@ -57,17 +67,17 @@ function Coordonnees({ langue }: { langue: Langue }) {
           <dd className="m-0 mt-0.5 font-semibold break-all">
             {email ? (
               <a href={email} className={lienTexte}>
-                {ENTREPRISE.email}
+                {coordonnees.email}
               </a>
             ) : (
-              ENTREPRISE.email
+              coordonnees.email
             )}
           </dd>
         </div>
         <div>
           <dt className="text-[13px] text-texte-2">{c.adresse}</dt>
           <dd className="m-0 mt-0.5">
-            {adressePostale()}
+            {adressePostale(coordonnees)}
             {itineraire && (
               <>
                 <br />
@@ -78,10 +88,10 @@ function Coordonnees({ langue }: { langue: Langue }) {
             )}
           </dd>
         </div>
-        {connue(ENTREPRISE.horaires[langue]) && (
+        {connue(coordonnees.horaires[langue]) && (
           <div>
             <dt className="text-[13px] text-texte-2">{c.horaires}</dt>
-            <dd className="m-0 mt-0.5">{ENTREPRISE.horaires[langue]}</dd>
+            <dd className="m-0 mt-0.5">{coordonnees.horaires[langue]}</dd>
           </div>
         )}
         <div>
@@ -102,7 +112,15 @@ function Coordonnees({ langue }: { langue: Langue }) {
 
 /* Contact : en haut, les deux façons de nous joindre et les coordonnées ;
    puis le rappel complet, puis la demande de devis. */
-export function VueContact({ langue, images }: { langue: Langue; images: ImagesSite }) {
+export function VueContact({
+  langue,
+  images,
+  coordonnees,
+}: {
+  langue: Langue
+  images: ImagesSite
+  coordonnees: Coordonnees
+}) {
   const t = TEXTES[langue]
   const bouton = 'inline-flex min-h-12 items-center gap-2.5 rounded-coin px-6 text-base font-semibold text-white no-underline transition-colors'
   return (
@@ -124,11 +142,11 @@ export function VueContact({ langue, images }: { langue: Langue; images: ImagesS
             </a>
           </>
         }
-        encart={<Coordonnees langue={langue} />}
+        encart={<CarteCoordonnees langue={langue} coordonnees={coordonnees} />}
       />
 
       <div className="pt-20 md:pt-28">
-        <SectionRappel langue={langue} images={images} variante="contact" />
+        <SectionRappel langue={langue} images={images} coordonnees={coordonnees} variante="contact" />
       </div>
 
       <section id="devis" aria-labelledby="titre-devis" className="marges pb-20 md:pb-28">
@@ -137,7 +155,7 @@ export function VueContact({ langue, images }: { langue: Langue; images: ImagesS
             {t.devis.titre}
           </h2>
           <p className="mt-4 mb-0 max-w-[620px] text-[17px] leading-[1.6] text-texte-2">{t.devis.intro}</p>
-          <FormulaireDevis langue={langue} action={envoyerDevis} signer={signerEnvoiPhotosDevis} />
+          <FormulaireDevis langue={langue} coordonnees={coordonnees} action={envoyerDevis} signer={signerEnvoiPhotosDevis} />
         </div>
       </section>
     </>

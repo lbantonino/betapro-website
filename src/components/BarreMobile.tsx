@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ENTREPRISE, lienTelephone, lienWhatsApp } from '@/content/entreprise'
+import { lienTelephone, lienWhatsApp, telephoneAffiche, type Coordonnees } from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import { IconeRappel, IconeTelephone, IconeWhatsApp } from './Icones'
@@ -10,10 +10,10 @@ const classeCase =
 
 /* La barre fixée en bas des petits écrans : appeler, être rappelé, WhatsApp.
    Tant que le numéro est inconnu, les liens qui en dépendent restent inactifs. */
-export function BarreMobile({ langue }: { langue: Langue }) {
+export function BarreMobile({ langue, coordonnees }: { langue: Langue; coordonnees: Coordonnees }) {
   const t = TEXTES[langue].barreMobile
-  const tel = lienTelephone()
-  const whatsapp = lienWhatsApp()
+  const tel = lienTelephone(coordonnees)
+  const whatsapp = lienWhatsApp(coordonnees)
   return (
     <nav
       aria-label={t.libelle}
@@ -22,7 +22,7 @@ export function BarreMobile({ langue }: { langue: Langue }) {
       <a href={tel ?? undefined} aria-disabled={tel ? undefined : 'true'} className={classeCase}>
         <IconeTelephone />
         <span>{t.appeler}</span>
-        {!tel && <span className="text-[11px] font-normal text-texte-2">{ENTREPRISE.telephoneAffiche}</span>}
+        {!tel && <span className="text-[11px] font-normal text-texte-2">{telephoneAffiche(coordonnees)}</span>}
       </a>
       <Link href={lienRappel(langue)} className={`${classeCase} bg-rouge hover:bg-rouge-survol`}>
         <IconeRappel />

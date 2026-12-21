@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateStaticParams as paramsFr } from '@/app/(fr)/fr/services/[metier]/page'
 import { generateStaticParams as paramsNl } from '@/app/(nl)/nl/diensten/[metier]/page'
+import { COORDONNEES_PAR_DEFAUT } from '@/content/entreprise'
 import { IMAGES } from '@/content/images'
 import { metierDepuisSlug, metierParId } from '@/content/metiers'
 import { p } from '@/lib/photos/essai'
@@ -25,6 +26,7 @@ describe('VueMetier', () => {
     render(
       <VueMetier
         images={IMAGES}
+        coordonnees={COORDONNEES_PAR_DEFAUT}
         langue="fr"
         metier="toiture"
         photos={[p({ metier: 'toiture' }), p({ metier: 'toiture' }), p({ metier: 'toiture', surService: false })]}
@@ -37,6 +39,7 @@ describe('VueMetier', () => {
     render(
       <VueMetier
         images={IMAGES}
+        coordonnees={COORDONNEES_PAR_DEFAUT}
         langue="fr"
         metier="toiture"
         photos={[
@@ -63,14 +66,14 @@ describe('VueMetier', () => {
   it("montre en haut de page la photo choisie pour le métier, pas une réalisation", () => {
     const images = { ...IMAGES, toiture: { ...IMAGES.toiture, publicId: 'essai/betapro/site/x' } }
     const photos = [p({ metier: 'toiture', publicId: 'betapro/realisations/vraie' })]
-    render(<VueMetier langue="fr" metier="toiture" photos={photos} images={images} />)
+    render(<VueMetier langue="fr" metier="toiture" photos={photos} images={images} coordonnees={COORDONNEES_PAR_DEFAUT} />)
     const haut = screen.getByRole('heading', { level: 1 }).closest('div[class*="hauteur-heros"]')!
     expect(haut.querySelector('img')!.getAttribute('src')).toContain('essai/betapro/site/x')
     expect(haut.querySelector('img')!.getAttribute('src')).not.toContain('vraie')
   })
 
   it('met la première phrase du service en avant, et ce qui est compris dans une liste nommée', () => {
-    render(<VueMetier images={IMAGES} langue="fr" metier="toiture" photos={[]} />)
+    render(<VueMetier images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} langue="fr" metier="toiture" photos={[]} />)
     const accroche = screen.getByText('La toiture protège toute la maison de la pluie, du vent et du froid.')
     expect(accroche.closest('p')).toHaveTextContent(metierParId('toiture').description.fr)
     const compris = screen.getByRole('list', { name: 'Ce qui est compris' })
@@ -90,7 +93,7 @@ describe('VueMetier', () => {
   it("ouvre les photos des chantiers dans la visionneuse, comme les réalisations", async () => {
     const user = userEvent.setup()
     const photos = ['Toit refait', 'Gouttières', 'Lucarne'].map((t) => p({ metier: 'toiture', titre: { fr: t, nl: t } }))
-    render(<VueMetier images={IMAGES} langue="fr" metier="toiture" photos={photos} />)
+    render(<VueMetier images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} langue="fr" metier="toiture" photos={photos} />)
     await user.click(screen.getByRole('button', { name: 'Agrandir Gouttières' }))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByRole('heading', { name: 'Gouttières' })).toBeVisible()
@@ -100,19 +103,19 @@ describe('VueMetier', () => {
   })
 
   it('cache la section des chantiers sous 3 photos du métier', () => {
-    render(<VueMetier images={IMAGES} langue="fr" metier="toiture" photos={[p({ metier: 'toiture' }), p({ metier: 'toiture' })]} />)
+    render(<VueMetier images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} langue="fr" metier="toiture" photos={[p({ metier: 'toiture' }), p({ metier: 'toiture' })]} />)
     expect(screen.queryByRole('heading', { name: 'Nos réalisations en toiture' })).toBeNull()
     expect(screen.queryAllByRole('figure')).toHaveLength(0)
   })
 
   it('nomme les réalisations du métier de la page, en néerlandais aussi', () => {
     const photos = [p({ metier: 'electricite' }), p({ metier: 'electricite' }), p({ metier: 'electricite' })]
-    render(<VueMetier images={IMAGES} langue="nl" metier="electricite" photos={photos} />)
+    render(<VueMetier images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} langue="nl" metier="electricite" photos={photos} />)
     expect(screen.getByRole('heading', { name: 'Onze realisaties in elektriciteit' })).toBeVisible()
   })
 
   it("n'a pas de section photos quand le métier n'en a aucune", () => {
-    render(<VueMetier images={IMAGES} langue="nl" metier="toiture" photos={[p({ metier: 'carrelage' })]} />)
+    render(<VueMetier images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} langue="nl" metier="toiture" photos={[p({ metier: 'carrelage' })]} />)
     expect(screen.queryAllByRole('figure')).toHaveLength(0)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dakwerken')
   })

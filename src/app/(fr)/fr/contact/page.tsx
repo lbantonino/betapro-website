@@ -3,6 +3,7 @@ import { PageSite } from '@/components/PageSite'
 import { metadonnees } from '@/lib/metadonnees'
 import { photosDuSite } from '@/lib/photos/lister'
 import { galerieVisible } from '@/lib/photos/selection'
+import { coordonneesDuSite } from '@/lib/coordonnees/lire'
 import { imagesDuSite } from '@/lib/photosSite/lire'
 import { VueContact } from '@/vues/VueContact'
 
@@ -12,10 +13,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  const [photos, images] = await Promise.all([photosDuSite(), imagesDuSite()])
+  const [photos, images, coordonnees] = await Promise.all([photosDuSite(), imagesDuSite(), coordonneesDuSite()])
   return (
-    <PageSite langue="fr" page="contact" surPhoto galerieVisible={galerieVisible(photos)} images={images}>
-      <VueContact langue="fr" images={images} />
+    <PageSite langue="fr" page="contact" surPhoto galerieVisible={galerieVisible(photos)} images={images} coordonnees={coordonnees}>
+      <VueContact langue="fr" images={images} coordonnees={coordonnees} />
     </PageSite>
   )
 }

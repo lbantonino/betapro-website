@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normaliserTelephone } from './telephone'
+import { formaterTelephone, normaliserTelephone } from './telephone'
 
 describe('normaliserTelephone', () => {
   it('accepte les façons belges d’écrire un numéro', () => {
@@ -18,5 +18,13 @@ describe('normaliserTelephone', () => {
     for (const x of ['', '12345', 'abc', '0470 12 34 56 78 90', '+32 abc 12']) {
       expect(normaliserTelephone(x)).toBeNull()
     }
+  })
+})
+
+describe('formaterTelephone', () => {
+  it('écrit un mobile, un fixe à 8 chiffres et un autre fixe', () => {
+    expect(formaterTelephone('+32477492422')).toBe('+32 477 49 24 22')
+    expect(formaterTelephone('+3221234567')).toBe('+32 2 123 45 67')
+    expect(formaterTelephone('+3210123456')).toBe('+32 10 12 34 56')
   })
 })

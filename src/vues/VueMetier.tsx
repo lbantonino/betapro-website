@@ -1,4 +1,5 @@
 import { SectionRappel } from '@/components/accueil/SectionRappel'
+import type { Coordonnees } from '@/content/entreprise'
 import { BandeauPage } from '@/components/BandeauPage'
 import { ChantiersMetier } from '@/components/ChantiersMetier'
 import { metierParId, type MetierId } from '@/content/metiers'
@@ -24,11 +25,13 @@ export function VueMetier({
   metier: id,
   photos,
   images,
+  coordonnees,
 }: {
   langue: Langue
   metier: MetierId
   photos: PhotoSite[]
   images: ImagesSite
+  coordonnees: Coordonnees
 }) {
   const t = TEXTES[langue]
   const metier = metierParId(id)
@@ -96,7 +99,7 @@ export function VueMetier({
         </section>
       )}
 
-      <SectionRappel langue={langue} images={images} variante="contact" />
+      <SectionRappel langue={langue} images={images} coordonnees={coordonnees} variante="contact" />
     </>
   )
 }

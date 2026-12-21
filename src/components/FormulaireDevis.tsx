@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { startTransition, useActionState, useId, useMemo, useRef, useState } from 'react'
-import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
+import { lienTelephone, telephoneAffiche, type Coordonnees } from '@/content/entreprise'
 import { METIERS } from '@/content/metiers'
 import { TEXTES, type CleErreur } from '@/content/textes'
 import { MAX_PHOTOS } from '@/lib/demandes/validation'
@@ -16,6 +16,7 @@ import { Champ } from './Champ'
 import { attendreJeton, Turnstile } from './Turnstile'
 
 type Props = {
+  coordonnees: Coordonnees
   langue: Langue
   action: (precedent: Resultat | null, fd: FormData) => Promise<Resultat>
   signer: (idDemande: string) => Promise<SignatureEnvoi>
@@ -29,7 +30,7 @@ const FORMATS = 'image/jpeg,image/png,image/webp,image/heic,image/heif'
    et jusqu'à 5 photos. Les photos partent directement du navigateur vers
    Cloudinary (une signature pour toutes), puis la demande part avec leurs
    identifiants. */
-export function FormulaireDevis({ langue, action, signer, televerser = televerserPhoto }: Props) {
+export function FormulaireDevis({ langue, coordonnees, action, signer, televerser = televerserPhoto }: Props) {
   const t = TEXTES[langue]
   const f = t.formulaire
   const d = t.devis
@@ -47,7 +48,7 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
   const erreurs = resultat?.etat === 'erreurs' ? resultat.erreurs : {}
   const messageErreur = (champ: string) => (erreurs[champ] ? t.erreurs[erreurs[champ]] : undefined)
   const occupe = enCours || verification || progression !== null
-  const tel = lienTelephone()
+  const tel = lienTelephone(coordonnees)
 
   function choisirPhotos(e: React.ChangeEvent<HTMLInputElement>) {
     const nouveaux = Array.from(e.target.files ?? [])
@@ -294,10 +295,10 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
           {t.erreurs[resultat.raison]}{' '}
           {tel ? (
             <a href={tel} className="font-semibold text-white">
-              {ENTREPRISE.telephoneAffiche}
+              {telephoneAffiche(coordonnees)}
             </a>
           ) : (
-            ENTREPRISE.telephoneAffiche
+            telephoneAffiche(coordonnees)
           )}
         </p>
       )}
