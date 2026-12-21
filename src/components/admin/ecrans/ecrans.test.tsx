@@ -47,12 +47,31 @@ describe('EcranAccueil', () => {
 })
 
 describe('EcranServices', () => {
-  it('une ligne par service, dans l’ordre du site, avec le nombre de réalisations de sa page', () => {
-    render(<EcranServices choix={{}} photos={[p({ metier: 'toiture', surRealisations: false }), p({ metier: 'toiture' }), p({ metier: 'toiture', surService: false })]} />)
+  it('une ligne par service, dans l’ordre du site, avec le nombre de réalisations vraiment sur sa page', () => {
+    const toiture = (plus: Partial<Photo> = {}) => p({ metier: 'toiture', ...plus })
+    render(
+      <EcranServices
+        choix={{}}
+        demoVisibles={false}
+        photos={[
+          toiture({ surRealisations: false }),
+          toiture(),
+          toiture(),
+          toiture({ surService: false }),
+          toiture({ publiee: false }),
+          toiture({ demo: true }),
+          toiture({ corbeilleLe: '2026-12-10T10:00:00.000Z' }),
+          p({ metier: 'carrelage' }),
+          p({ metier: 'carrelage' }),
+        ]}
+      />,
+    )
     expect(titres()).toEqual(['Haut de page', 'Les services'])
     const services = liensVers('/admin/site/services/')
     expect(services.map((a) => a.getAttribute('href'))).toEqual(METIERS.map((m) => `/admin/site/services/${m.id}`))
-    expect(within(services[1]).getByText('2 réalisations sur la page')).toBeVisible()
+    expect(within(services[1]).getByText('3 réalisations sur la page')).toBeVisible()
+    /* 2 photos de carrelage : la section ne s'affiche qu'à partir de 3. */
+    expect(within(services[2]).getByText('0 réalisation sur la page')).toBeVisible()
     expect(liensVers('/admin/photos/').map((a) => a.getAttribute('href'))).toEqual(['/admin/photos/services?retour=services'])
   })
 })

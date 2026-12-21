@@ -3,6 +3,7 @@ import { dependancesPhotosSite } from '@/lib/admin/dependances'
 import { espaceAdmin } from '@/lib/admin/espace'
 import { exigerSession } from '@/lib/admin/serveur'
 import { chercherRealisations } from '@/lib/photos/chercher'
+import { photosDemoAffichees } from '@/lib/photos/selection'
 import type { Photo } from '@/lib/photos/types'
 import { lireChoix } from '@/lib/photosSite/choix'
 
@@ -17,5 +18,5 @@ export default async function PageEcranServices() {
   } catch (e) {
     console.error("Les réalisations ne peuvent pas être lues pour l'écran Services.", e)
   }
-  return <EcranServices choix={choix} photos={photos} />
+  return <EcranServices choix={choix} photos={photos} demoVisibles={photosDemoAffichees()} />
 }

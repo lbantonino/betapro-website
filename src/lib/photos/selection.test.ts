@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { p } from './essai'
 import {
+  chantiersAffiches,
   dansListe,
   depuisRessource,
+  galerieAffichee,
   galerieVisible,
   photosDemoAffichees,
   photosVisibles,
@@ -109,6 +111,21 @@ describe('galerieVisible', () => {
   it('attend au moins 4 photos', () => {
     expect(galerieVisible([p({}), p({}), p({})])).toBe(false)
     expect(galerieVisible([p({}), p({}), p({}), p({})])).toBe(true)
+  })
+})
+
+describe('galerieAffichee et chantiersAffiches : ce que le site montre vraiment', () => {
+  it('la galerie : aucune photo sous 4, toutes celles de la galerie à partir de 4', () => {
+    expect(galerieAffichee([p({}), p({}), p({}), p({ surRealisations: false })])).toEqual([])
+    const quatre = [p({}), p({}), p({}), p({}), p({ surRealisations: false })]
+    expect(galerieAffichee(quatre)).toEqual(quatre.slice(0, 4))
+  })
+
+  it('les chantiers d’un service : aucun sous 3, tous ceux du service à partir de 3', () => {
+    const deux = [p({ metier: 'toiture' }), p({ metier: 'toiture' }), p({ metier: 'carrelage' })]
+    expect(chantiersAffiches(deux, 'toiture')).toEqual([])
+    const trois = [...deux, p({ metier: 'toiture' }), p({ metier: 'toiture', surService: false })]
+    expect(chantiersAffiches(trois, 'toiture')).toHaveLength(3)
   })
 })
 

@@ -81,6 +81,17 @@ export function galerieVisible(visibles: Photo[]): boolean {
   return pourGalerie(visibles).length >= MINIMUM_GALERIE
 }
 
+/** Les photos que la galerie montre vraiment : aucune tant qu'elle n'apparaît pas. */
+export function galerieAffichee(visibles: Photo[]): Photo[] {
+  return galerieVisible(visibles) ? pourGalerie(visibles) : []
+}
+
+/** Les chantiers que la page d'un service montre vraiment : aucun sous MINIMUM_CHANTIERS. */
+export function chantiersAffiches(visibles: Photo[], metier: MetierId): Photo[] {
+  const chantiers = pourService(visibles, metier)
+  return chantiers.length >= MINIMUM_CHANTIERS ? chantiers : []
+}
+
 /** PHOTOS_DEMO=masquees retire les photos de démonstration des réalisations. */
 export function photosDemoAffichees(): boolean {
   return process.env.PHOTOS_DEMO !== 'masquees'

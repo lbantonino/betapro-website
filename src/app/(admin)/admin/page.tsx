@@ -5,7 +5,7 @@ import { espaceAdmin } from '@/lib/admin/espace'
 import { personnesAutorisees } from '@/lib/admin/personnes'
 import { dependancesAcces, exigerSession } from '@/lib/admin/serveur'
 import { chercherRealisations } from '@/lib/photos/chercher'
-import { photosDemoAffichees, photosVisibles, pourGalerie, trierPhotos } from '@/lib/photos/selection'
+import { galerieAffichee, photosDemoAffichees, photosVisibles, trierPhotos } from '@/lib/photos/selection'
 import { urlImage } from '@/lib/photos/url'
 import { fusionnerImages, lireChoix } from '@/lib/photosSite/choix'
 import { couperToutAction, deconnecterAction, rouvrirAccesAction } from './actions-acces'
@@ -38,7 +38,8 @@ export default async function PageAccueil() {
   /* La corbeille ne compte pas : une photo supprimée n'est plus « à Salvatore ». */
   const aGarder = realisations?.filter((p) => !p.corbeilleLe) ?? null
   const galerie = aGarder && trierPhotos(aGarder.filter((p) => p.surRealisations))
-  const surLeSite = aGarder && pourGalerie(photosVisibles(aGarder, { demoVisibles: photosDemoAffichees() }))
+  /* « Sur le site » : ce que la page Réalisations montre vraiment (rien sous 4 photos). */
+  const surLeSite = aGarder && galerieAffichee(photosVisibles(aGarder, { demoVisibles: photosDemoAffichees() }))
   const images = choix && fusionnerImages(choix)
   const vignettes = (cles: CleImage[]) => (images ? cles.map((c) => vignette(images[c].publicId)) : [])
 
