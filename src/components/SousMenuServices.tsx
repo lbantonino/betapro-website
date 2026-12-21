@@ -52,6 +52,17 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
     }
   }, [survol])
 
+  /* Au toucher comme à la souris : toucher la page hors de « Services » et
+     de son panneau le referme (sur tablette, le survol n'existe pas). */
+  useEffect(() => {
+    if (!ouvert) return
+    const ailleurs = (e: PointerEvent) => {
+      if (!element.current?.contains(e.target as Node | null)) fermer()
+    }
+    document.addEventListener('pointerdown', ailleurs)
+    return () => document.removeEventListener('pointerdown', ailleurs)
+  }, [ouvert])
+
   return (
     <li
       ref={element}
@@ -112,7 +123,7 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
         onClick={(e) => {
           if ((e.target as Element).closest('a')) fermer()
         }}
-        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 bg-noir pt-[calc(var(--sous-barre)+24px)] pb-12"
+        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 max-h-dvh overflow-y-auto overscroll-contain bg-noir pt-[calc(var(--sous-barre)+24px)] pb-12"
       >
         <div className="conteneur">{vignettes}</div>
       </div>

@@ -30,9 +30,9 @@ export function EnTete({ langue, page, metier, galerieVisible, images }: Props) 
     <VignetteMetier metier={m} langue={langue} images={images} sizes={sizes} className={className} />
   )
   const vignettes = (
-    <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 tracking-normal lg:grid-cols-9">
+    <ul className="m-0 grid list-none grid-cols-5 gap-2 p-0 tracking-normal lg:grid-cols-9">
       {METIERS.map((m) => (
-        <li key={m.id}>{vignette(m, '(min-width: 1024px) 140px, 33vw', 'aspect-square rounded-[10px]')}</li>
+        <li key={m.id}>{vignette(m, '(min-width: 1024px) 140px, 20vw', 'aspect-square rounded-[10px]')}</li>
       ))}
       <li>
         <CarreAutreProjet langue={langue} className="aspect-square rounded-[10px]" />

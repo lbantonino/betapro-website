@@ -81,6 +81,36 @@ describe('PageSite', () => {
     expect(bouton).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('referme le panneau Services quand on touche la page ailleurs, pas quand on touche le panneau', async () => {
+    const user = userEvent.setup()
+    render(
+      <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+        <p>ailleurs</p>
+      </PageSite>,
+    )
+    const bouton = screen.getByRole('button', { name: 'Afficher les services' })
+    await user.click(bouton)
+    const panneau = document.getElementById(bouton.getAttribute('aria-controls')!)!
+    fireEvent.pointerDown(panneau, { pointerType: 'touch' })
+    expect(bouton).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.pointerDown(screen.getByText('ailleurs'), { pointerType: 'touch' })
+    expect(bouton).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('garde tout le panneau Services atteignable sur un écran bas : il défile, en 5 colonnes sur tablette', async () => {
+    const user = userEvent.setup()
+    render(
+      <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+        <p>x</p>
+      </PageSite>,
+    )
+    const bouton = screen.getByRole('button', { name: 'Afficher les services' })
+    await user.click(bouton)
+    const panneau = document.getElementById(bouton.getAttribute('aria-controls')!)!
+    expect(panneau).toHaveClass('max-h-dvh', 'overflow-y-auto', 'overscroll-contain')
+    expect(within(panneau).getByRole('list')).toHaveClass('grid-cols-5', 'lg:grid-cols-9')
+  })
+
   it('montre chaque métier dans le menu plein écran du bouton ☰', async () => {
     const user = userEvent.setup()
     render(
