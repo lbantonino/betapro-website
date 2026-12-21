@@ -208,6 +208,9 @@ export function FormulaireAjout({ traductionEpuisee, envoyer }: { traductionEpui
           metier: p.metier,
           titreFr: p.titre,
           legendeFr: p.legende,
+          // Provisoire : les vraies cases arrivent avec la tâche 2.
+          surRealisations: true,
+          surService: true,
           ...(quota ? { titreNl: p.titreNl, legendeNl: p.legendeNl } : {}),
         })),
       )

@@ -62,12 +62,14 @@ const photo = (nom: string, ordre: number, corbeilleLe: string | null = null): P
   creeeLe: '2026-12-01T00:00:00Z',
   corbeilleLe,
   nlAVerifier: false,
+  surRealisations: true,
+  surService: true,
 })
 
 const alt = { fr: 'Un toit', nl: 'Een dak' }
-const modification = { metier: 'carrelage' as const, titreFr: 'Nouveau titre', legendeFr: '', titreNl: 'Titel a', legendeNl: '' }
+const modification = { metier: 'carrelage' as const, titreFr: 'Nouveau titre', legendeFr: '', titreNl: 'Titel a', legendeNl: '', surRealisations: true, surService: true }
 const nouvelle = { publicId: idSite('nouvelle'), position: '50% 50%', altFr: 'Un toit neuf', altNl: 'Een nieuw dak' }
-const saisie = { publicId: idRealisation('nouvelle'), metier: 'carrelage' as const, titreFr: 'Une cuisine', legendeFr: '' }
+const saisie = { publicId: idRealisation('nouvelle'), metier: 'carrelage' as const, titreFr: 'Une cuisine', legendeFr: '', surRealisations: true, surService: true }
 
 let ecrivain: { [K in keyof EcrivainRealisations]: ReturnType<typeof vi.fn> }
 let stockage: StockageJson

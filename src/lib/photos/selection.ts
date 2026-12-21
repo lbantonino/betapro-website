@@ -1,4 +1,4 @@
-import { estMetier } from '@/content/metiers'
+import { estMetier, type MetierId } from '@/content/metiers'
 import type { Photo } from './types'
 
 /** Le nombre de vraies photos qu'il faut pour montrer la galerie. */
@@ -43,6 +43,9 @@ export function depuisRessource(r: Ressource): Photo | null {
     creeeLe: r.created_at,
     corbeilleLe: c.corbeille?.trim() || null,
     nlAVerifier: c.nl_a_verifier === '1',
+    // Seul « 0 » veut dire non : une réalisation ancienne, sans clé, reste visible partout.
+    surRealisations: c.sur_realisations !== '0',
+    surService: c.sur_service !== '0',
   }
 }
 
@@ -54,9 +57,19 @@ export function photosVisibles(p: Photo[], o: { demoVisibles: boolean }): Photo[
   return trierPhotos(p.filter((x) => x.publiee && !x.corbeilleLe && (o.demoVisibles || !x.demo)))
 }
 
-/** La galerie (menu, section de l'accueil, page) n'apparaît qu'à partir de 4 photos. */
+/** Les photos cochées pour la page Réalisations (galerie et mosaïque de l'accueil). */
+export function pourGalerie(p: Photo[]): Photo[] {
+  return p.filter((x) => x.surRealisations)
+}
+
+/** Les photos d'un métier cochées pour la page de son service. */
+export function pourService(p: Photo[], metier: MetierId): Photo[] {
+  return p.filter((x) => x.surService && x.metier === metier)
+}
+
+/** La galerie (menu, section de l'accueil, page) n'apparaît qu'à partir de 4 photos cochées pour elle. */
 export function galerieVisible(visibles: Photo[]): boolean {
-  return visibles.length >= MINIMUM_GALERIE
+  return pourGalerie(visibles).length >= MINIMUM_GALERIE
 }
 
 /** PHOTOS_DEMO=masquees retire les photos de démonstration des réalisations. */

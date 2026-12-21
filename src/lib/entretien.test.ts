@@ -159,6 +159,8 @@ const photo = (publicId: string, corbeilleLe: string | null): Photo => ({
   creeeLe: '2026-01-01T00:00:00Z',
   corbeilleLe,
   nlAVerifier: false,
+  surRealisations: true,
+  surService: true,
 })
 
 const alt = { fr: 'Texte', nl: 'Tekst' }

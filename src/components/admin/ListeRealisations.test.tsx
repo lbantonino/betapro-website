@@ -27,6 +27,8 @@ function photo(nom: string, titre: string, sur: Partial<Photo> = {}): Photo {
     creeeLe: '2026-12-01T10:00:00.000Z',
     corbeilleLe: null,
     nlAVerifier: false,
+    surRealisations: true,
+    surService: true,
     ...sur,
   }
 }

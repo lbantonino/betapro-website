@@ -10,6 +10,15 @@ import { VueAccueil } from './VueAccueil'
 beforeEach(() => vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'demo'))
 
 describe('VueAccueil', () => {
+  it('ne montre la mosaïque qu’avec des photos cochées pour la page Réalisations', () => {
+    const quatre = [p({}), p({}), p({}), p({})]
+    const { unmount } = render(<VueAccueil langue="fr" photos={quatre} images={IMAGES} />)
+    expect(screen.getByRole('heading', { name: 'Réalisations' })).toBeVisible()
+    unmount()
+    render(<VueAccueil langue="fr" photos={[...quatre.slice(0, 3), p({ surRealisations: false })]} images={IMAGES} />)
+    expect(screen.queryByRole('heading', { name: 'Réalisations' })).toBeNull()
+  })
+
   it("suit la maquette sans photos publiées", () => {
     render(<VueAccueil langue="fr" photos={[]} images={IMAGES} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Bâtir.*Rénover.*Finir/)

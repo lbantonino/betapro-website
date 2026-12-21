@@ -8,7 +8,7 @@ import { connue, ENTREPRISE } from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import type { ImagesSite } from '@/lib/photosSite/choix'
-import { galerieVisible } from '@/lib/photos/selection'
+import { galerieVisible, pourGalerie } from '@/lib/photos/selection'
 import type { Photo } from '@/lib/photos/types'
 import { chemin } from '@/lib/routes'
 import { urlSite } from '@/lib/site'
@@ -56,7 +56,7 @@ export function VueAccueil({ langue, photos, images }: { langue: Langue; photos:
         </div>
       </section>
       {galerieVisible(photos) && (
-        <MosaiqueRealisations langue={langue} photos={photos} fondParDefaut={images.renovationComplete.publicId} />
+        <MosaiqueRealisations langue={langue} photos={pourGalerie(photos)} fondParDefaut={images.renovationComplete.publicId} />
       )}
       <QuestionsFrequentes langue={langue} />
       <SectionRappel langue={langue} images={images} />

@@ -21,6 +21,18 @@ describe('metierDepuisSlug', () => {
 })
 
 describe('VueMetier', () => {
+  it('cache « Nos réalisations en … » quand une des 3 photos du métier n’est pas cochée pour le service', () => {
+    render(
+      <VueMetier
+        images={IMAGES}
+        langue="fr"
+        metier="toiture"
+        photos={[p({ metier: 'toiture' }), p({ metier: 'toiture' }), p({ metier: 'toiture', surService: false })]}
+      />,
+    )
+    expect(screen.queryByRole('heading', { name: /Nos réalisations en/ })).toBeNull()
+  })
+
   it('explique le métier, montre ce qui est compris, ses photos et le rappel, sans questions fréquentes', () => {
     render(
       <VueMetier

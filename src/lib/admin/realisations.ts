@@ -15,6 +15,8 @@ export type SaisieRealisation = {
   legendeFr: string
   titreNl?: string
   legendeNl?: string
+  surRealisations: boolean
+  surService: boolean
 }
 
 export type ModificationRealisation = {
@@ -23,6 +25,8 @@ export type ModificationRealisation = {
   legendeFr: string
   titreNl: string
   legendeNl: string
+  surRealisations: boolean
+  surService: boolean
 }
 
 /* Les écritures dans Cloudinary, derrière une interface : les tests en
@@ -85,6 +89,7 @@ export type ResultatAdmin =
         | 'introuvable'
         | 'trop_petite'
         | 'position_invalide'
+        | 'destination_manquante'
       index?: number
     }
 
@@ -129,6 +134,7 @@ export async function publierRealisations(saisies: SaisieRealisation[], d: Depen
     if (!estMetier(s.metier)) return refus('texte_manquant', i)
     const raison = verifierTextes(s)
     if (raison) return refus(raison, i)
+    if (!s.surRealisations && !s.surService) return refus('destination_manquante', i)
   }
 
   const t = saisies.map((s) => ({
@@ -170,6 +176,8 @@ export async function publierRealisations(saisies: SaisieRealisation[], d: Depen
       legende_fr: t[i].legendeFr,
       legende_nl: t[i].legendeNl,
       metier: s.metier,
+      sur_realisations: s.surRealisations ? '1' : '0',
+      sur_service: s.surService ? '1' : '0',
       publiee: '1',
       ordre: String(plusPetit - saisies.length + i),
       corbeille: '',
@@ -183,6 +191,7 @@ export async function publierRealisations(saisies: SaisieRealisation[], d: Depen
 export async function modifierRealisation(nom: string, m: ModificationRealisation, d: DependancesRealisations): Promise<ResultatAdmin> {
   const raison = verifierTextes(m)
   if (raison || !estMetier(m.metier)) return refus(raison ?? 'texte_manquant')
+  if (!m.surRealisations && !m.surService) return refus('destination_manquante')
   const photo = trouver(await d.lister(), nom, d)
   if (!photo) return refus('introuvable')
 
@@ -226,6 +235,8 @@ export async function modifierRealisation(nom: string, m: ModificationRealisatio
     legende_fr: legendeFr,
     legende_nl: champs[1].nl,
     metier: m.metier,
+    sur_realisations: m.surRealisations ? '1' : '0',
+    sur_service: m.surService ? '1' : '0',
     nl_a_verifier: flag,
   })
   return { etat: 'ok' }

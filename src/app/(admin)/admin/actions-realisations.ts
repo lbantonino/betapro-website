@@ -38,6 +38,8 @@ const saisieZod = z
     legendeFr: z.string().max(5000),
     titreNl: z.string().max(2000).optional(),
     legendeNl: z.string().max(5000).optional(),
+    surRealisations: z.boolean(),
+    surService: z.boolean(),
   })
   .strict()
 const saisiesZod = z.array(saisieZod).min(1).max(20)
@@ -97,6 +99,8 @@ const modificationZod = z
     legendeFr: z.string().max(5000),
     titreNl: z.string().max(2000),
     legendeNl: z.string().max(5000),
+    surRealisations: z.boolean(),
+    surService: z.boolean(),
   })
   .strict()
 

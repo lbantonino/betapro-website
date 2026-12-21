@@ -5,6 +5,8 @@ import {
   galerieVisible,
   photosDemoAffichees,
   photosVisibles,
+  pourGalerie,
+  pourService,
   trierPhotos,
 } from './selection'
 
@@ -43,6 +45,8 @@ describe('depuisRessource', () => {
       creeeLe: '2026-12-01T10:00:00Z',
       corbeilleLe: null,
       nlAVerifier: false,
+      surRealisations: true,
+      surService: true,
     })
   })
 
@@ -54,6 +58,14 @@ describe('depuisRessource', () => {
     expect(photo?.corbeilleLe).toBe('2026-12-18T10:00:00Z')
     expect(photo?.nlAVerifier).toBe(true)
     expect(depuisRessource({ ...ressource, context: { custom: { ...ctx, corbeille: '' } } })?.corbeilleLe).toBeNull()
+  })
+
+  it('lit la destination : absente, vide ou « 1 » veut dire oui, seul « 0 » veut dire non', () => {
+    const avec = (plus: Record<string, string>) => depuisRessource({ ...ressource, context: { custom: { ...ctx, ...plus } } })
+    expect(avec({})).toMatchObject({ surRealisations: true, surService: true })
+    expect(avec({ sur_realisations: '0', sur_service: '0' })).toMatchObject({ surRealisations: false, surService: false })
+    expect(avec({ sur_realisations: '1', sur_service: '' })).toMatchObject({ surRealisations: true, surService: true })
+    expect(avec({ sur_realisations: '0' })).toMatchObject({ surRealisations: false, surService: true })
   })
 
   it('lit aussi le contexte à plat, comme le renvoie la recherche', () => {
@@ -96,6 +108,28 @@ describe('galerieVisible', () => {
   it('attend au moins 4 photos', () => {
     expect(galerieVisible([p({}), p({}), p({})])).toBe(false)
     expect(galerieVisible([p({}), p({}), p({}), p({})])).toBe(true)
+  })
+})
+
+describe('galerieVisible avec la destination', () => {
+  it("ne compte que les photos cochées pour la page Réalisations", () => {
+    expect(galerieVisible([p({}), p({}), p({}), p({ surRealisations: false })])).toBe(false)
+  })
+})
+
+describe('pourGalerie et pourService', () => {
+  const photos = [
+    p({ surRealisations: false }),
+    p({ surService: false }),
+    p({ metier: 'toiture' }),
+  ]
+  it('pourGalerie garde les photos cochées pour la page Réalisations', () => {
+    expect(pourGalerie(photos)).toHaveLength(2)
+  })
+  it('pourService garde le métier demandé et les photos cochées pour le service', () => {
+    expect(pourService(photos, 'carrelage')).toHaveLength(1)
+    expect(pourService(photos, 'toiture')).toHaveLength(1)
+    expect(pourService(photos, 'electricite')).toHaveLength(0)
   })
 })
 

@@ -22,6 +22,8 @@ const PHOTO: Photo = {
   creeeLe: '2026-12-01T10:00:00.000Z',
   corbeilleLe: null,
   nlAVerifier: false,
+  surRealisations: true,
+  surService: true,
 }
 
 const MAINTENANT = new Date('2026-12-18T10:00:00.000Z')
@@ -95,6 +97,8 @@ describe('FicheRealisation', () => {
       legendeFr: 'Murs abattus.',
       titreNl: 'Open keuken',
       legendeNl: 'Muren weggebroken.',
+      surRealisations: true,
+      surService: true,
     })
     expect(await screen.findByText("Enregistré. Sur le site en moins d'une minute.")).toBeTruthy()
     expect(refresh).toHaveBeenCalled()

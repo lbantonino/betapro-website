@@ -122,7 +122,8 @@ export function FicheRealisation({
   }
 
   async function enregistrer() {
-    const ok = await lancer(() => actions.modifier(nom, { metier, titreFr, legendeFr, titreNl, legendeNl }))
+    // Provisoire : les vraies cases arrivent avec la tâche 2.
+    const ok = await lancer(() => actions.modifier(nom, { metier, titreFr, legendeFr, titreNl, legendeNl, surRealisations: true, surService: true }))
     if (ok) {
       setEnregistre(true)
       router.refresh()

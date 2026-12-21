@@ -19,6 +19,10 @@ export type Photo = {
   corbeilleLe: string | null
   /** La traduction néerlandaise vient d'une panne de DeepL : elle est à relire. */
   nlAVerifier: boolean
+  /** Montrée sur la page Réalisations (galerie et mosaïque de l'accueil). */
+  surRealisations: boolean
+  /** Montrée sur la page de son service (« Nos réalisations en … »). */
+  surService: boolean
 }
 
 export type SignatureEnvoi = {

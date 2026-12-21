@@ -4,7 +4,7 @@ import { ChantiersMetier } from '@/components/ChantiersMetier'
 import { metierParId, type MetierId } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
-import { MINIMUM_CHANTIERS } from '@/lib/photos/selection'
+import { MINIMUM_CHANTIERS, pourService } from '@/lib/photos/selection'
 import type { Photo as PhotoSite } from '@/lib/photos/types'
 import type { ImagesSite } from '@/lib/photosSite/choix'
 
@@ -32,7 +32,7 @@ export function VueMetier({
 }) {
   const t = TEXTES[langue]
   const metier = metierParId(id)
-  const chantiers = photos.filter((photo) => photo.metier === id)
+  const chantiers = pourService(photos, id)
   const [accroche, suite] = premierePhrase(metier.description[langue])
   return (
     <>

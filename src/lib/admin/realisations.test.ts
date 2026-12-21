@@ -73,6 +73,8 @@ const saisie = (nom: string, plus: Partial<SaisieRealisation> = {}): SaisieReali
   metier: 'carrelage',
   titreFr: `Titre ${nom}`,
   legendeFr: `Légende ${nom}`,
+  surRealisations: true,
+  surService: true,
   ...plus,
 })
 const existantes = () => [1, 2, 3].map((o) => p({ publicId: id(`ex${o}`), ordre: o }))
@@ -123,6 +125,8 @@ describe('publierRealisations', () => {
       legende_fr: 'Légende a',
       legende_nl: 'NL:Légende a',
       metier: 'carrelage',
+      sur_realisations: '1',
+      sur_service: '1',
       publiee: '1',
       ordre: '-1',
       corbeille: '',
@@ -226,7 +230,7 @@ describe('publierRealisations', () => {
 describe('modifierRealisation', () => {
   const photo = () =>
     p({ publicId: id('cuisine'), titre: { fr: 'Cuisine', nl: 'Keuken' }, legende: { fr: 'Belle', nl: 'Mooi' }, ordre: 2 })
-  const modif = { metier: 'carrelage' as const, titreFr: 'Cuisine', legendeFr: 'Belle', titreNl: 'Keuken', legendeNl: 'Mooi' }
+  const modif = { metier: 'carrelage' as const, titreFr: 'Cuisine', legendeFr: 'Belle', titreNl: 'Keuken', legendeNl: 'Mooi', surRealisations: true, surService: true }
 
   it('retraduit le néerlandais quand seul le français change', async () => {
     const { d, ecritures, envoyes } = monde([photo()])
@@ -299,6 +303,38 @@ describe('modifierRealisation', () => {
     expect(await modifierRealisation('inconnue', modif, d)).toEqual({ etat: 'refuse', raison: 'introuvable' })
     expect(await modifierRealisation('vieille', modif, d)).toEqual({ etat: 'refuse', raison: 'introuvable' })
     expect(ecritures).toEqual([])
+  })
+})
+
+describe('destination des réalisations', () => {
+  it('publierRealisations écrit les deux clés de destination', async () => {
+    const { d, ecritures } = monde(existantes())
+    await publierRealisations([saisie('a', { surRealisations: true, surService: false }), saisie('b', { surRealisations: false, surService: true })], d)
+    const c = contextes(ecritures)
+    expect(c[0].contexte).toMatchObject({ sur_realisations: '1', sur_service: '0' })
+    expect(c[1].contexte).toMatchObject({ sur_realisations: '0', sur_service: '1' })
+  })
+
+  it('publierRealisations refuse deux destinations décochées, sans traduction ni écriture', async () => {
+    const { d, ecritures, envoyes } = monde(existantes())
+    const r = await publierRealisations([saisie('a'), saisie('b', { surRealisations: false, surService: false })], d)
+    expect(r).toEqual({ etat: 'refuse', raison: 'destination_manquante', index: 1 })
+    expect(ecritures).toHaveLength(0)
+    expect(envoyes).toHaveLength(0)
+  })
+
+  it('modifierRealisation écrit les deux clés', async () => {
+    const { d, ecritures } = monde([p({ publicId: id('cuisine'), titre: { fr: 'Cuisine', nl: 'Keuken' }, legende: { fr: 'Belle', nl: 'Mooi' } })])
+    const r = await modifierRealisation('cuisine', { metier: 'carrelage', titreFr: 'Cuisine', legendeFr: 'Belle', titreNl: 'Keuken', legendeNl: 'Mooi', surRealisations: false, surService: true }, d)
+    expect(r).toEqual({ etat: 'ok' })
+    expect(contextes(ecritures)[0].contexte).toMatchObject({ sur_realisations: '0', sur_service: '1' })
+  })
+
+  it('modifierRealisation refuse deux destinations décochées, sans écriture', async () => {
+    const { d, ecritures } = monde([p({ publicId: id('cuisine') })])
+    const r = await modifierRealisation('cuisine', { metier: 'carrelage', titreFr: 'Cuisine', legendeFr: 'Belle', titreNl: 'Keuken', legendeNl: 'Mooi', surRealisations: false, surService: false }, d)
+    expect(r).toEqual({ etat: 'refuse', raison: 'destination_manquante' })
+    expect(ecritures).toHaveLength(0)
   })
 })
 
