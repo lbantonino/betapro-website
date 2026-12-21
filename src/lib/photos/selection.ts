@@ -67,6 +67,15 @@ export function pourService(p: Photo[], metier: MetierId): Photo[] {
   return p.filter((x) => x.surService && x.metier === metier)
 }
 
+/** Une liste de réalisations de l'admin : la galerie (filtrée par métier ou non)
+    ou la section « Nos réalisations en … » de la page d'un service. */
+export type ListeOrdre = { liste: 'galerie'; metier: MetierId | null } | { liste: 'service'; metier: MetierId }
+
+export function dansListe(p: Photo, vue: ListeOrdre): boolean {
+  if (vue.liste === 'service') return p.surService && p.metier === vue.metier
+  return p.surRealisations && (vue.metier === null || p.metier === vue.metier)
+}
+
 /** La galerie (menu, section de l'accueil, page) n'apparaît qu'à partir de 4 photos cochées pour elle. */
 export function galerieVisible(visibles: Photo[]): boolean {
   return pourGalerie(visibles).length >= MINIMUM_GALERIE

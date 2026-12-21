@@ -351,6 +351,7 @@ describe('changerPublication', () => {
 })
 
 describe('deplacerRealisation', () => {
+  const GALERIE = { liste: 'galerie', metier: null } as const
   const abc = () => [
     p({ publicId: id('a'), ordre: 1, metier: 'toiture' }),
     p({ publicId: id('b'), ordre: 2, metier: 'carrelage' }),
@@ -360,22 +361,43 @@ describe('deplacerRealisation', () => {
 
   it('descend A : B=1, A=2, C=3, et n’écrit que ce qui change', async () => {
     const { d, ecritures } = monde(abc())
-    expect(await deplacerRealisation('a', 1, null, d)).toEqual({ etat: 'ok' })
+    expect(await deplacerRealisation('a', 1, GALERIE, d)).toEqual({ etat: 'ok' })
     expect(ordres(ecritures)).toEqual([['b', '1'], ['a', '2']])
   })
 
-  it('avec un filtre, le voisin est celui de la liste filtrée', async () => {
+  it('galerie filtrée : le voisin est celui du même métier dans la galerie', async () => {
     const { d, ecritures } = monde(abc())
-    expect(await deplacerRealisation('a', 1, 'toiture', d)).toEqual({ etat: 'ok' })
+    expect(await deplacerRealisation('a', 1, { liste: 'galerie', metier: 'toiture' }, d)).toEqual({ etat: 'ok' })
     // A et C échangent leurs places dans la liste complète : C, B, A
+    expect(ordres(ecritures)).toEqual([['c', '1'], ['a', '3']])
+  })
+
+  it('galerie : une photo du service seul n’est pas une voisine', async () => {
+    const { d, ecritures } = monde([
+      p({ publicId: id('a'), ordre: 1 }),
+      p({ publicId: id('b'), ordre: 2, surRealisations: false }),
+      p({ publicId: id('c'), ordre: 3 }),
+    ])
+    expect(await deplacerRealisation('c', -1, GALERIE, d)).toEqual({ etat: 'ok' })
+    // C, B, A : B garde sa place
+    expect(ordres(ecritures)).toEqual([['c', '1'], ['a', '3']])
+  })
+
+  it('page d’un service : le voisin est du même métier et coché pour le service', async () => {
+    const { d, ecritures } = monde([
+      p({ publicId: id('a'), ordre: 1, metier: 'toiture', surRealisations: false }),
+      p({ publicId: id('b'), ordre: 2, metier: 'carrelage', surRealisations: false }),
+      p({ publicId: id('c'), ordre: 3, metier: 'toiture' }),
+    ])
+    expect(await deplacerRealisation('c', -1, { liste: 'service', metier: 'toiture' }, d)).toEqual({ etat: 'ok' })
     expect(ordres(ecritures)).toEqual([['c', '1'], ['a', '3']])
   })
 
   it('monter la première ou descendre la dernière : ok, rien d’écrit', async () => {
     const { d, ecritures } = monde(abc())
-    expect(await deplacerRealisation('a', -1, null, d)).toEqual({ etat: 'ok' })
-    expect(await deplacerRealisation('c', 1, null, d)).toEqual({ etat: 'ok' })
-    expect(await deplacerRealisation('b', 1, 'carrelage', d)).toEqual({ etat: 'ok' })
+    expect(await deplacerRealisation('a', -1, GALERIE, d)).toEqual({ etat: 'ok' })
+    expect(await deplacerRealisation('c', 1, GALERIE, d)).toEqual({ etat: 'ok' })
+    expect(await deplacerRealisation('b', 1, { liste: 'galerie', metier: 'carrelage' }, d)).toEqual({ etat: 'ok' })
     expect(ecritures).toEqual([])
   })
 
@@ -386,16 +408,22 @@ describe('deplacerRealisation', () => {
       p({ publicId: id('x'), ordre: 1, corbeilleLe: '2026-12-01T00:00:00Z' }),
       p({ publicId: id('c'), ordre: 0, creeeLe: '2025-01-01T00:00:00Z' }),
     ])
-    await deplacerRealisation('a', 1, null, d)
+    await deplacerRealisation('a', 1, GALERIE, d)
     // tri : a(-1), b(0, plus récente), c(0) ; après échange : b, a, c
     expect(ordres(ecritures)).toEqual([['b', '1'], ['a', '2'], ['c', '3']])
   })
 
-  it('refuse une photo inconnue, à la corbeille, ou hors du filtre', async () => {
-    const { d, ecritures } = monde([...abc(), p({ publicId: id('x'), ordre: 4, corbeilleLe: '2026-12-01T00:00:00Z' })])
-    expect(await deplacerRealisation('zzz', 1, null, d)).toEqual({ etat: 'refuse', raison: 'introuvable' })
-    expect(await deplacerRealisation('x', -1, null, d)).toEqual({ etat: 'refuse', raison: 'introuvable' })
-    expect(await deplacerRealisation('b', 1, 'toiture', d)).toEqual({ etat: 'refuse', raison: 'introuvable' })
+  it('refuse une photo inconnue, à la corbeille, ou hors de la liste demandée', async () => {
+    const { d, ecritures } = monde([
+      ...abc(),
+      p({ publicId: id('x'), ordre: 4, corbeilleLe: '2026-12-01T00:00:00Z' }),
+      p({ publicId: id('s'), ordre: 5, surRealisations: false }),
+    ])
+    expect(await deplacerRealisation('zzz', 1, GALERIE, d)).toEqual({ etat: 'refuse', raison: 'introuvable' })
+    expect(await deplacerRealisation('x', -1, GALERIE, d)).toEqual({ etat: 'refuse', raison: 'introuvable' })
+    expect(await deplacerRealisation('b', 1, { liste: 'galerie', metier: 'toiture' }, d)).toEqual({ etat: 'refuse', raison: 'introuvable' })
+    expect(await deplacerRealisation('s', -1, GALERIE, d)).toEqual({ etat: 'refuse', raison: 'introuvable' })
+    expect(await deplacerRealisation('b', 1, { liste: 'service', metier: 'toiture' }, d)).toEqual({ etat: 'refuse', raison: 'introuvable' })
     expect(ecritures).toEqual([])
   })
 })

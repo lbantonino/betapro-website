@@ -2,7 +2,7 @@
 
 import { updateTag } from 'next/cache'
 import { z } from 'zod'
-import { estMetier, type MetierId } from '@/content/metiers'
+import { estMetier } from '@/content/metiers'
 import { dependancesRealisations } from '@/lib/admin/dependances'
 import { espaceAdmin } from '@/lib/admin/espace'
 import { avecSession } from '@/lib/admin/garde'
@@ -19,6 +19,7 @@ import {
   type SaisieRealisation,
 } from '@/lib/admin/realisations'
 import { sessionCourante } from '@/lib/admin/serveur'
+import type { ListeOrdre } from '@/lib/photos/selection'
 import { signerEnvoiAdmin } from '@/lib/admin/signature'
 import type { SignatureEnvoi } from '@/lib/photos/types'
 
@@ -92,6 +93,11 @@ const nomZod = z
   .max(200)
   .refine((n) => !n.includes('/'))
 const metierZod = z.string().refine(estMetier)
+/* La liste où l'on déplace : galerie (filtrée ou non) ou page d'un service. */
+const vueZod = z.discriminatedUnion('liste', [
+  z.object({ liste: z.literal('galerie'), metier: metierZod.nullable() }).strict(),
+  z.object({ liste: z.literal('service'), metier: metierZod }).strict(),
+])
 const modificationZod = z
   .object({
     metier: metierZod,
@@ -138,10 +144,11 @@ export async function changerPublicationAction(nom: string, publiee: boolean): P
   )
 }
 
-export async function deplacerAction(nom: string, sens: -1 | 1, filtre: MetierId | null): Promise<ReponseAction> {
+export async function deplacerAction(nom: string, sens: -1 | 1, vue: ListeOrdre): Promise<ReponseAction> {
+  const valide = vueZod.safeParse(vue)
   return ecrire(
-    () => nomZod.safeParse(nom).success && (sens === -1 || sens === 1) && (filtre === null || estMetier(filtre)),
-    (d) => deplacerRealisation(nom, sens, filtre, d),
+    () => nomZod.safeParse(nom).success && (sens === -1 || sens === 1) && valide.success,
+    (d) => deplacerRealisation(nom, sens, valide.data as ListeOrdre, d),
   )
 }
 

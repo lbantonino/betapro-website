@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { p } from './essai'
 import {
+  dansListe,
   depuisRessource,
   galerieVisible,
   photosDemoAffichees,
@@ -130,6 +131,27 @@ describe('pourGalerie et pourService', () => {
     expect(pourService(photos, 'carrelage')).toHaveLength(1)
     expect(pourService(photos, 'toiture')).toHaveLength(1)
     expect(pourService(photos, 'electricite')).toHaveLength(0)
+  })
+})
+
+describe('dansListe', () => {
+  const serviceSeul = p({ surRealisations: false, metier: 'toiture' })
+  const lesDeux = p({ metier: 'toiture' })
+  const carrelage = p({ surRealisations: false, metier: 'carrelage' })
+  it('une photo cochée pour son service seulement n’est pas dans la galerie', () => {
+    expect(dansListe(serviceSeul, { liste: 'galerie', metier: null })).toBe(false)
+    expect(dansListe(serviceSeul, { liste: 'service', metier: 'toiture' })).toBe(true)
+  })
+  it('une photo d’un autre métier n’est pas dans la liste du service', () => {
+    expect(dansListe(carrelage, { liste: 'service', metier: 'toiture' })).toBe(false)
+  })
+  it('une photo cochée des deux côtés est dans les deux listes', () => {
+    expect(dansListe(lesDeux, { liste: 'galerie', metier: null })).toBe(true)
+    expect(dansListe(lesDeux, { liste: 'service', metier: 'toiture' })).toBe(true)
+  })
+  it('la galerie filtrée ne garde que ce métier', () => {
+    expect(dansListe(lesDeux, { liste: 'galerie', metier: 'carrelage' })).toBe(false)
+    expect(dansListe(lesDeux, { liste: 'galerie', metier: 'toiture' })).toBe(true)
   })
 })
 

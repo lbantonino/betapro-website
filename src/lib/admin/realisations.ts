@@ -1,6 +1,6 @@
 import { estMetier, type MetierId } from '@/content/metiers'
 import { cloudinary, configurer } from '../photos/cloudinary'
-import { trierPhotos } from '../photos/selection'
+import { dansListe, trierPhotos, type ListeOrdre } from '../photos/selection'
 import type { Photo } from '../photos/types'
 import { conservationDepassee } from './conservation'
 import type { Espace } from './espace'
@@ -249,17 +249,18 @@ export async function changerPublication(nom: string, publiee: boolean, d: Depen
   return { etat: 'ok' }
 }
 
-/* « Déplacer » échange la photo avec sa voisine (de son métier quand un filtre
-   est actif) dans la liste complète, puis renumérote de 1 à n. On n'écrit que
+/* « Déplacer » échange la photo avec sa voisine dans la liste affichée (galerie
+   ou page d'un service) en permutant leurs places dans la liste complète, puis
+   renumérote de 1 à n. L'ordre reste commun à toutes les listes. On n'écrit que
    les photos dont l'ordre change. */
-export async function deplacerRealisation(nom: string, sens: -1 | 1, filtre: MetierId | null, d: DependancesRealisations): Promise<ResultatAdmin> {
+export async function deplacerRealisation(nom: string, sens: -1 | 1, vue: ListeOrdre, d: DependancesRealisations): Promise<ResultatAdmin> {
   const liste = trierPhotos(actives(await d.lister()))
   const photo = trouver(liste, nom, d)
   if (!photo) return refus('introuvable')
-  const vue = filtre ? liste.filter((x) => x.metier === filtre) : liste
-  const rang = vue.indexOf(photo)
+  const affichee = liste.filter((x) => dansListe(x, vue))
+  const rang = affichee.indexOf(photo)
   if (rang === -1) return refus('introuvable')
-  const voisine = vue[rang + sens]
+  const voisine = affichee[rang + sens]
   if (!voisine) return { etat: 'ok' }
 
   const apres = [...liste]

@@ -159,8 +159,8 @@ const CAS: Cas[] = [
   },
   {
     nom: 'deplacerAction',
-    succes: () => deplacerAction('b', -1, null),
-    invalide: () => deplacerAction('b', 2 as never, null),
+    succes: () => deplacerAction('b', -1, { liste: 'galerie', metier: null }),
+    invalide: () => deplacerAction('b', -1, { liste: 'galerie' } as never),
     etiquette: 'photos',
   },
   {
@@ -283,6 +283,18 @@ describe('actions de l’admin', () => {
     expect(await remplacerAction('toiture', nouvelle)).toEqual({ etat: 'refuse', raison: 'trop_petite' })
     expect(etat.resource).toHaveBeenCalledWith(nouvelle.publicId)
     expect(etat.updateTag).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [{ liste: 'galerie' }],
+    [{ liste: 'service', metier: null }],
+    [{ liste: 'service', metier: 'inconnu' }],
+    [{ liste: 'galerie', metier: null, trop: 1 }],
+    [{ liste: 'autre', metier: null }],
+    [null],
+  ])('deplacerAction : une liste mal formée (%j) est refusée sans écriture', async (vue) => {
+    expect(await deplacerAction('b', -1, vue as never)).toEqual({ etat: 'erreur_technique' })
+    rienNaBouge()
   })
 
   it('un refus de la logique ne rafraîchit pas le site', async () => {

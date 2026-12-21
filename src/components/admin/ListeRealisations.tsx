@@ -8,13 +8,13 @@ import { FUSEAU } from '@/lib/temps'
 import { conservationDepassee } from '@/lib/admin/conservation'
 import { nomDepuisPublicId } from '@/lib/admin/noms'
 import type { ResultatAdmin } from '@/lib/admin/realisations'
-import { photosVisibles, trierPhotos } from '@/lib/photos/selection'
+import { photosVisibles, trierPhotos, type ListeOrdre } from '@/lib/photos/selection'
 import type { Photo } from '@/lib/photos/types'
 import { urlImage } from '@/lib/photos/url'
 import { FiltreMetier } from './FiltreMetier'
 
 export type ActionsListe = {
-  deplacer(nom: string, sens: -1 | 1, filtre: MetierId | null): Promise<Reponse>
+  deplacer(nom: string, sens: -1 | 1, vue: ListeOrdre): Promise<Reponse>
   restaurer(nom: string): Promise<Reponse>
 }
 
@@ -62,9 +62,10 @@ function Fleche({
 }) {
   /* Un petit formulaire : sans JavaScript, il appelle l'action tel quel ;
      avec JavaScript, lancer() l'appelle et affiche l'échec éventuel. */
-  const action = deplacer.bind(null, nom, sens, filtre) as unknown as () => Promise<void>
+  const vue: ListeOrdre = { liste: 'galerie', metier: filtre }
+  const action = deplacer.bind(null, nom, sens, vue) as unknown as () => Promise<void>
   return (
-    <form action={action} onSubmit={(e) => lancer(e, () => deplacer(nom, sens, filtre))}>
+    <form action={action} onSubmit={(e) => lancer(e, () => deplacer(nom, sens, vue))}>
       <button type="submit" disabled={desactivee} aria-label={`${haut ? 'Monter' : 'Descendre'} « ${titre} »`} className={classeFleche}>
         <svg
           width="20"

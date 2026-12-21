@@ -88,9 +88,9 @@ describe('ListeRealisations', () => {
     const user = userEvent.setup()
     const actions = rendre(trois)
     await user.click(screen.getByRole('button', { name: 'Descendre « Cuisine ouverte »' }))
-    expect(actions.deplacer).toHaveBeenCalledWith('a', 1, null)
+    expect(actions.deplacer).toHaveBeenCalledWith('a', 1, { liste: 'galerie', metier: null })
     await user.click(screen.getByRole('button', { name: 'Monter « Toit neuf »' }))
-    expect(actions.deplacer).toHaveBeenCalledWith('b', -1, null)
+    expect(actions.deplacer).toHaveBeenCalledWith('b', -1, { liste: 'galerie', metier: null })
   })
 
   it('un filtre sans photo dit « Aucune réalisation pour ce métier. »', () => {
