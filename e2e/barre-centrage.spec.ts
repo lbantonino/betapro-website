@@ -1,22 +1,28 @@
 import { expect, test } from '@playwright/test'
 
-/* La barre noire collante, le centrage et le 9e élément « Un autre
+/* La barre noire flottante, le centrage et le 9e élément « Un autre
    projet ? », vérifiés dans un vrai navigateur, sur ordinateur et sur
    téléphone : ce que les tests de composants ne voient pas (styles
    calculés, positions, clics à travers la barre). */
 
-test('la barre reste noire et opaque, en haut et après défilement', async ({ page, isMobile }) => {
+test('la barre flotte, noire et opaque, détachée des bords, en haut et après défilement', async ({
+  page,
+  isMobile,
+}) => {
   await page.goto('/fr')
-  const barre = page.locator('header').first()
-  const style = () =>
-    barre.evaluate((e) => {
-      const s = getComputedStyle(e)
-      return { fond: s.backgroundColor, position: s.position }
-    })
-  expect(await style()).toEqual({ fond: 'rgb(0, 0, 0)', position: 'sticky' })
+  const barre = page.locator('[data-barre]')
+  const largeur = page.viewportSize()!.width
+  const position = async () => {
+    const b = (await barre.boundingBox())!
+    return { haut: b.y > 0, gauche: b.x > 0, droite: b.x + b.width < largeur }
+  }
+  expect(await barre.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(0, 0, 0)')
+  expect(await position()).toEqual({ haut: true, gauche: true, droite: true })
+  const avant = (await barre.boundingBox())!.y
   await page.mouse.wheel(0, 1500)
-  await expect.poll(async () => (await barre.boundingBox())!.y).toBe(0)
-  expect((await style()).fond).toBe('rgb(0, 0, 0)')
+  await expect.poll(async () => (await page.evaluate(() => window.scrollY)) > 500).toBe(true)
+  expect((await barre.boundingBox())!.y).toBe(avant)
+  expect(await barre.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(0, 0, 0)')
   if (isMobile) await expect(page.getByRole('button', { name: 'Ouvrir le menu' })).toBeVisible()
   else
     await expect(
@@ -24,24 +30,26 @@ test('la barre reste noire et opaque, en haut et après défilement', async ({ p
     ).toBeVisible()
 })
 
-test('le haut de l’accueil commence sous la barre, texte centré', async ({ page }) => {
+test('la photo de l’accueil passe sous la barre, le titre centré commence en dessous', async ({ page }) => {
   await page.goto('/fr')
-  const barre = (await page.locator('header').first().boundingBox())!
+  const barre = (await page.locator('[data-barre]').boundingBox())!
   const titre = page.getByRole('heading', { level: 1 })
   const heros = (await titre.locator('xpath=ancestor::section[1]').boundingBox())!
-  expect(heros.y).toBeGreaterThanOrEqual(barre.y + barre.height - 1)
+  expect(heros.y).toBe(0)
+  expect((await titre.boundingBox())!.y).toBeGreaterThanOrEqual(barre.y + barre.height)
   expect(await titre.evaluate((e) => getComputedStyle(e).textAlign)).toBe('center')
   const t = (await titre.boundingBox())!
   const largeur = page.viewportSize()!.width
   expect(Math.abs(t.x + t.width / 2 - largeur / 2)).toBeLessThan(3)
 })
 
-test('la page en cours est un rectangle rouge', async ({ page, isMobile }) => {
+test('le mot de la page en cours est rouge, sans fond', async ({ page, isMobile }) => {
   test.skip(isMobile, 'liens visibles sur ordinateur seulement')
   await page.goto('/fr/services')
   const menu = page.getByRole('navigation', { name: 'Menu principal' })
-  const rectangle = menu.getByRole('link', { name: 'Services' }).locator('..')
-  expect(await rectangle.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(162, 51, 51)')
+  const lien = menu.getByRole('link', { name: 'Services' })
+  expect(await lien.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(162, 51, 51)')
+  expect(await lien.locator('..').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
 })
 
 test('titres hors des cartes : centrés sur téléphone, à gauche sur ordinateur', async ({ page, isMobile }) => {
@@ -56,7 +64,7 @@ test('la 9e carte mène au formulaire de devis, visible sous la barre', async ({
   await page.goto('/fr/services')
   await page.getByRole('link', { name: /Un autre projet \?/ }).last().click()
   await expect(page).toHaveURL(/\/fr\/contact#devis$/)
-  const barre = (await page.locator('header').first().boundingBox())!
+  const barre = (await page.locator('[data-barre]').boundingBox())!
   const titre = page.locator('#titre-devis')
   await expect(titre).toBeInViewport()
   expect((await titre.boundingBox())!.y).toBeGreaterThanOrEqual(barre.y + barre.height)
@@ -75,8 +83,8 @@ test('sur une tablette, la barre tient sur une ligne', async ({ page, isMobile }
   test.skip(isMobile, 'largeur tablette fixée sur le projet ordinateur')
   await page.setViewportSize({ width: 768, height: 1024 })
   await page.goto('/fr')
-  const barre = page.locator('header').first()
-  expect((await barre.boundingBox())!.height).toBeLessThanOrEqual(81)
+  const barre = page.locator('[data-barre]')
+  expect((await barre.boundingBox())!.height).toBeLessThanOrEqual(69)
   expect(await barre.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
   await expect(
     page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Contact' }),

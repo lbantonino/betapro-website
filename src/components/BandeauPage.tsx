@@ -19,7 +19,7 @@ type Props = {
 
 /* Le haut des pages intérieures : titre, trait rouge, introduction et
    boutons, centrés, sur une photo désaturée quand il y en a une. Avec
-   photo, il prend la hauteur de l'écran sous la barre, comme le haut de
+   photo, il prend la hauteur de l'écran, sous la barre qui flotte, comme le haut de
    l'accueil, et le bloc est au milieu ; la carte éventuelle (les
    coordonnées sur Contact) vient dessous. */
 export function BandeauPage({ langue, titre, intro, images, image, actions, encart }: Props) {
@@ -36,7 +36,7 @@ export function BandeauPage({ langue, titre, intro, images, image, actions, enca
   )
   if (!visuel)
     return (
-      <div className="marges pt-12 pb-16 md:pt-16">
+      <div className="marges pt-[calc(var(--sous-barre)+48px)] pb-16 md:pt-[calc(var(--sous-barre)+64px)]">
         <div className="conteneur">{texte}</div>
       </div>
     )
@@ -53,7 +53,7 @@ export function BandeauPage({ langue, titre, intro, images, image, actions, enca
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.2)_0%,rgba(0,0,0,0)_30%,rgba(0,0,0,0)_65%,rgba(0,0,0,.5)_100%)]"
       />
-      <div className="marges relative flex flex-1 flex-col pt-12 pb-28 md:py-16">
+      <div className="marges relative flex flex-1 flex-col pt-[calc(var(--sous-barre)+24px)] pb-28 md:pt-[calc(var(--sous-barre)+40px)] md:pb-16">
         <div className="conteneur flex flex-1 flex-col items-center justify-center gap-10">
           {texte}
           {encart && <div className="w-full max-w-[420px] text-left">{encart}</div>}

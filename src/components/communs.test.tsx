@@ -115,14 +115,16 @@ describe('PageSite', () => {
     expect(within(panneau).getByRole('link', { name: 'FR' })).toHaveAttribute('aria-current', 'true')
   })
 
-  it('garde une barre noire collante, avec tous ses liens, même après défilement', async () => {
+  it('garde une barre noire flottante, détachée des bords, avec tous ses liens, même après défilement', async () => {
     render(
       <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
-    const barre = document.querySelector('header')!
-    expect(barre).toHaveClass('sticky', 'top-0', 'bg-noir')
+    const entete = document.querySelector('header')!
+    expect(entete).toHaveClass('fixed', 'top-0', 'marges')
+    const barre = entete.querySelector('[data-barre]')!
+    expect(barre).toHaveClass('bg-noir', 'rounded-[10px]', 'border')
     expect(document.querySelector('.voile-haut')).toBeNull()
     defiler(400)
     await new Promise((r) => setTimeout(r, 50))
@@ -132,7 +134,7 @@ describe('PageSite', () => {
     defiler(0)
   })
 
-  it('marque la page en cours d’un rectangle rouge, Services compris', () => {
+  it('met le mot de la page en cours en rouge, sans fond, Services compris', () => {
     const { unmount } = render(
       <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
@@ -141,8 +143,9 @@ describe('PageSite', () => {
     const menu = () => screen.getAllByRole('navigation', { name: 'Menu principal' })[0]
     const accueil = within(menu()).getByRole('link', { name: 'Accueil' })
     expect(accueil).toHaveAttribute('aria-current', 'page')
-    expect(accueil).toHaveClass('bg-rouge', 'rounded-coin', 'text-white')
-    expect(within(menu()).getByRole('link', { name: 'Contact' })).not.toHaveClass('bg-rouge')
+    expect(accueil).toHaveClass('text-rouge')
+    expect(accueil).not.toHaveClass('bg-rouge')
+    expect(within(menu()).getByRole('link', { name: 'Contact' })).not.toHaveClass('text-rouge')
     unmount()
     render(
       <PageSite langue="fr" page="metier" metier="toiture" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
@@ -151,9 +154,10 @@ describe('PageSite', () => {
     )
     const services = within(menu()).getByRole('link', { name: 'Services' })
     expect(services).toHaveAttribute('aria-current', 'page')
-    // Le rectangle englobe le mot et la flèche.
-    expect(services.parentElement).toHaveClass('bg-rouge', 'rounded-coin')
-    expect(services.parentElement).toContainElement(screen.getByRole('button', { name: 'Afficher les services' }))
+    expect(services).toHaveClass('text-rouge')
+    expect(services.parentElement).not.toHaveClass('bg-rouge')
+    // La flèche suit le mot.
+    expect(screen.getByRole('button', { name: 'Afficher les services' })).toHaveClass('text-rouge')
   })
 
   it('garde le sous-menu Services ouvert quand on fait défiler', async () => {
@@ -180,7 +184,7 @@ describe('PageSite', () => {
     expect(screen.getByRole('button', { name: 'Ouvrir le menu' })).toHaveClass('md:hidden')
   })
 
-  it('commence le contenu juste sous la barre, sans espace ajouté', () => {
+  it('ne réserve aucun espace pour la barre : elle flotte au-dessus du contenu', () => {
     render(
       <PageSite langue="fr" page="mentions" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>contenu</p>

@@ -13,7 +13,7 @@ type Props = { langue: Langue; libelle: string; href: string; courante: boolean;
    clic sur la flèche ou au clavier, et se ferme par Échap, en sortant du
    bandeau, en passant sur un autre lien ou en suivant un lien ; il reste
    ouvert quand on fait défiler, la barre restant en place. Page en cours :
-   le mot et la flèche forment un rectangle rouge. Les carrés arrivent tout
+   le mot et la flèche en rouge. Les carrés arrivent tout
    faits du serveur. */
 export function SousMenuServices({ langue, libelle, href, courante, vignettes }: Props) {
   /* Ouvert par la souris qui passe, ou par un clic sur la flèche : le clic
@@ -67,14 +67,12 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
       }}
     >
       <div
-        className={`flex min-h-10 items-center gap-0.5 rounded-coin pr-1.5 pl-4 transition-colors ${
-          courante ? 'bg-rouge text-white' : 'text-white/70'
-        }`}
+        className="flex min-h-10 items-center gap-0.5"
       >
         <Link
           href={href}
           aria-current={courante ? 'page' : undefined}
-          className={`no-underline transition-colors ${courante ? 'text-white' : 'text-white/70 hover:text-white'}`}
+          className={`no-underline transition-colors ${courante ? 'text-rouge' : 'text-white/70 hover:text-white'}`}
         >
           {libelle}
         </Link>
@@ -86,7 +84,7 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
           aria-label={TEXTES[langue].menu.afficherServices}
           onClick={() => setClic((c) => !c)}
           className={`inline-flex size-8 cursor-pointer items-center justify-center rounded-coin transition-colors ${
-            courante ? 'text-white' : 'text-white/70 hover:text-white'
+            courante ? 'text-rouge' : 'text-white/70 hover:text-white'
           }`}
         >
           <svg
@@ -114,7 +112,7 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
         onClick={(e) => {
           if ((e.target as Element).closest('a')) fermer()
         }}
-        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 bg-noir pt-[calc(var(--barre)+24px)] pb-12"
+        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 bg-noir pt-[calc(var(--sous-barre)+24px)] pb-12"
       >
         <div className="conteneur">{vignettes}</div>
       </div>

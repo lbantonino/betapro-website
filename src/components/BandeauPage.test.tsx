@@ -41,4 +41,14 @@ describe('BandeauPage', () => {
     render(<BandeauPage langue="fr" titre="Mentions légales" images={IMAGES} />)
     expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveClass('text-center')
   })
+
+  it('laisse la place à la barre flottante au-dessus du titre, avec ou sans photo', () => {
+    const { unmount } = render(<BandeauPage langue="fr" titre="Mentions légales" images={IMAGES} />)
+    const sansPhoto = screen.getByRole('heading', { level: 1 }).closest('.marges')!
+    expect(sansPhoto.className).toMatch(/pt-\[calc\(var\(--sous-barre\)/)
+    unmount()
+    render(<BandeauPage langue="fr" titre="Nos services" images={IMAGES} image="services" />)
+    const avecPhoto = screen.getByRole('heading', { level: 1 }).closest('.marges')!
+    expect(avecPhoto.className).toMatch(/pt-\[calc\(var\(--sous-barre\)/)
+  })
 })

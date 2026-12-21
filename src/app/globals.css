@@ -19,22 +19,26 @@
   --font-texte: var(--font-barlow), Arial, sans-serif;
 }
 
-/* --barre : la hauteur de la barre noire du haut, collée en haut de
-   l'écran. Les héros, les ancres et les panneaux qui s'ouvrent depuis la
-   barre la reprennent. */
+/* La barre noire du haut flotte au-dessus de la page, détachée des bords :
+   --barre, sa hauteur ; --ecart-barre, l'espace au-dessus d'elle ;
+   --sous-barre, du haut de l'écran jusque sous la barre. Les hauts de page,
+   les ancres et les panneaux qui s'ouvrent depuis la barre le reprennent. */
 :root {
-  --barre: 64px;
+  --barre: 60px;
+  --ecart-barre: 10px;
+  --sous-barre: calc(var(--ecart-barre) + var(--barre));
 }
 @media (min-width: 48rem) {
   :root {
-    --barre: 80px;
+    --barre: 68px;
+    --ecart-barre: 16px;
   }
 }
 
 html {
-  /* La barre reste collée en haut : une ancre (#rappel, #devis) s'arrête
-     juste en dessous. */
-  scroll-padding-top: calc(var(--barre) + 24px);
+  /* La barre reste en haut : une ancre (#rappel, #devis) s'arrête juste en
+     dessous. */
+  scroll-padding-top: calc(var(--sous-barre) + 24px);
   background: var(--color-noir);
   color: var(--color-texte);
   font-family: var(--font-texte);
@@ -111,15 +115,15 @@ select.champ option {
   color: #ffffff;
 }
 
-/* La hauteur des héros : tout l'écran sous la barre, sur téléphone et sur
-   un portable jusqu'à 15 pouces ; au-delà, la hauteur d'un 15 pouces, et
-   la section suivante commence à se montrer. */
+/* La hauteur des héros : tout l'écran, la barre flottant par-dessus, sur
+   téléphone et sur un portable jusqu'à 15 pouces ; au-delà, la hauteur
+   d'un 15 pouces, et la section suivante commence à se montrer. */
 @utility hauteur-heros {
-  min-height: calc(100vh - var(--barre));
-  min-height: calc(100svh - var(--barre));
+  min-height: 100vh;
+  min-height: 100svh;
   @media (min-width: 1024px) {
-    min-height: min(calc(100vh - var(--barre)), 1110px);
-    min-height: min(calc(100dvh - var(--barre)), 1110px);
+    min-height: min(100vh, 1110px);
+    min-height: min(100dvh, 1110px);
   }
 }
 
@@ -230,7 +234,7 @@ select.champ option {
 }
 @keyframes derouler-noir {
   from {
-    clip-path: inset(0 0 calc(100% - var(--barre) - 16px) 0);
+    clip-path: inset(0 0 calc(100% - var(--sous-barre) - 16px) 0);
   }
   to {
     clip-path: inset(0);

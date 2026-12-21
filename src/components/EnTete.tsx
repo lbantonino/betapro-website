@@ -13,15 +13,15 @@ import { VignetteMetier } from './VignetteMetier'
 
 type Props = ContextePage & { galerieVisible: boolean; images: ImagesSite }
 
-/* L'en-tête : une barre noire pleine, collée en haut de l'écran sur
-   toutes les pages, toujours dépliée, alignée sur la largeur du site : le
-   logo commence au même bord que le titre du héros. Sur ordinateur et
-   tablette : le logo, Accueil, Services, Réalisations, Contact et FR / NL ;
-   la page en cours est un rectangle rouge. Sur téléphone : le logo et le
-   bouton ☰. « Services » déroule un panneau noir sur toute la largeur de
-   l'écran ; le bouton ☰ ouvre un menu noir plein écran (MenuPleinEcran).
-   Les panneaux s'ouvrent derrière le contenu de la barre (--barre : sa
-   hauteur, dans globals.css). */
+/* L'en-tête : une barre noire aux coins arrondis qui flotte en haut de
+   l'écran, détachée des bords, sur toutes les pages, toujours dépliée ; la
+   photo du haut passe dessous. Sur ordinateur et tablette : le logo,
+   Accueil, Services, Réalisations, Contact et FR / NL ; la page en cours a
+   son mot en rouge. Sur téléphone : le logo et le bouton ☰. « Services »
+   déroule un panneau noir sur toute la largeur de l'écran ; le bouton ☰
+   ouvre un menu noir plein écran (MenuPleinEcran). Les panneaux s'ouvrent
+   derrière la barre (--barre, --sous-barre : dans globals.css). Hors de la
+   barre et des panneaux, l'en-tête laisse passer les clics vers la page. */
 export function EnTete({ langue, page, metier, galerieVisible, images }: Props) {
   const liens = liensMenu(langue, galerieVisible)
   const courante = pageDuMenu(page)
@@ -60,8 +60,11 @@ export function EnTete({ langue, page, metier, galerieVisible, images }: Props) 
     </RangeeGlissable>
   )
   return (
-    <header data-entete className="marges sticky top-0 z-40 border-b border-bordure bg-noir">
-      <div className="conteneur relative flex h-(--barre) items-center justify-between gap-6">
+    <header data-entete className="marges pointer-events-none fixed inset-x-0 top-0 z-40 pt-(--ecart-barre)">
+      <div
+        data-barre
+        className="conteneur pointer-events-auto flex h-(--barre) items-center justify-between gap-6 rounded-[10px] border border-bordure bg-noir px-4 shadow-[0_10px_30px_rgb(0_0_0/0.35)] md:px-6"
+      >
         <Link
           href={chemin('accueil', langue)}
           aria-label={t.menu.accueil}
@@ -73,7 +76,7 @@ export function EnTete({ langue, page, metier, galerieVisible, images }: Props) 
           <img src="/logo/nom.webp" alt="" width={115} height={17} className="h-[12px] w-auto md:h-[14px]" />
         </Link>
         <nav aria-label={t.menu.navigation} className="hidden md:block">
-          <ul className="m-0 flex list-none items-center gap-1 p-0 text-[15px] font-semibold tracking-[0.03em] lg:gap-3">
+          <ul className="m-0 flex list-none items-center gap-6 p-0 text-[15px] font-semibold tracking-[0.03em] lg:gap-10">
             {liens.map((l) =>
               l.page === 'services' ? (
                 <SousMenuServices
@@ -89,8 +92,8 @@ export function EnTete({ langue, page, metier, galerieVisible, images }: Props) 
                   <Link
                     href={l.href}
                     aria-current={l.page === courante ? 'page' : undefined}
-                    className={`inline-flex min-h-10 items-center rounded-coin px-4 no-underline transition-colors ${
-                      l.page === courante ? 'bg-rouge text-white' : 'text-white/70 hover:text-white'
+                    className={`inline-flex min-h-10 items-center no-underline transition-colors ${
+                      l.page === courante ? 'text-rouge' : 'text-white/70 hover:text-white'
                     }`}
                   >
                     {l.libelle}

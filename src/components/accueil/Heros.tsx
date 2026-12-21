@@ -8,7 +8,7 @@ import { Photo } from '../Photo'
 
 const DIAPOS: CleImage[] = ['heros', 'herosRenover', 'herosFinir']
 
-/* Le haut de l'accueil : toute la hauteur de l'écran sous la barre, sur
+/* Le haut de l'accueil : toute la hauteur de l'écran, sous la barre qui flotte, sur
    trois photos en couleur qui se relaient (une maison neuve, une cuisine,
    une salle de bain) ; « Bâtir. Rénover. Finir. » sur trois lignes, centré,
    le trait rouge et les deux phrases dessous. Sur ordinateur, un petit
@@ -36,7 +36,7 @@ export function Heros({ langue, images, coordonnees }: { langue: Langue; images:
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-black/50 bg-[linear-gradient(180deg,rgba(0,0,0,.25)_0%,rgba(0,0,0,0)_28%,rgba(0,0,0,0)_62%,rgba(0,0,0,.55)_100%)]"
       />
-      <div className="marges relative flex flex-1 flex-col items-center justify-center pt-12 pb-28 md:py-16">
+      <div className="marges relative flex flex-1 flex-col items-center justify-center pt-[calc(var(--sous-barre)+24px)] pb-28 md:pt-[calc(var(--sous-barre)+40px)] md:pb-16">
         <div className="flex flex-col items-center text-center">
           <h1
             id="titre-heros"
