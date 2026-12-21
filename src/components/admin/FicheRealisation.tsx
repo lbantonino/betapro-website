@@ -129,6 +129,7 @@ export function FicheRealisation({
 
   async function enregistrer() {
     if (!surRealisations && !surService) {
+      setEnregistre(false)
       setProbleme(MESSAGE_DESTINATION)
       return
     }

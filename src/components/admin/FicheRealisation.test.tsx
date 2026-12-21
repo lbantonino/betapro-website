@@ -237,6 +237,18 @@ describe('FicheRealisation', () => {
       expect((await screen.findByRole('alert')).textContent).toBe('Cochez au moins un endroit où montrer la photo.')
     })
 
+    it('après un enregistrement réussi, une erreur de destination efface « Enregistré »', async () => {
+      const user = userEvent.setup()
+      rendre()
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+      expect(await screen.findByText("Enregistré. Sur le site en moins d'une minute.")).toBeTruthy()
+      await user.click(screen.getByLabelText('Page Réalisations'))
+      await user.click(screen.getByLabelText(/^Page du service/))
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+      expect((await screen.findByRole('alert')).textContent).toBe('Cochez au moins un endroit où montrer la photo.')
+      expect(screen.queryByText("Enregistré. Sur le site en moins d'une minute.")).toBeNull()
+    })
+
     it('décocher les deux bloque l’envoi avec le message', async () => {
       const user = userEvent.setup()
       const a = rendre()
