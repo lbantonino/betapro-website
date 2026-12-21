@@ -39,6 +39,13 @@ describe('AccueilAdmin', () => {
     expect(screen.getByText('6 photos, 5 sur le site')).toBeInTheDocument()
   })
 
+  it('propose « Mes coordonnées », avec son sous-titre, vers /admin/coordonnees', () => {
+    render(<AccueilAdmin {...props()} />)
+    const carte = screen.getByRole('link', { name: /Mes coordonnées/ })
+    expect(carte).toHaveAttribute('href', '/admin/coordonnees')
+    expect(carte).toHaveTextContent('Téléphone, e-mail, adresse, horaires')
+  })
+
   it('n’annonce aucun blocage au client, même si son accès est bloqué', () => {
     render(<AccueilAdmin {...props({ clientBloqueDepuis: '2026-12-18T13:32:00.000Z' })} />)
     expect(screen.queryByText(/est bloqué/)).toBeNull()

@@ -24,6 +24,7 @@ const MODULES_SERVEUR = [
   'lib/photosSite/choix',
   'lib/photosSite/lire',
   'lib/coordonnees/lire',
+  'lib/coordonnees/enregistrer',
   'lib/photos/cloudinary',
   'lib/photos/chercher',
   'lib/photos/lister',

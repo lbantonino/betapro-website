@@ -182,3 +182,51 @@ test.describe('réalisations (Cloudinary)', () => {
     await expect(page.getByLabel('Titre', { exact: true })).toHaveValue(TITRE)
   })
 })
+
+/* « Mes coordonnées » écrit dans le magasin d'essai de l'admin : le parcours n'a lieu
+   que si le site construit y écrit (jamais sur le vrai site). Il ne change que le
+   téléphone, donc aucune traduction n'est demandée, puis remet les valeurs d'origine
+   (les coordonnées par défaut) et efface l'entrée du magasin d'essai. */
+test.describe('mes coordonnées', () => {
+  const essai =
+    espaceAdmin({ ESPACE_ADMIN: process.env.ESPACE_ADMIN || (process.env.CONTEXT === 'production' ? 'production' : 'essai') }).nom === 'essai'
+  const FICHIER = join(MAGASIN, 'coordonnees.json')
+
+  test('un numéro invalide affiche son message ; un numéro valide arrive sur la page Contact', async ({ page, context, isMobile }) => {
+    test.skip(!essai, 'L’admin construit n’écrit pas dans l’espace d’essai (ESPACE_ADMIN=production ?) : les coordonnées iraient sur le vrai site.')
+    test.skip(Boolean(isMobile), 'Parcours lancé une fois, sur ordinateur : il écrit dans le magasin d’essai.')
+    test.setTimeout(120_000)
+
+    await ouvrirSession(context)
+    try {
+      await page.goto('/admin')
+      await page.getByRole('link', { name: /Mes coordonnées/ }).click()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mes coordonnées')
+
+      const telephone = page.getByLabel('Téléphone')
+      await telephone.fill('+33 6 12 34 56 78')
+      await page.getByRole('button', { name: 'Enregistrer' }).click()
+      await expect(page.getByRole('alert')).toContainText('Ce numéro de téléphone n’est pas valable.')
+
+      await telephone.fill('0470 12 34 56')
+      await page.getByRole('button', { name: 'Enregistrer' }).click()
+      await expect(page.getByRole('status')).toContainText('Enregistré. Le site est à jour dans moins d’une minute.')
+
+      await expect(async () => {
+        await page.goto('/fr/contact')
+        await expect(page.getByText('+32 470 12 34 56').first()).toBeVisible({ timeout: 2_000 })
+      }).toPass({ timeout: 30_000 })
+    } finally {
+      /* Les valeurs d'origine : on réenregistre le numéro par défaut par l'écran (le site se
+         rafraîchit), puis on efface l'entrée, pour que le magasin d'essai redevienne vide. */
+      try {
+        await page.goto('/admin/coordonnees')
+        await page.getByLabel('Téléphone').fill('0477 49 24 22')
+        await page.getByRole('button', { name: 'Enregistrer' }).click()
+        await expect(page.getByRole('status')).toContainText('Enregistré.')
+      } finally {
+        await rm(FICHIER, { force: true })
+      }
+    }
+  })
+})

@@ -103,7 +103,8 @@ Un espace privé, pensé d'abord pour le téléphone, permet au client de gérer
 | `/admin/connexion` | demande du lien de connexion |
 | `/admin/ajouter` | publier de nouvelles réalisations |
 | `/admin/realisations` | liste, ordre, fiche, masquer, corbeille et « Restaurer » |
-| `/admin/photos` | les 14 photos fixes du site, avec « Revenir à la photo d'avant » |
+| `/admin/photos` | les 15 photos fixes du site, avec « Revenir à la photo d'avant » |
+| `/admin/coordonnees` | téléphone, WhatsApp, e-mail affiché, adresse et horaires |
 
 ### Qui peut entrer
 
@@ -156,6 +157,14 @@ Une photo encore citée dans `IMAGES` n'est jamais effacée de Cloudinary (`hero
 **Budget de temps** : Netlify coupe une fonction planifiée au bout de 30 secondes. Les réalisations sont effacées par lots de 100, et passé **20 secondes** le ménage s'arrête : le reste attend le mois suivant, mais les compteurs anti-abus sont vidés et le point mensuel part quand même. Le journal le signale (« budget de temps atteint »).
 
 **« Run now » agit sur la production** : la fonction travaille toujours dans l'espace de production (magasins `admin`, `demandes` et `limites`, dossiers Cloudinary `betapro/…`), même lancée avec « Run now » depuis un aperçu ou une branche. Les magasins Netlify Blobs sont communs à tous les déploiements du site. Ne la lancer à la main qu'en le sachant.
+
+### Admin v2
+
+- **Destination des réalisations** : à chaque réalisation, on choisit où elle s'affiche, dans la galerie et/ou dans la section du service. Une réalisation ancienne, sans choix, reste visible partout.
+- **Choisir parmi mes photos** : une photo déjà publiée dans les réalisations peut devenir photo de fond d'un emplacement, sans nouvel envoi. Elle n'est jamais effacée tant qu'un emplacement l'utilise.
+- **15 emplacements** : les photos fixes du site sont désormais 15, dont le haut de la page Réalisations.
+- **Mes coordonnées** (`/admin/coordonnees`) : téléphone, WhatsApp, e-mail affiché, adresse et horaires se changent depuis l'admin et le site les montre partout en moins d'une minute (étiquette de cache `coordonnees`). Seuls les numéros belges sont acceptés. Les horaires en néerlandais se traduisent seuls (DeepL) et restent « à vérifier » tant qu'ils n'ont pas été relus. Tant que rien n'est enregistré, le site garde les valeurs par défaut de `src/content/entreprise.ts`.
+- **L'adresse qui reçoit les demandes de devis** n'est pas celle affichée : elle reste une variable d'environnement Netlify.
 
 ### Avant la mise en ligne
 

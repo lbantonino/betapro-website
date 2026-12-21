@@ -1,3 +1,4 @@
+import { type DependancesCoordonnees } from '@/lib/coordonnees/enregistrer'
 import { expediteurParDefaut } from '@/lib/emails/envoi'
 import { chercherRealisations } from '@/lib/photos/chercher'
 import { type DependancesPhotosSite } from '@/lib/photosSite/choix'
@@ -37,6 +38,14 @@ export function dependancesPhotosSite(): DependancesPhotosSite {
   return {
     stockage: stockageParDefaut(espace.magasin),
     espace,
+    traduction: dependancesTraduction(),
+    maintenant: () => new Date(),
+  }
+}
+
+export function dependancesCoordonnees(): DependancesCoordonnees {
+  return {
+    stockage: stockageParDefaut(espaceAdmin().magasin),
     traduction: dependancesTraduction(),
     maintenant: () => new Date(),
   }

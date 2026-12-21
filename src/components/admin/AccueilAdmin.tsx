@@ -132,6 +132,13 @@ export function AccueilAdmin(p: AccueilAdminProps) {
             {p.vignettesSite !== null && <Vignettes urls={p.vignettesSite} />}
             <Fleche />
           </Link>
+          <Link href="/admin/coordonnees" className={classeCarte}>
+            <span className="flex flex-1 flex-col gap-1">
+              <span className="text-[19px] font-semibold">Mes coordonnées</span>
+              <span className="text-sm text-texte-2">Téléphone, e-mail, adresse, horaires</span>
+            </span>
+            <Fleche />
+          </Link>
         </nav>
       </main>
 
