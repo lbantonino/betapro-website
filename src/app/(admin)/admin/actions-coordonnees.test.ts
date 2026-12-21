@@ -20,7 +20,7 @@ const saisie = () => ({
   telephone: '0477 49 24 22',
   whatsappMemeNumero: true,
   whatsapp: '',
-  email: '',
+  email: 'contact@exemple.be',
   adresse: 'Molenstraat 23',
   codePostal: '1700',
   commune: 'Dilbeek',
