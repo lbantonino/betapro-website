@@ -4,16 +4,17 @@ import Link from 'next/link'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
-import { SEUIL_REPLI } from './CadreEntete'
 
 type Props = { langue: Langue; libelle: string; href: string; courante: boolean; vignettes: ReactNode }
 
 /* « Services » dans le menu du haut. À l'ouverture, un panneau noir plein
    se déroule depuis le haut de l'écran, sur toute sa largeur, derrière la
    barre, et montre un carré en photo par métier. Il s'ouvre au survol, au
-   clic sur la flèche ou au clavier,
-   et se ferme par Échap, en sortant du bandeau, en passant sur un autre
-   lien ou en suivant un lien. Les carrés arrivent tout faits du serveur. */
+   clic sur la flèche ou au clavier, et se ferme par Échap, en sortant du
+   bandeau, en passant sur un autre lien ou en suivant un lien ; il reste
+   ouvert quand on fait défiler, la barre restant en place. Page en cours :
+   le mot et la flèche forment un rectangle rouge. Les carrés arrivent tout
+   faits du serveur. */
 export function SousMenuServices({ langue, libelle, href, courante, vignettes }: Props) {
   /* Ouvert par la souris qui passe, ou par un clic sur la flèche : le clic
      ne referme pas une liste que le survol vient d'ouvrir. */
@@ -51,23 +52,9 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
     }
   }, [survol])
 
-  /* Dès qu'on fait défiler, la barre se replie dans le bouton ☰ : le
-     panneau se ferme avec elle. */
-  useEffect(() => {
-    if (!ouvert) return
-    const replier = () => {
-      if (window.scrollY <= SEUIL_REPLI) return
-      setSurvol(false)
-      setClic(false)
-    }
-    window.addEventListener('scroll', replier, { passive: true })
-    return () => window.removeEventListener('scroll', replier)
-  }, [ouvert])
-
   return (
     <li
       ref={element}
-      data-vers-menu
       onPointerEnter={(e) => e.pointerType === 'mouse' && setSurvol(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) fermer()
@@ -79,15 +66,15 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
         }
       }}
     >
-      <div className="flex items-center gap-1">
+      <div
+        className={`flex min-h-10 items-center gap-0.5 rounded-coin pr-1.5 pl-4 transition-colors ${
+          courante ? 'bg-rouge text-white' : 'text-white/70'
+        }`}
+      >
         <Link
           href={href}
           aria-current={courante ? 'page' : undefined}
-          className={`relative py-1 no-underline transition-colors hover:text-white ${
-            courante
-              ? 'text-white after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-rouge'
-              : 'text-white/70'
-          }`}
+          className={`no-underline transition-colors ${courante ? 'text-white' : 'text-white/70 hover:text-white'}`}
         >
           {libelle}
         </Link>
@@ -98,7 +85,9 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
           aria-controls={id}
           aria-label={TEXTES[langue].menu.afficherServices}
           onClick={() => setClic((c) => !c)}
-          className="-mr-2 inline-flex size-8 cursor-pointer items-center justify-center rounded-coin text-white/70 transition-colors hover:text-white"
+          className={`inline-flex size-8 cursor-pointer items-center justify-center rounded-coin transition-colors ${
+            courante ? 'text-white' : 'text-white/70 hover:text-white'
+          }`}
         >
           <svg
             aria-hidden="true"
@@ -125,7 +114,7 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
         onClick={(e) => {
           if ((e.target as Element).closest('a')) fermer()
         }}
-        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 bg-noir pt-[calc(var(--bandeau)+24px)] pb-12"
+        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 bg-noir pt-[calc(var(--barre)+24px)] pb-12"
       >
         <div className="conteneur">{vignettes}</div>
       </div>

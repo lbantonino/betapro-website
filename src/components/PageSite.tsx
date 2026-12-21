@@ -7,9 +7,6 @@ import type { ContextePage } from './liens'
 import { PiedDePage } from './PiedDePage'
 
 type Props = ContextePage & {
-  /** La page commence par une photo : l'en-tête flotte dessus. Sinon, un
-      espace de sa hauteur garde le titre visible sous lui. */
-  surPhoto: boolean
   galerieVisible: boolean
   /** Les photos fixes du site : celles du menu des services. */
   images: ImagesSite
@@ -21,7 +18,7 @@ type Props = ContextePage & {
 /* Le cadre de chaque page : lien d'évitement, en-tête, contenu, pied de
    page et barre mobile. Sur téléphone, une marge en bas laisse la place
    à la barre fixe. */
-export function PageSite({ langue, page, metier, surPhoto, galerieVisible, images, coordonnees, children }: Props) {
+export function PageSite({ langue, page, metier, galerieVisible, images, coordonnees, children }: Props) {
   return (
     <>
       <a
@@ -32,7 +29,6 @@ export function PageSite({ langue, page, metier, surPhoto, galerieVisible, image
       </a>
       <EnTete langue={langue} page={page} metier={metier} galerieVisible={galerieVisible} images={images} />
       <main id="contenu">
-        {!surPhoto && <div aria-hidden="true" className="h-20 md:h-32" />}
         {children}
       </main>
       <PiedDePage langue={langue} page={page} metier={metier} galerieVisible={galerieVisible} coordonnees={coordonnees} />

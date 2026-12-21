@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { COORDONNEES_PAR_DEFAUT } from '@/content/entreprise'
@@ -18,7 +18,7 @@ function defiler(y: number) {
 describe('PageSite', () => {
   it('relie le sélecteur de langue à la même page', () => {
     render(
-      <PageSite langue="fr" page="metier" metier="toiture" surPhoto galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="fr" page="metier" metier="toiture" galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -30,13 +30,13 @@ describe('PageSite', () => {
 
   it('cache Réalisations tant que la galerie est vide', () => {
     const { rerender } = render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="fr" page="accueil" galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
     expect(screen.queryByRole('link', { name: 'Réalisations' })).toBeNull()
     rerender(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -45,7 +45,7 @@ describe('PageSite', () => {
 
   it("n'a plus de page À propos : Accueil, Services, Réalisations, Contact", () => {
     render(
-      <PageSite langue="fr" page="services" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="fr" page="services" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -62,7 +62,7 @@ describe('PageSite', () => {
   it('ouvre le sous-menu des services avec chaque métier', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -81,7 +81,7 @@ describe('PageSite', () => {
   it('montre chaque métier dans le menu plein écran du bouton ☰', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="nl" page="accueil" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="nl" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -100,7 +100,7 @@ describe('PageSite', () => {
   it('met FR / NL dans le menu du bouton ☰', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="fr" page="metier" metier="toiture" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="fr" page="metier" metier="toiture" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -111,38 +111,83 @@ describe('PageSite', () => {
     expect(within(panneau).getByRole('link', { name: 'FR' })).toHaveAttribute('aria-current', 'true')
   })
 
-  it('replie la barre dans le bouton ☰ dès qu’on fait défiler, et la redéploie tout en haut', async () => {
+  it('garde une barre noire collante, avec tous ses liens, même après défilement', async () => {
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
-    const barre = document.querySelector('[data-entete]')!
-    expect(barre).not.toHaveAttribute('data-replie')
-    defiler(200)
-    await waitFor(() => expect(barre).toHaveAttribute('data-replie'))
+    const barre = document.querySelector('header')!
+    expect(barre).toHaveClass('sticky', 'top-0', 'bg-noir')
+    expect(document.querySelector('.voile-haut')).toBeNull()
+    defiler(400)
+    await new Promise((r) => setTimeout(r, 50))
+    expect(document.querySelector('[data-replie]')).toBeNull()
+    const menu = screen.getAllByRole('navigation', { name: 'Menu principal' })[0]
+    expect(within(menu).getByRole('link', { name: 'Contact' })).toBeVisible()
     defiler(0)
-    await waitFor(() => expect(barre).not.toHaveAttribute('data-replie'))
   })
 
-  it('referme le sous-menu Services quand la barre se replie', async () => {
+  it('marque la page en cours d’un rectangle rouge, Services compris', () => {
+    const { unmount } = render(
+      <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+        <p>x</p>
+      </PageSite>,
+    )
+    const menu = () => screen.getAllByRole('navigation', { name: 'Menu principal' })[0]
+    const accueil = within(menu()).getByRole('link', { name: 'Accueil' })
+    expect(accueil).toHaveAttribute('aria-current', 'page')
+    expect(accueil).toHaveClass('bg-rouge', 'rounded-coin', 'text-white')
+    expect(within(menu()).getByRole('link', { name: 'Contact' })).not.toHaveClass('bg-rouge')
+    unmount()
+    render(
+      <PageSite langue="fr" page="metier" metier="toiture" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+        <p>x</p>
+      </PageSite>,
+    )
+    const services = within(menu()).getByRole('link', { name: 'Services' })
+    expect(services).toHaveAttribute('aria-current', 'page')
+    // Le rectangle englobe le mot et la flèche.
+    expect(services.parentElement).toHaveClass('bg-rouge', 'rounded-coin')
+    expect(services.parentElement).toContainElement(screen.getByRole('button', { name: 'Afficher les services' }))
+  })
+
+  it('garde le sous-menu Services ouvert quand on fait défiler', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
     const bouton = screen.getByRole('button', { name: 'Afficher les services' })
     await user.click(bouton)
+    defiler(400)
+    await new Promise((r) => setTimeout(r, 50))
     expect(bouton).toHaveAttribute('aria-expanded', 'true')
-    defiler(200)
-    await waitFor(() => expect(bouton).toHaveAttribute('aria-expanded', 'false'))
     defiler(0)
+  })
+
+  it('ne montre le bouton ☰ que sur téléphone', () => {
+    render(
+      <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+        <p>x</p>
+      </PageSite>,
+    )
+    expect(screen.getByRole('button', { name: 'Ouvrir le menu' })).toHaveClass('md:hidden')
+  })
+
+  it('commence le contenu juste sous la barre, sans espace ajouté', () => {
+    render(
+      <PageSite langue="fr" page="mentions" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+        <p>contenu</p>
+      </PageSite>,
+    )
+    expect(document.getElementById('contenu')!.firstElementChild).toHaveTextContent('contenu')
   })
 
   it('range le pied de page en logo, navigation, contact et entreprise', () => {
     render(
-      <PageSite langue="nl" page="contact" surPhoto={false} galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="nl" page="contact" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -164,7 +209,7 @@ describe('PageSite', () => {
   it('ouvre et ferme le menu mobile', async () => {
     const user = userEvent.setup()
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="fr" page="accueil" galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -184,7 +229,7 @@ describe('PageSite', () => {
 
   it('relie la barre mobile au téléphone et au WhatsApp de BetaPro', () => {
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="fr" page="accueil" galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
@@ -204,7 +249,7 @@ describe('PageSite', () => {
       commune: 'Bruxelles',
     }
     render(
-      <PageSite langue="fr" page="accueil" surPhoto galerieVisible={false} images={IMAGES} coordonnees={autres}>
+      <PageSite langue="fr" page="accueil" galerieVisible={false} images={IMAGES} coordonnees={autres}>
         <p>x</p>
       </PageSite>,
     )
@@ -221,7 +266,7 @@ describe('PageSite', () => {
       <PageSite
         langue="fr"
         page="accueil"
-        surPhoto
+       
         galerieVisible={false}
         images={IMAGES}
         coordonnees={{ ...COORDONNEES_PAR_DEFAUT, whatsappE164: null }}
@@ -239,7 +284,7 @@ describe('PageSite', () => {
       <PageSite
         langue="fr"
         page="accueil"
-        surPhoto
+       
         galerieVisible={false}
         images={IMAGES}
         coordonnees={{ ...COORDONNEES_PAR_DEFAUT, email: '' }}
@@ -252,7 +297,7 @@ describe('PageSite', () => {
 
   it('parle néerlandais sur les pages néerlandaises', () => {
     render(
-      <PageSite langue="nl" page="contact" surPhoto={false} galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+      <PageSite langue="nl" page="contact" galerieVisible={false} images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )

@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page() {
   const [photos, images, coordonnees] = await Promise.all([photosDuSite(), imagesDuSite(), coordonneesDuSite()])
   return (
-    <PageSite langue="nl" page="mentions" surPhoto={false} galerieVisible={galerieVisible(photos)} images={images} coordonnees={coordonnees}>
+    <PageSite langue="nl" page="mentions" galerieVisible={galerieVisible(photos)} images={images} coordonnees={coordonnees}>
       <VueLegale langue="nl" page="mentions" images={images} coordonnees={coordonnees} />
     </PageSite>
   )

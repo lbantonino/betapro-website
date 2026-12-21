@@ -12,8 +12,8 @@ type Props = { langue: Langue; liens: LienMenu[]; courante: string; vignettes: R
 /* Le rang d'apparition d'un bloc du menu, pour l'entrée en cascade. */
 const rang = (i: number) => ({ '--i': i }) as CSSProperties
 
-/* Le menu du bouton ☰ : toujours là sur téléphone, et sur ordinateur une
-   fois la barre repliée au défilement (CadreEntete). Il couvre tout
+/* Le menu du bouton ☰, sur téléphone seulement : sur tablette et
+   ordinateur, la barre montre toujours tous ses liens. Il couvre tout
    l'écran, en noir : les pages en très grands titres, tous les métiers en
    carrés photo (à faire défiler du doigt sur téléphone, en grille à droite
    sur ordinateur), FR / NL et le rappel. Échap, le bouton ou un lien le
@@ -51,7 +51,7 @@ export function MenuPleinEcran({ langue, liens, courante, vignettes, langues }: 
         aria-label={ouvert ? t.menu.fermer : t.menu.ouvrir}
         onClick={() => setOuvert((o) => !o)}
         data-bouton-menu
-        className="-mr-[11px] inline-flex size-11 cursor-pointer items-center justify-center text-white md:absolute md:top-1/2 md:-right-[11px] md:-mt-[22px] md:mr-0"
+        className="-mr-[11px] inline-flex size-11 cursor-pointer items-center justify-center text-white md:hidden"
       >
         <span aria-hidden="true" className="traits-menu">
           <span className="trait-menu" />
@@ -67,7 +67,7 @@ export function MenuPleinEcran({ langue, liens, courante, vignettes, langues }: 
         }}
         className="menu-plein pointer-events-auto fixed inset-0 -z-10 overflow-y-auto overscroll-contain bg-noir"
       >
-        <div className="marges pt-[calc(var(--bandeau)+28px)] pb-12 md:pt-[calc(var(--bandeau)+40px)]">
+        <div className="marges pt-[calc(var(--barre)+28px)] pb-12 md:pt-[calc(var(--barre)+40px)]">
           <div className="conteneur grid grid-cols-1 gap-8 md:gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-x-16">
             <nav aria-label={t.menu.navigation}>
               <ul className="m-0 list-none p-0">
