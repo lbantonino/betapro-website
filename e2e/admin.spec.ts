@@ -83,21 +83,37 @@ test('un vrai lien de connexion ouvre la session, sans message d’erreur', asyn
   await expect(page.getByText(PROBLEME)).toHaveCount(0)
 })
 
-test('avec une session : l’accueil, les trois liens et les 15 photos du site', async ({ page, context }) => {
+test('avec une session : le menu par page, l’accueil et les services', async ({ page, context }) => {
   await ouvrirSession(context)
   await page.goto('/admin')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Bonjour ${CLIENT.prenom}`)
   const menu = page.getByRole('navigation', { name: "Menu de l'admin" })
-  await expect(menu.getByRole('link', { name: /Ajouter des réalisations/ })).toBeVisible()
-  await expect(menu.getByRole('link', { name: /Mes réalisations/ })).toBeVisible()
-  await expect(menu.getByRole('link', { name: /Photos du site/ })).toBeVisible()
-
-  await menu.getByRole('link', { name: /Photos du site/ }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Photos du site')
-  for (const groupe of ['Accueil', 'Pages', 'Métiers']) {
-    await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^${groupe}`) })).toBeVisible()
+  for (const nom of [/Ajouter des réalisations/, /^Accueil/, /^Services/, /^Réalisations/, /^Contact/, /Mes coordonnées/]) {
+    await expect(menu.getByRole('link', { name: nom })).toBeVisible()
   }
-  await expect(page.locator('main a[href^="/admin/photos/"]')).toHaveCount(15)
+
+  /* Accueil : les 13 photos de la page, puis retour au menu. */
+  await menu.getByRole('link', { name: /^Accueil/ }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accueil')
+  await expect(page.locator('main a[href^="/admin/photos/"]')).toHaveCount(13)
+  await page.getByRole('link', { name: 'Menu', exact: true }).click()
+  await expect(page).toHaveURL(/\/admin$/)
+
+  /* Services : les 8 services, puis la page Toiture. */
+  await page.getByRole('navigation', { name: "Menu de l'admin" }).getByRole('link', { name: /^Services/ }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Services')
+  await expect(page.locator('main a[href^="/admin/site/services/"]')).toHaveCount(8)
+  await page.locator('main a[href="/admin/site/services/toiture"]').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Toiture')
+})
+
+test('les anciennes adresses redirigent', async ({ page, context }) => {
+  await ouvrirSession(context)
+  await page.goto('/admin/realisations')
+  await expect(page).toHaveURL(/\/admin\/site\/realisations$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Réalisations')
+  await page.goto('/admin/photos')
+  await expect(page).toHaveURL(/\/admin$/)
 })
 
 test('« Déconnecter tous les appareils » ramène à la connexion, sans erreur', async ({ page, context }) => {
@@ -154,7 +170,7 @@ test.describe('réalisations (Cloudinary)', () => {
     test.setTimeout(120_000)
 
     await ouvrirSession(context)
-    await page.goto('/admin/ajouter')
+    await page.goto('/admin/ajouter?vers=galerie')
     await page.getByLabel('Choisir dans la galerie').setInputFiles(PHOTO)
     await page.getByLabel('Titre', { exact: true }).fill(TITRE)
     /* Sans clé DeepL, le néerlandais peut être demandé à la main. */
@@ -163,10 +179,11 @@ test.describe('réalisations (Cloudinary)', () => {
     await page.getByRole('button', { name: 'Publier la photo' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toContainText('publiée', { timeout: 60_000 })
 
-    /* Elle arrive en premier dans « Mes réalisations ». */
-    await page.getByRole('link', { name: 'Voir mes réalisations' }).click()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mes réalisations')
-    const premiere = page.locator('main ul > li').first()
+    /* Elle arrive en premier dans la galerie de l'écran Réalisations. */
+    await page.getByRole('link', { name: 'Voir la page Réalisations' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Réalisations')
+    const galerie = page.locator('main section').filter({ has: page.getByRole('heading', { level: 2, name: 'Galerie' }) })
+    const premiere = galerie.locator('ul > li').first()
     await expect(premiere).toContainText(TITRE)
 
     /* Fiche, puis corbeille : un écran, pas une page introuvable. */
