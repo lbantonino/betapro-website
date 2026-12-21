@@ -43,6 +43,11 @@ describe('CorbeilleRealisations', () => {
     expect(within(screen.getByText('Toit plat').closest('div')!).getByText('Ne peut plus être restaurée.')).toBeVisible()
   })
 
+  it('rappelle la règle des 30 jours sous la liste', () => {
+    rendre([photo('d', 'Salle de bain grise', '2026-12-10T10:00:00.000Z')])
+    expect(screen.getByText('Une photo supprimée quitte le site tout de suite. Vous pouvez la restaurer pendant 30 jours.')).toBeVisible()
+  })
+
   it('sans photo à la corbeille : « La corbeille est vide. »', () => {
     rendre([photo('a', 'En ligne', null)])
     expect(screen.getByText('La corbeille est vide.')).toBeVisible()

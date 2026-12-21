@@ -81,6 +81,9 @@ export function CorbeilleRealisations({
           </div>
         )
       })}
+      <p className="m-0 text-[13px] leading-[1.45] text-[#969696]">
+        Une photo supprimée quitte le site tout de suite. Vous pouvez la restaurer pendant 30 jours.
+      </p>
     </div>
   )
 }
