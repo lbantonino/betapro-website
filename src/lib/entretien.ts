@@ -6,6 +6,7 @@ import { emailSurveillance as messageSurveillance } from '@/lib/emails/modeles'
 import type { Photo } from '@/lib/photos/types'
 import { conservationDepassee } from '@/lib/admin/conservation'
 import { fusionnerImages, lireChoix, lireChoixDe } from '@/lib/photosSite/choix'
+import { publicIdsUtilises } from '@/lib/photosSite/emplacements'
 import type { StockageJson } from '@/lib/stockage'
 import { partiesBruxelles } from '@/lib/temps'
 
@@ -93,6 +94,10 @@ async function menageAdmin(deps: DependancesEntretien, horsBudget: Budget): Prom
   /* « retiree » : effacée ou protégée, on peut l'ôter de la liste ; « echec » : à garder. */
   const effacer = async (publicId: string, quoi: string, gardees: Set<string>): Promise<'retiree' | 'echec'> => {
     try {
+      /* Règle d'effacement : un fichier du dossier des réalisations n'est jamais
+         effacé ici (seule la corbeille des réalisations l'efface, et jamais tant
+         qu'un emplacement l'utilise). On ôte seulement la référence du choix. */
+      if (dansLeDossier(publicId, admin.espace.dossierRealisations)) return 'retiree'
       if (gardees.has(publicId) || deja.has(publicId)) return 'retiree'
       if (horsDossier(quoi, publicId, admin.espace.dossierSite) || horsBudget()) return 'echec'
       await admin.supprimerPhoto(publicId)
@@ -149,15 +154,27 @@ async function menageAdmin(deps: DependancesEntretien, horsBudget: Budget): Prom
     }
   }
 
-  /* Les réalisations vivent dans leur propre dossier, jamais affiché comme
-     photo fixe : pas de photos protégées à relire, et un effacement par lots. */
+  /* Les réalisations vivent dans leur propre dossier : effacement par lots.
+     Règle d'effacement : une réalisation qui sert encore de fond (photo actuelle
+     d'un emplacement ou « photo d'avant ») n'est jamais effacée, même à la
+     corbeille depuis plus de 30 jours ; elle attend le mois suivant. Si les
+     choix ne se lisent pas, on ne peut pas savoir : rien n'est effacé ce mois-ci. */
   if (horsBudget()) return photosEffacees
   let aEffacer: string[] = []
   try {
-    aEffacer = (await admin.realisations())
+    const candidates = (await admin.realisations())
       .filter((p) => p.corbeilleLe && ancienne(p.corbeilleLe))
       .map((p) => p.publicId)
       .filter((id) => !deja.has(id) && !horsDossier('Réalisation', id, admin.espace.dossierRealisations))
+    if (candidates.length > 0) {
+      let utilisees: Set<string> | null = null
+      try {
+        utilisees = publicIdsUtilises(await lireChoix(admin.stockage))
+      } catch (e) {
+        console.error('Choix des photos du site non lus : aucune réalisation effacée ce mois-ci.', e)
+      }
+      if (utilisees) aEffacer = candidates.filter((id) => !utilisees.has(id))
+    }
   } catch (e) {
     console.error('Réalisations non listées, nouvel essai le mois prochain.', e)
   }

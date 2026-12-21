@@ -62,3 +62,21 @@ export function estCleImage(s: string): s is CleImage {
 export function estPhotoDeDemo(cle: CleImage, choix: ChoixPhoto | undefined): boolean {
   return !choix || choix.publicId === IMAGES[cle].publicId
 }
+
+/* Les photos affichées par les emplacements : la photo actuelle et la « photo
+   d'avant » (le retour en arrière possible). Les deux protègent leur fichier
+   de l'effacement, surtout quand c'est une réalisation. */
+export function publicIdsUtilises(choix: Partial<Record<CleImage, ChoixPhoto>>): Set<string> {
+  const ids = new Set<string>()
+  for (const c of Object.values(choix)) {
+    if (!c) continue
+    ids.add(c.publicId)
+    if (c.avant) ids.add(c.avant.publicId)
+  }
+  return ids
+}
+
+/* Les emplacements dont la photo actuelle est celle-ci, dans l'ordre de GROUPES. */
+export function emplacementsDe(publicId: string, choix: Partial<Record<CleImage, ChoixPhoto>>): CleImage[] {
+  return GROUPES.flatMap((g) => g.cles).filter((cle) => choix[cle]?.publicId === publicId)
+}

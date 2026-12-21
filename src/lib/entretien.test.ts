@@ -270,7 +270,7 @@ describe('entretien mensuel de l’admin', () => {
     expect(c?.alt).toEqual(corrige)
   })
 
-  it('ne relit les photos affichées qu’une fois par clé, et jamais pour les réalisations', async () => {
+  it('ne relit les photos affichées qu’une fois par clé, et une seule fois pour toutes les réalisations', async () => {
     await adminStockage.ecrire(
       'photos-site/toiture',
       choix('betapro/site/n', {
@@ -285,8 +285,9 @@ describe('entretien mensuel de l’admin', () => {
     const lister = vi.spyOn(adminStockage, 'lister')
     const r = await entretienMensuel(deps())
     expect(r.photosEffacees).toBe(8)
-    // Une lecture pour connaître les clés, une pour les protections de « toiture ».
-    expect(lister).toHaveBeenCalledTimes(2)
+    // Une lecture pour connaître les clés, une pour les protections de « toiture »,
+    // une seule pour les photos affichées avant la purge des réalisations (pas une par photo).
+    expect(lister).toHaveBeenCalledTimes(3)
   })
 
   it('n’efface pas une photo encore affichée pour une autre clé', async () => {
@@ -453,12 +454,76 @@ describe('entretien mensuel : lots, budget de temps et dossiers', () => {
     expect(supprimerPhoto.mock.calls).toEqual([['betapro/site/ok']])
     expect(supprimerRealisations.mock.calls).toEqual([[['betapro/realisations/vieille']]])
     expect(r.photosEffacees).toBe(2)
-    expect(erreur).toHaveBeenCalledTimes(4)
+    // 3 notes : deux entrées de aEffacer et une « réalisation » du dossier du site. La
+    // « photo d'avant » du dossier réalisations est ôtée du choix sans erreur ni effacement.
+    expect(erreur).toHaveBeenCalledTimes(3)
     expect(erreur.mock.calls.every(([m]) => String(m).includes('hors du dossier'))).toBe(true)
     // Rien n'est retiré de la liste pour ce qui n'a pas été effacé.
     const c = await adminStockage.lire<{ aEffacer: { publicId: string }[]; avant: unknown }>('photos-site/toiture')
     expect(c?.aEffacer.map((e) => e.publicId)).toEqual(['betapro/demandes/abc/photo', 'betapro/site/sous/dossier'])
-    expect(c?.avant).not.toBeNull()
+    expect(c?.avant).toBeNull()
+    erreur.mockRestore()
+  })
+})
+
+describe('entretien mensuel : réalisations utilisées comme fond', () => {
+  it('une « photo d’avant » du dossier réalisations expirée est retirée du choix sans appel à supprimerPhoto', async () => {
+    await adminStockage.ecrire(
+      'photos-site/toiture',
+      choix('betapro/site/n', { avant: { publicId: 'betapro/realisations/r1', alt, remplaceeLe: ilYA(31) } }),
+    )
+    const r = await entretienMensuel(deps())
+    expect(supprimerPhoto).not.toHaveBeenCalled()
+    expect(supprimerRealisations).not.toHaveBeenCalled()
+    expect((await adminStockage.lire<{ avant: unknown }>('photos-site/toiture'))?.avant).toBeNull()
+    expect(r.photosEffacees).toBe(0)
+  })
+
+  it('une entrée aEffacer du dossier réalisations est retirée du choix sans appel à supprimerPhoto', async () => {
+    await adminStockage.ecrire(
+      'photos-site/toiture',
+      choix('betapro/site/n', { aEffacer: [{ publicId: 'betapro/realisations/r1', depuis: ilYA(40) }] }),
+    )
+    await entretienMensuel(deps())
+    expect(supprimerPhoto).not.toHaveBeenCalled()
+    expect((await adminStockage.lire<{ aEffacer: unknown }>('photos-site/toiture'))?.aEffacer).toEqual([])
+  })
+
+  it('une réalisation à la corbeille depuis 31 jours, photo actuelle d’un emplacement, n’est pas effacée ; le mois suivant, plus utilisée, elle l’est', async () => {
+    realisations = [photo('betapro/realisations/fond', ilYA(31))]
+    await adminStockage.ecrire('photos-site/heros', choix('betapro/realisations/fond'))
+    let r = await entretienMensuel(deps())
+    expect(supprimerRealisations).not.toHaveBeenCalled()
+    expect(r.photosEffacees).toBe(0)
+    await adminStockage.ecrire('photos-site/heros', choix('betapro/site/autre'))
+    r = await entretienMensuel(deps())
+    expect(supprimerRealisations.mock.calls).toEqual([[['betapro/realisations/fond']]])
+    expect(r.photosEffacees).toBe(1)
+  })
+
+  it('idem quand elle est la « photo d’avant » d’un emplacement (encore récente)', async () => {
+    realisations = [photo('betapro/realisations/fond', ilYA(31)), photo('betapro/realisations/libre', ilYA(31))]
+    await adminStockage.ecrire(
+      'photos-site/heros',
+      choix('betapro/site/n', { avant: { publicId: 'betapro/realisations/fond', alt, remplaceeLe: ilYA(5) } }),
+    )
+    await entretienMensuel(deps())
+    expect(supprimerRealisations.mock.calls).toEqual([[['betapro/realisations/libre']]])
+  })
+
+  it('si les choix ne se lisent pas, aucune réalisation n’est effacée ce mois-ci, et l’erreur est notée', async () => {
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {})
+    realisations = [photo('betapro/realisations/vieille', ilYA(31))]
+    const d = deps()
+    const vrai = adminStockage.lister.bind(adminStockage)
+    let appels = 0
+    d.admin.stockage = { ...adminStockage, lister: async (p: string) => (++appels > 1 ? Promise.reject(new Error('panne')) : vrai(p)) } as StockageJson
+    // 1er appel : clés des photos fixes (vide) ; 2e : lecture avant la purge des réalisations.
+    const r = await entretienMensuel(d)
+    expect(supprimerRealisations).not.toHaveBeenCalled()
+    expect(r.photosEffacees).toBe(0)
+    expect(envoyes).toHaveLength(1)
+    expect(erreur).toHaveBeenCalled()
     erreur.mockRestore()
   })
 })

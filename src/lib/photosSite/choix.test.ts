@@ -18,9 +18,11 @@ import {
   type DependancesPhotosSite,
   type NouvellePhoto,
 } from './choix'
+import { emplacementsDe, publicIdsUtilises } from './emplacements'
 
 const espace = espaceAdmin({})
 const id = (nom: string) => `${espace.dossierSite}/${nom}`
+const idR = (nom: string) => `${espace.dossierRealisations}/${nom}`
 
 function monde(opts: { traducteur?: Traducteur | null; epuise?: boolean } = {}) {
   const stockage = stockageMemoire()
@@ -337,5 +339,82 @@ describe('modifierTexteAlt', () => {
     const { d } = monde()
     expect(await modifierTexteAlt('toiture', { altFr: ' ', altNl: '' }, d)).toEqual({ etat: 'refuse', raison: 'texte_manquant' })
     expect(await modifierTexteAlt('toiture', { altFr: 'x'.repeat(161), altNl: '' }, d)).toEqual({ etat: 'refuse', raison: 'texte_trop_long' })
+  })
+})
+
+describe('une réalisation comme photo de fond', () => {
+  it('remplacerPhoto accepte un identifiant placé directement dans le dossier des réalisations', async () => {
+    const { d, stockage } = monde()
+    expect(await remplacerPhoto('toiture', { ...photo('x'), publicId: idR('chantier') }, d)).toEqual({ etat: 'ok' })
+    expect((await choixDe(stockage, 'toiture'))?.publicId).toBe(idR('chantier'))
+  })
+
+  it('refuse hors_dossier : sous-dossier, autre espace, autre dossier, nom vide', async () => {
+    const { d, stockage } = monde()
+    for (const publicId of [idR('sous/dossier'), 'betapro/realisations/autre', 'betapro/autre/x', `${espace.dossierRealisations}/`, `${espace.dossierRealisations}x/a`]) {
+      expect(await remplacerPhoto('toiture', { ...photo('x'), publicId }, d)).toEqual({ etat: 'refuse', raison: 'hors_dossier' })
+    }
+    expect(await choixDe(stockage, 'toiture')).toBeNull()
+  })
+
+  it('trop étroite : trop_petite', async () => {
+    const { d } = monde()
+    expect(await remplacerPhoto('heros', { ...photo('x'), publicId: idR('c'), largeur: 1000 }, d)).toEqual({ etat: 'refuse', raison: 'trop_petite' })
+  })
+
+  it('une réalisation quittée par un remplacement n’entre jamais dans aEffacer', async () => {
+    const { d, stockage } = monde()
+    await remplacerPhoto('toiture', { ...photo('x'), publicId: idR('r1') }, d)
+    await remplacerPhoto('toiture', photo('b'), d)
+    // r1 devient « avant », puis un nouveau remplacement la lâche : elle ne part pas à l'entretien.
+    await remplacerPhoto('toiture', { ...photo('c'), publicId: idR('r2') }, d)
+    await remplacerPhoto('toiture', photo('e'), d)
+    const c = await choixDe(stockage, 'toiture')
+    expect(c?.aEffacer.map((x) => x.publicId)).toEqual([id('b')])
+    expect(c?.aEffacer.some((x) => x.publicId.startsWith(espace.dossierRealisations))).toBe(false)
+  })
+
+  it('« Revenir » depuis une réalisation : elle n’entre pas dans aEffacer', async () => {
+    const { d, stockage } = monde()
+    await remplacerPhoto('toiture', photo('a'), d)
+    await remplacerPhoto('toiture', { ...photo('x'), publicId: idR('r1') }, d)
+    await revenirPhotoAvant('toiture', d)
+    const c = await choixDe(stockage, 'toiture')
+    expect(c?.publicId).toBe(id('a'))
+    expect(c?.aEffacer).toEqual([])
+  })
+
+  it('l’ancien « avant » d’une réalisation, remplacé, n’entre pas dans aEffacer', async () => {
+    const { d, stockage } = monde()
+    await remplacerPhoto('toiture', { ...photo('x'), publicId: idR('r1') }, d)
+    await remplacerPhoto('toiture', photo('b'), d) // avant = r1
+    await remplacerPhoto('toiture', photo('c'), d) // avant = b, r1 quitte l'« avant »
+    expect((await choixDe(stockage, 'toiture'))?.aEffacer).toEqual([])
+  })
+})
+
+describe('publicIdsUtilises et emplacementsDe', () => {
+  const version = (publicId: string) => ({ publicId, alt: { fr: 'a', nl: 'a' } })
+  const c = (publicId: string, avant: string | null = null): ChoixPhoto => ({
+    ...version(publicId),
+    altNlAVerifier: false,
+    remplaceeLe: '2026-12-01T00:00:00Z',
+    avant: avant ? { ...version(avant), remplaceeLe: '2026-12-01T00:00:00Z' } : null,
+    aEffacer: [],
+  })
+
+  it('choix vide : aucun identifiant, aucun emplacement', () => {
+    expect(publicIdsUtilises({})).toEqual(new Set())
+    expect(emplacementsDe('x', {})).toEqual([])
+  })
+
+  it('publicIdsUtilises : photo actuelle et « photo d’avant » de chaque emplacement', () => {
+    const ids = publicIdsUtilises({ toiture: c('a', 'b'), heros: c('d') })
+    expect(ids).toEqual(new Set(['a', 'b', 'd']))
+  })
+
+  it('emplacementsDe : seulement la photo actuelle, dans l’ordre de GROUPES', () => {
+    const choix = { toiture: c('a'), heros: c('a'), realisations: c('a'), carrelage: c('z', 'a') }
+    expect(emplacementsDe('a', choix)).toEqual(['heros', 'realisations', 'toiture'])
   })
 })

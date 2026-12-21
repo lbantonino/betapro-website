@@ -70,12 +70,17 @@ export type NouvellePhoto = { publicId: string; largeur: number; position: strin
 type Refus = Extract<ResultatAdmin, { etat: 'refuse' }>
 const refus = (raison: Refus['raison']): Refus => ({ etat: 'refuse', raison })
 
-function dansLeDossier(publicId: string, espace: Espace): boolean {
-  const debut = `${espace.dossierSite}/`
+/* Un enfant direct d'un dossier, au nom non vide. */
+function enfantDirect(publicId: string, dossier: string): boolean {
+  const debut = `${dossier}/`
   if (!publicId.startsWith(debut)) return false
   const nom = publicId.slice(debut.length)
   return nom !== '' && !nom.includes('/')
 }
+
+/* Une photo de fond vient du dossier du site ou de celui des réalisations de l'espace. */
+const dansLeDossier = (publicId: string, espace: Espace) =>
+  enfantDirect(publicId, espace.dossierSite) || enfantDirect(publicId, espace.dossierRealisations)
 
 function positionValide(p: string): boolean {
   const m = POSITION.exec(p)
@@ -96,15 +101,20 @@ const versionDe = (v: Version, remplaceeLe: string) => ({
 /* La photo affichée aujourd'hui : le choix du client, sinon la photo par défaut. */
 const actuelle = (cle: CleImage, choix: ChoixPhoto | null): Version => choix ?? IMAGES[cle]
 
-/* Ajoute à la liste « à effacer » les photos quittées, sauf celles encore utiles. */
+/* Ajoute à la liste « à effacer » les photos quittées, sauf celles encore utiles.
+   Règle d'effacement : un fichier du dossier des réalisations n'entre JAMAIS ici ;
+   il ne s'efface que par la corbeille des réalisations, et jamais tant qu'un
+   emplacement l'utilise. */
 function aEffacerAvec(
   existant: ChoixPhoto['aEffacer'],
   quittees: string[],
   encoreUtiles: string[],
   depuis: string,
+  espace: Espace,
 ): ChoixPhoto['aEffacer'] {
   const liste = [...existant]
   for (const publicId of quittees) {
+    if (enfantDirect(publicId, espace.dossierRealisations)) continue
     if (citeeDansImages(publicId) || encoreUtiles.includes(publicId) || liste.some((x) => x.publicId === publicId)) continue
     liste.push({ publicId, depuis })
   }
@@ -156,7 +166,7 @@ export async function remplacerPhoto(cle: CleImage, n: NouvellePhoto, d: Dependa
     remplaceeLe: maintenant,
     avant: versionDe(courante, maintenant),
     // L'ancien « avant » n'a plus de retour possible : il part à l'entretien.
-    aEffacer: aEffacerAvec(ancien?.aEffacer ?? [], quittee ? [quittee] : [], [n.publicId, courante.publicId], maintenant),
+    aEffacer: aEffacerAvec(ancien?.aEffacer ?? [], quittee ? [quittee] : [], [n.publicId, courante.publicId], maintenant, d.espace),
   }
   await d.stockage.ecrire(cleStockage, choix)
   return { etat: 'ok' }
@@ -176,7 +186,7 @@ export async function revenirPhotoAvant(cle: CleImage, d: DependancesPhotosSite)
     altNlAVerifier: false,
     remplaceeLe: maintenant,
     avant: null,
-    aEffacer: aEffacerAvec(ancien.aEffacer, [ancien.publicId], [retour.publicId], maintenant),
+    aEffacer: aEffacerAvec(ancien.aEffacer, [ancien.publicId], [retour.publicId], maintenant, d.espace),
   }
   await d.stockage.ecrire(cleStockage, choix)
   return { etat: 'ok' }

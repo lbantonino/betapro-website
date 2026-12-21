@@ -18,6 +18,7 @@ const etat = vi.hoisted(() => ({
   signer: vi.fn(),
   dependancesRealisations: vi.fn(),
   dependancesPhotosSite: vi.fn(),
+  chercher: vi.fn(),
 }))
 
 vi.mock('next/cache', () => ({ updateTag: etat.updateTag }))
@@ -27,6 +28,7 @@ vi.mock('@/lib/admin/dependances', () => ({
   dependancesPhotosSite: etat.dependancesPhotosSite,
 }))
 vi.mock('@/lib/admin/signature', () => ({ signerEnvoiAdmin: etat.signer }))
+vi.mock('@/lib/photos/chercher', () => ({ chercherRealisations: etat.chercher }))
 vi.mock('@/lib/photos/cloudinary', () => ({ cloudinary: { api: { resource: etat.resource } }, configurer: () => true }))
 
 import * as actionsPhotos from './actions-photos'
@@ -117,6 +119,7 @@ beforeEach(async () => {
   }))
   etat.dependancesPhotosSite.mockImplementation(() => ({ stockage, espace, traduction, maintenant: () => MAINTENANT }))
   etat.resource.mockResolvedValue({ width: 2000 })
+  etat.chercher.mockResolvedValue(photos)
   etat.signer.mockReturnValue({ cloudName: 'demo', apiKey: 'k', timestamp: 1, signature: 's', dossier: 'd', type: 'upload', formats: 'jpg' })
   etat.sessionCourante.mockResolvedValue(SESSION)
 })
@@ -239,12 +242,39 @@ describe('actions de l’admin', () => {
   })
 
   it('remplacerAction : une photo hors du dossier du site est refusée sans interroger Cloudinary', async () => {
-    for (const publicId of [idRealisation('intruse'), 'betapro/site/intruse', idSite('sous/dossier'), `${espace.dossierSite}/`]) {
+    for (const publicId of ['betapro/site/intruse', 'essai/betapro/autre/x', idSite('sous/dossier'), `${espace.dossierSite}/`]) {
       expect(await remplacerAction('toiture', { ...nouvelle, publicId })).toEqual({ etat: 'refuse', raison: 'hors_dossier' })
     }
     expect(etat.resource).not.toHaveBeenCalled()
     expect(stockage.ecrire).not.toHaveBeenCalled()
     expect(etat.updateTag).not.toHaveBeenCalled()
+  })
+
+  it('remplacerAction : une réalisation publiée sert de fond ; sa largeur vient de la liste des réalisations, pas de Cloudinary', async () => {
+    expect(await remplacerAction('toiture', { ...nouvelle, publicId: idRealisation('a') })).toEqual({ etat: 'ok' })
+    expect(etat.resource).not.toHaveBeenCalled()
+    expect(etat.chercher).toHaveBeenCalledWith(espace)
+    expect((await stockage.lire<{ publicId: string }>('photos-site/toiture'))?.publicId).toBe(idRealisation('a'))
+    expect(etat.updateTag.mock.calls).toEqual([['photos-site']])
+  })
+
+  it('remplacerAction : une réalisation inexistante, à la corbeille ou venue d\'ailleurs est refusée sans écriture', async () => {
+    for (const publicId of [idRealisation('c'), idRealisation('fantome')]) {
+      expect(await remplacerAction('toiture', { ...nouvelle, publicId })).toEqual({ etat: 'refuse', raison: 'introuvable' })
+    }
+    for (const publicId of [`${espace.dossierRealisations}/sous/a`, 'betapro/realisations/a', `${espace.dossierRealisations}/`]) {
+      expect(await remplacerAction('toiture', { ...nouvelle, publicId })).toEqual({ etat: 'refuse', raison: 'hors_dossier' })
+    }
+    expect(etat.resource).not.toHaveBeenCalled()
+    expect(stockage.ecrire).not.toHaveBeenCalled()
+    expect(etat.updateTag).not.toHaveBeenCalled()
+  })
+
+  it('remplacerAction : une réalisation trop étroite donne trop_petite', async () => {
+    etat.chercher.mockResolvedValue([{ ...photo('a', 1), largeur: 1000 }])
+    expect(await remplacerAction('heros', { ...nouvelle, publicId: idRealisation('a') })).toEqual({ etat: 'refuse', raison: 'trop_petite' })
+    expect(etat.resource).not.toHaveBeenCalled()
+    expect(stockage.ecrire).not.toHaveBeenCalled()
   })
 
   it('remplacerAction : la largeur vient de Cloudinary, jamais du navigateur', async () => {
