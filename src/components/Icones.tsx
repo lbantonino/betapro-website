@@ -22,6 +22,14 @@ export function IconeTelephone({ className }: Props) {
   )
 }
 
+export function IconeFleche({ className }: Props) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  )
+}
+
 export function IconeRappel({ className }: Props) {
   return (
     <svg {...base} className={className}>

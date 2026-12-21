@@ -116,6 +116,8 @@ export type Textes = {
     questions: { titre: string; liste: { question: string; reponse: string }[] }
   }
   services: { titre: string; intro: string; voir: string }
+  /** Le 9e élément, après les 8 métiers : un travail hors liste, vers la demande de devis. */
+  autreProjet: { titre: string; texte: string; lien: string }
   /** realisationsEn : suivi du nom du métier en minuscules, « Nos réalisations en toiture ». */
   metier: { service: string; compris: string; realisationsEn: string }
   galerie: {
@@ -318,6 +320,12 @@ export const TEXTES: Record<Langue, Textes> = {
         'Tous les corps de métier du bâtiment, des fondations à la finition. Une seule équipe coordonne votre chantier, partout en Belgique.',
       voir: 'Voir le détail',
     },
+    autreProjet: {
+      titre: 'Un autre projet ?',
+      texte:
+        "Un travail qui n'est pas dans la liste, une petite réparation, ou vous ne savez pas quel métier il faut ? Décrivez-le : BetaPro vous dit qui s'en charge.",
+      lien: 'Décrire mon projet',
+    },
     metier: {
       service: 'Le service',
       compris: 'Ce qui est compris',
@@ -519,6 +527,12 @@ export const TEXTES: Record<Langue, Textes> = {
       intro:
         'Alle bouwvakken, van fundering tot afwerking. Eén ploeg coördineert uw werf, overal in België.',
       voir: 'Meer details',
+    },
+    autreProjet: {
+      titre: 'Een ander project?',
+      texte:
+        'Een klus die niet in de lijst staat, een kleine herstelling, of u weet niet welk vak u nodig hebt? Beschrijf het: BetaPro zegt u wie het oppakt.',
+      lien: 'Mijn project beschrijven',
     },
     metier: {
       service: 'De dienst',

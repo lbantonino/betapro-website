@@ -3,6 +3,7 @@ import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { ImagesSite } from '@/lib/photosSite/choix'
 import { chemin } from '@/lib/routes'
+import { CarreAutreProjet } from './CarreAutreProjet'
 import { liensMenu, pageDuMenu, type ContextePage } from './liens'
 import { MenuPleinEcran } from './MenuPleinEcran'
 import { RangeeGlissable } from './RangeeGlissable'
@@ -29,10 +30,13 @@ export function EnTete({ langue, page, metier, galerieVisible, images }: Props) 
     <VignetteMetier metier={m} langue={langue} images={images} sizes={sizes} className={className} />
   )
   const vignettes = (
-    <ul className="m-0 grid list-none grid-cols-4 gap-2 p-0 tracking-normal lg:grid-cols-8">
+    <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 tracking-normal lg:grid-cols-9">
       {METIERS.map((m) => (
-        <li key={m.id}>{vignette(m, '(min-width: 1024px) 160px, 25vw', 'aspect-square rounded-[10px]')}</li>
+        <li key={m.id}>{vignette(m, '(min-width: 1024px) 140px, 33vw', 'aspect-square rounded-[10px]')}</li>
       ))}
+      <li>
+        <CarreAutreProjet langue={langue} className="aspect-square rounded-[10px]" />
+      </li>
     </ul>
   )
   /* Dans le menu plein écran : sur téléphone, une rangée à faire défiler du
@@ -42,12 +46,15 @@ export function EnTete({ langue, page, metier, galerieVisible, images }: Props) 
      sur 2 dès la tablette. */
   const vignettesMenu = (
     <RangeeGlissable titre={t.menu.metiers} indice={t.menu.glisser}>
-      <ul className="m-0 flex list-none snap-x snap-mandatory scroll-px-[clamp(16px,4vw,56px)] gap-2 overflow-x-auto px-[clamp(16px,4vw,56px)] py-0 [scrollbar-width:none] md:grid md:grid-cols-4 md:gap-3 md:overflow-visible md:px-0">
+      <ul className="m-0 flex list-none snap-x snap-mandatory scroll-px-[clamp(16px,4vw,56px)] gap-2 overflow-x-auto px-[clamp(16px,4vw,56px)] py-0 [scrollbar-width:none] md:grid md:grid-cols-3 md:gap-3 md:overflow-visible md:px-0">
         {METIERS.map((m) => (
           <li key={m.id} className="w-[min(calc((100vw-32px)/2.5),200px)] shrink-0 snap-start md:w-auto">
-            {vignette(m, '(min-width: 1024px) 190px, (min-width: 768px) 22vw, 200px', 'aspect-square rounded-[10px]')}
+            {vignette(m, '(min-width: 1024px) 190px, (min-width: 768px) 30vw, 200px', 'aspect-square rounded-[10px]')}
           </li>
         ))}
+        <li className="w-[min(calc((100vw-32px)/2.5),200px)] shrink-0 snap-start md:w-auto">
+          <CarreAutreProjet langue={langue} className="aspect-square rounded-[10px]" />
+        </li>
       </ul>
     </RangeeGlissable>
   )

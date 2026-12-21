@@ -27,4 +27,9 @@ export function lienRappel(langue: Langue): string {
   return `${chemin('contact', langue)}#rappel`
 }
 
+/** La demande de devis, en bas de la page Contact. */
+export function lienDevis(langue: Langue): string {
+  return `${chemin('contact', langue)}#devis`
+}
+
 export type ContextePage = { langue: Langue; page: PageCle; metier?: MetierId }
