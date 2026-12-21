@@ -162,6 +162,7 @@ export function FormulaireRemplacement({
     setChoisie({ fichier: null, apercu: urlImage(p.publicId, { largeur: 1200, sansRecadrage: true }), envoi: null, largeur: p.largeur })
     setPosition(POINT_PAR_DEFAUT)
     setAltFr(p.titreFr)
+    setAltNl(p.titreNl)
   }
 
   function toucher(e: MouseEvent<HTMLDivElement>) {

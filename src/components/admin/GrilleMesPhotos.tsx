@@ -3,7 +3,7 @@
 import { urlImage } from '@/lib/photos/url'
 
 /* Une réalisation que Salvatore peut prendre comme photo d'un emplacement. */
-export type PhotoChoisissable = { publicId: string; largeur: number; hauteur: number; titreFr: string }
+export type PhotoChoisissable = { publicId: string; largeur: number; hauteur: number; titreFr: string; titreNl: string; demo: boolean }
 
 /* La grille de « Choisir parmi mes photos » : une photo plus étroite que le
    minimum de l'emplacement est grisée et ne se choisit pas. */
@@ -44,6 +44,7 @@ export function GrilleMesPhotos({
                 className="block aspect-[4/3] w-full rounded-[4px] object-cover"
               />
               <span className="px-0.5 text-sm leading-tight font-medium">{p.titreFr}</span>
+              {p.demo && <span className="mx-0.5 w-fit rounded-[3px] bg-black/75 px-[7px] py-0.5 text-[12px] text-texte">Démo</span>}
               {petite && <span className="px-0.5 text-[13px] leading-[1.3] text-[#f2a0a0]">Trop petite pour cet endroit</span>}
             </button>
           </li>

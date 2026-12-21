@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CleImage } from '@/content/images'
@@ -280,8 +280,8 @@ describe('FormulaireRemplacement', () => {
   })
 
   describe('Choisir parmi mes photos', () => {
-    const GRANDE: PhotoChoisissable = { publicId: 'essai/betapro/realisations/cuisine', largeur: 2400, hauteur: 1600, titreFr: 'Cuisine ouverte' }
-    const PETITE: PhotoChoisissable = { publicId: 'essai/betapro/realisations/niche', largeur: 900, hauteur: 600, titreFr: 'Niche' }
+    const GRANDE: PhotoChoisissable = { publicId: 'essai/betapro/realisations/cuisine', largeur: 2400, hauteur: 1600, titreFr: 'Cuisine ouverte', titreNl: 'Open keuken', demo: false }
+    const PETITE: PhotoChoisissable = { publicId: 'essai/betapro/realisations/niche', largeur: 900, hauteur: 600, titreFr: 'Niche', titreNl: 'Nis', demo: true }
 
     it('sans l’option, la grille est absente et les deux envois de fichier restent', () => {
       rendre(faux(), 'heros', false, [GRANDE])
@@ -296,6 +296,12 @@ describe('FormulaireRemplacement', () => {
       expect(petite).toBeDisabled()
       expect(screen.getByText('Trop petite pour cet endroit')).toBeVisible()
       expect(screen.getAllByText('Trop petite pour cet endroit')).toHaveLength(1)
+    })
+
+    it('une réalisation de démo porte le badge « Démo », pas les autres', () => {
+      rendre(faux(), 'heros', false, [GRANDE, PETITE], true)
+      expect(screen.getAllByText('Démo')).toHaveLength(1)
+      expect(within(screen.getByRole('button', { name: /Niche/ })).getByText('Démo')).toBeVisible()
     })
 
     it("sans réalisation : « Aucune réalisation pour l'instant. »", () => {
@@ -316,6 +322,7 @@ describe('FormulaireRemplacement', () => {
           publicId: 'essai/betapro/realisations/cuisine',
           position: '50% 50%',
           altFr: 'Cuisine ouverte',
+          altNl: 'Open keuken',
         }),
       )
       expect(e.signer).not.toHaveBeenCalled()
