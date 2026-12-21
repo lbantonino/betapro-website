@@ -17,7 +17,7 @@ export default function ErreurAdmin({ retry }: { error: Error & { digest?: strin
       </button>
       <div className="flex justify-center gap-6 text-base">
         <Link href="/admin" className="text-white underline underline-offset-2">
-          Retour à l&apos;accueil
+          Retour au menu
         </Link>
         <Link href="/admin/connexion" className="text-white underline underline-offset-2">
           Se reconnecter

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Coordonnees } from '@/content/entreprise'
-import { retourVers } from '@/lib/admin/ecrans'
+import type { Retour as RetourEcran } from '@/lib/admin/ecrans'
 import type { ResultatCoordonnees, SaisieCoordonnees } from '@/lib/coordonnees/enregistrer'
 import { formaterTelephone, telephoneBelge } from '@/lib/telephone'
 import { classeBoutonPlein } from './CadreAdmin'
@@ -47,10 +47,13 @@ export function FormulaireCoordonnees({
   actuelles,
   traductionEpuisee,
   enregistrer,
+  retour,
 }: {
   actuelles: Actuelles
   traductionEpuisee: boolean
   enregistrer: (s: SaisieCoordonnees) => Promise<Retour>
+  /** L'écran d'où l'on vient : le menu, ou Contact. */
+  retour: RetourEcran
 }) {
   const montrer = (e164: string | null) => (e164 ? formaterTelephone(e164) : '')
   const [telephone, setTelephone] = useState(montrer(actuelles.telephoneE164))
@@ -118,7 +121,7 @@ export function FormulaireCoordonnees({
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">
-      <EnteteAdmin retour={retourVers('menu', 'menu')} />
+      <EnteteAdmin retour={retour} />
 
       <main className="flex flex-col gap-6 px-5 pt-6 pb-9">
         <div className="flex flex-col gap-1.5">

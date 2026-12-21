@@ -8,9 +8,10 @@ import { FiltreMetier } from '../FiltreMetier'
 import { LignePhotoFixe } from '../LignePhotoFixe'
 import { LignesRealisations, type ReponseListe } from '../LignesRealisations'
 import { SectionAdmin } from '../SectionAdmin'
-import { BoutonAjouter, CadreEcran } from './CadreEcran'
+import { BoutonAjouter, CadreEcran, PhotoIndisponible } from './CadreEcran'
 
-/* La page Réalisations : sa photo du haut, puis la galerie, filtrable par métier. */
+/* La page Réalisations : sa photo du haut, puis la galerie, filtrable par métier.
+   choix : null si les photos du site n'ont pas pu être lues (la galerie reste). */
 export function EcranRealisations({
   choix,
   photos,
@@ -18,7 +19,7 @@ export function EcranRealisations({
   deplacer,
   demoVisibles,
 }: {
-  choix: Partial<Record<CleImage, ChoixPhoto>>
+  choix: Partial<Record<CleImage, ChoixPhoto>> | null
   photos: Photo[]
   filtre: MetierId | null
   deplacer: (nom: string, sens: -1 | 1, vue: ListeOrdre) => Promise<ReponseListe>
@@ -27,7 +28,7 @@ export function EcranRealisations({
   return (
     <CadreEcran retour={retourVers('menu', 'menu')} titre="Réalisations">
       <SectionAdmin titre="Haut de page">
-        <LignePhotoFixe cle="realisations" choix={choix.realisations} ecran="realisations" />
+        {choix ? <LignePhotoFixe cle="realisations" choix={choix.realisations} ecran="realisations" /> : <PhotoIndisponible />}
       </SectionAdmin>
       <SectionAdmin
         titre="Galerie"

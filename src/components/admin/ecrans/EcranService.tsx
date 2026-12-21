@@ -7,9 +7,10 @@ import type { ChoixPhoto } from '@/lib/photosSite/choix'
 import { LignePhotoFixe } from '../LignePhotoFixe'
 import { LignesRealisations, type ReponseListe } from '../LignesRealisations'
 import { SectionAdmin } from '../SectionAdmin'
-import { BoutonAjouter, CadreEcran } from './CadreEcran'
+import { BoutonAjouter, CadreEcran, PhotoIndisponible } from './CadreEcran'
 
-/* La page d'un service : sa photo du haut, ses réalisations, « Être rappelé ». */
+/* La page d'un service : sa photo du haut, ses réalisations, « Être rappelé ».
+   choix : null si les photos du site n'ont pas pu être lues (la liste reste). */
 export function EcranService({
   metier,
   choix,
@@ -18,7 +19,7 @@ export function EcranService({
   demoVisibles,
 }: {
   metier: MetierId
-  choix: Partial<Record<CleImage, ChoixPhoto>>
+  choix: Partial<Record<CleImage, ChoixPhoto>> | null
   photos: Photo[]
   deplacer: (nom: string, sens: -1 | 1, vue: ListeOrdre) => Promise<ReponseListe>
   demoVisibles: boolean
@@ -28,7 +29,7 @@ export function EcranService({
   return (
     <CadreEcran retour={retourVers('services', 'services')} titre={m.nom.fr}>
       <SectionAdmin titre="Haut de page">
-        <LignePhotoFixe cle={m.image} choix={choix[m.image]} ecran={ecran} />
+        {choix ? <LignePhotoFixe cle={m.image} choix={choix[m.image]} ecran={ecran} /> : <PhotoIndisponible />}
       </SectionAdmin>
       <SectionAdmin
         titre={`Nos réalisations en ${m.nom.fr.toLowerCase()}`}
@@ -45,7 +46,7 @@ export function EcranService({
         />
       </SectionAdmin>
       <SectionAdmin titre="Être rappelé">
-        <LignePhotoFixe cle="rappel" choix={choix.rappel} ecran={ecran} />
+        {choix ? <LignePhotoFixe cle="rappel" choix={choix.rappel} ecran={ecran} /> : <PhotoIndisponible />}
       </SectionAdmin>
     </CadreEcran>
   )

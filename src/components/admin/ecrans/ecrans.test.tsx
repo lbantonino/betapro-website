@@ -37,7 +37,14 @@ describe('EcranAccueil', () => {
     const carte = screen.getByRole('link', { name: /Reprend la galerie de la page Réalisations/ })
     expect(carte.getAttribute('href')).toBe('/admin/site/realisations')
     expect(within(carte).getByText('5 photos dans la galerie')).toBeVisible()
-    expect(screen.getByText('Apparaît dès 4 photos dans la galerie.')).toBeVisible()
+    expect(screen.getByText('Apparaît dès 4 photos dans la galerie. Son fond par défaut est la photo « Rénovation complète » des cartes.')).toBeVisible()
+  })
+
+  it('dit d’où viennent les photos de la carte « Un seul service »', () => {
+    render(<EcranAccueil choix={{}} photos={[]} />)
+    expect(
+      screen.getByText('La carte « Un seul service » montre les photos des métiers : changez-les dans « Les tuiles des métiers ».'),
+    ).toBeVisible()
   })
 
   it('si les réalisations n’ont pas pu être lues, le dit sans planter', () => {
@@ -77,6 +84,13 @@ describe('EcranServices', () => {
 })
 
 describe('EcranService', () => {
+  it('si les photos du site n’ont pas pu être lues, le dit et garde la liste des réalisations', () => {
+    render(<EcranService metier="toiture" choix={null} photos={[p({ metier: 'toiture', titre: { fr: 'Toit plat', nl: 'Plat dak' } })]} deplacer={deplacer} demoVisibles />)
+    expect(screen.getAllByText('Impossible de charger les photos pour l’instant.')).toHaveLength(2)
+    expect(liensVers('/admin/photos/')).toHaveLength(0)
+    expect(screen.getByText('Toit plat')).toBeVisible()
+  })
+
   it('la page Toiture : haut de page, ses réalisations avec « Ajouter », être rappelé', () => {
     render(<EcranService metier="toiture" choix={{}} photos={[p({ metier: 'toiture', titre: { fr: 'Toit plat', nl: 'Plat dak' } })]} deplacer={deplacer} demoVisibles />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Toiture')
@@ -98,6 +112,13 @@ describe('EcranService', () => {
 })
 
 describe('EcranRealisations', () => {
+  it('si les photos du site n’ont pas pu être lues, le dit et garde la galerie', () => {
+    render(<EcranRealisations choix={null} photos={galerie(2)} filtre={null} deplacer={deplacer} demoVisibles />)
+    expect(screen.getByText('Impossible de charger les photos pour l’instant.')).toBeVisible()
+    expect(liensVers('/admin/photos/')).toHaveLength(0)
+    expect(liensVers('/admin/realisations/')).toHaveLength(2)
+  })
+
   it('haut de page et galerie avec « Ajouter » vers la galerie', () => {
     render(<EcranRealisations choix={{}} photos={galerie(2)} filtre={null} deplacer={deplacer} demoVisibles />)
     expect(titres()).toEqual(['Haut de page', 'Galerie'])
@@ -122,7 +143,7 @@ describe('EcranContact', () => {
       '/admin/photos/contact?retour=contact',
       '/admin/photos/rappel?retour=contact',
     ])
-    expect(screen.getByRole('link', { name: /Les coordonnées affichées se changent dans Mes coordonnées/ }).getAttribute('href')).toBe('/admin/coordonnees')
+    expect(screen.getByRole('link', { name: /Les coordonnées affichées se changent dans Mes coordonnées/ }).getAttribute('href')).toBe('/admin/coordonnees?retour=contact')
   })
 })
 

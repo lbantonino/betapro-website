@@ -44,4 +44,9 @@ export function Fleche() {
 
 export const INDISPONIBLE = 'Impossible de charger les photos pour l’instant.'
 
+/* À la place d'une photo fixe quand les photos du site n'ont pas pu être lues. */
+export function PhotoIndisponible() {
+  return <p className="m-0 rounded-coin border border-bordure bg-surface px-4 py-4 text-[15px] text-texte-2">{INDISPONIBLE}</p>
+}
+
 export const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`

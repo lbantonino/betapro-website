@@ -14,7 +14,7 @@ export default function Introuvable() {
     <CadreAdmin>
       <Titre grand={false}>Cette page n&apos;existe pas.</Titre>
       <Link href="/admin" className={`${classeBoutonPlein} no-underline`}>
-        Retour à l&apos;accueil
+        Retour au menu
       </Link>
     </CadreAdmin>
   )

@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { COORDONNEES_PAR_DEFAUT } from '@/content/entreprise'
+import { retourVers, type Retour as RetourEcran } from '@/lib/admin/ecrans'
 import type { ResultatCoordonnees, SaisieCoordonnees } from '@/lib/coordonnees/enregistrer'
 import { FormulaireCoordonnees, type Actuelles } from './FormulaireCoordonnees'
 
@@ -19,8 +20,8 @@ beforeEach(() => {
   enregistrer = vi.fn(async () => ({ etat: 'ok' as const }))
 })
 
-function rendre(a: Actuelles = actuelles(), traductionEpuisee = false) {
-  return render(<FormulaireCoordonnees actuelles={a} traductionEpuisee={traductionEpuisee} enregistrer={enregistrer} />)
+function rendre(a: Actuelles = actuelles(), traductionEpuisee = false, retour: RetourEcran = retourVers('menu', 'menu')) {
+  return render(<FormulaireCoordonnees actuelles={a} traductionEpuisee={traductionEpuisee} enregistrer={enregistrer} retour={retour} />)
 }
 const bouton = () => screen.getByRole('button', { name: 'Enregistrer' })
 
@@ -28,6 +29,11 @@ describe('FormulaireCoordonnees', () => {
   it('le lien de retour s’appelle « Menu » et mène au menu', () => {
     rendre()
     expect(screen.getByRole('link', { name: 'Menu' })).toHaveAttribute('href', '/admin')
+  })
+
+  it('ouvert depuis l’écran Contact, le retour y ramène', () => {
+    rendre(actuelles(), false, retourVers('contact', 'menu'))
+    expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/admin/site/contact')
   })
 
   it('montre les valeurs actuelles, numéros à la belge, et les textes d’aide', () => {
@@ -185,7 +191,7 @@ describe('FormulaireCoordonnees', () => {
     await user.click(bouton())
     await screen.findByText(/Enregistré\./)
     const maj = actuelles({ horaires: { fr: 'Du lundi au samedi', nl: 'NL retraduit' }, horairesNlAVerifier: true })
-    rerender(<FormulaireCoordonnees actuelles={maj} traductionEpuisee={false} enregistrer={enregistrer} />)
+    rerender(<FormulaireCoordonnees actuelles={maj} traductionEpuisee={false} enregistrer={enregistrer} retour={retourVers('menu', 'menu')} />)
     expect(screen.getByText(/Enregistré\./)).toBeInTheDocument()
     expect(screen.getByLabelText('Horaires en néerlandais')).toHaveValue('NL retraduit')
     expect(screen.getByText('Traduction à vérifier')).toBeInTheDocument()

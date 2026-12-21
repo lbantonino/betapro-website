@@ -107,6 +107,22 @@ test('avec une session : le menu par page, l’accueil et les services', async (
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Toiture')
 })
 
+test('un nom de service long tient dans l’en-tête, sur un petit téléphone', async ({ page, context }) => {
+  await ouvrirSession(context)
+  /* 320 px : les plus petits téléphones encore courants. */
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/admin/photos/plafonnage?retour=services/plafonnage-peinture-isolation')
+  const entete = page.locator('header')
+  const retour = entete.getByRole('link', { name: 'Plafonnage, peinture, isolation' })
+  const logo = entete.getByRole('img', { name: 'BetaPro' })
+  const [h, r, l] = await Promise.all([entete.boundingBox(), retour.boundingBox(), logo.boundingBox()])
+  /* Le lien reste dans les 64 px de l'en-tête, sans toucher le logo, qui garde sa taille. */
+  expect(r!.y).toBeGreaterThanOrEqual(h!.y)
+  expect(r!.y + r!.height).toBeLessThanOrEqual(h!.y + h!.height)
+  expect(r!.x + r!.width).toBeLessThanOrEqual(l!.x)
+  expect(l!.width).toBeGreaterThan(140)
+})
+
 test('les anciennes adresses redirigent', async ({ page, context }) => {
   await ouvrirSession(context)
   await page.goto('/admin/realisations')

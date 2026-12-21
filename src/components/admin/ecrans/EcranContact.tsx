@@ -16,7 +16,7 @@ export function EcranContact({ choix }: { choix: Partial<Record<CleImage, ChoixP
       <SectionAdmin titre="Être rappelé">
         <LignePhotoFixe cle="rappel" choix={choix.rappel} ecran="contact" />
       </SectionAdmin>
-      <Link href="/admin/coordonnees" className="text-[15px] text-texte underline underline-offset-2 hover:text-white">
+      <Link href="/admin/coordonnees?retour=contact" className="text-[15px] text-texte underline underline-offset-2 hover:text-white">
         Les coordonnées affichées se changent dans Mes coordonnées ›
       </Link>
     </CadreEcran>

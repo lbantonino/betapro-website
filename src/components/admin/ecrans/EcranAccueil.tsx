@@ -27,10 +27,13 @@ export function EcranAccueil({ choix, photos }: { choix: Choix; photos: Photo[] 
       <SectionAdmin titre="Les tuiles des métiers">
         <Photos cles={METIERS_TUILES.map((id) => metierParId(id).image)} choix={choix} />
       </SectionAdmin>
-      <SectionAdmin titre="Les cartes">
+      <SectionAdmin titre="Les cartes" aide="La carte « Un seul service » montre les photos des métiers : changez-les dans « Les tuiles des métiers ».">
         <Photos cles={['services', 'renovationComplete']} choix={choix} />
       </SectionAdmin>
-      <SectionAdmin titre="Mosaïque des réalisations" aide={`Apparaît dès ${MINIMUM_GALERIE} photos dans la galerie.`}>
+      <SectionAdmin
+        titre="Mosaïque des réalisations"
+        aide={`Apparaît dès ${MINIMUM_GALERIE} photos dans la galerie. Son fond par défaut est la photo « Rénovation complète » des cartes.`}
+      >
         <Link href="/admin/site/realisations" className={`${classeCarte} pl-4`}>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-base leading-tight font-semibold">Reprend la galerie de la page Réalisations</span>
