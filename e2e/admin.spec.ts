@@ -254,7 +254,7 @@ test.describe('mes coordonnées', () => {
          rafraîchit), puis on efface l'entrée, pour que le magasin d'essai redevienne vide. */
       try {
         await page.goto('/admin/coordonnees')
-        await page.getByLabel('Téléphone', { exact: true }).fill('0477 49 24 22')
+        await page.getByLabel('Téléphone', { exact: true }).fill('0477 49 24 32')
         await page.getByRole('button', { name: 'Enregistrer' }).click()
         await expect(page.locator('main').getByRole('status')).toContainText('Enregistré.')
       } finally {

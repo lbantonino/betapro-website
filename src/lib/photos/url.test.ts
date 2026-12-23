@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { srcSetImage, urlImage } from './url'
+import { srcSetImage, urlImage, urlImagePartage } from './url'
 
 beforeEach(() => vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'demo'))
 
@@ -11,6 +11,15 @@ describe('urlImage', () => {
     expect(urlImage('x', { largeur: 480 })).toBe(
       'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,w_480/x',
     )
+  })
+})
+
+describe('urlImagePartage', () => {
+  it('pose le calque de la langue sur la photo recadrée en 1200 × 630, en JPEG', () => {
+    expect(urlImagePartage('betapro/site/maison', 'fr')).toBe(
+      'https://res.cloudinary.com/demo/image/upload/c_fill,g_auto,w_1200,h_630/l_betapro:marque:calque-partage-2-fr/fl_layer_apply,g_center/f_jpg,q_auto/betapro/site/maison',
+    )
+    expect(urlImagePartage('betapro/site/maison', 'nl')).toContain('/l_betapro:marque:calque-partage-2-nl/')
   })
 })
 

@@ -36,7 +36,7 @@ function CarteCoordonnees({ langue, coordonnees }: { langue: Langue; coordonnees
       <h2 id="titre-coordonnees" className="titre m-0 text-[24px] leading-tight">
         {c.coordonnees}
       </h2>
-      <dl className="mt-6 mb-0 grid gap-y-4 text-[16px]">
+      <dl className="mt-6 mb-0 grid gap-y-4 text-[16px] lg:mt-5 lg:gap-y-3">
         <div>
           <dt className="text-[13px] text-texte-2">{c.telephone}</dt>
           <dd className="m-0 mt-0.5 font-semibold">

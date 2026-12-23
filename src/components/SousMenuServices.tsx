@@ -8,13 +8,13 @@ import { motAutre, motCourant } from './liens'
 
 type Props = { langue: Langue; libelle: string; href: string; courante: boolean; vignettes: ReactNode }
 
-/* « Services » dans le menu du haut. À l'ouverture, un panneau noir plein
-   se déroule depuis le haut de l'écran, sur toute sa largeur, derrière la
-   barre, et montre un carré en photo par métier. Il s'ouvre au survol, au
+/* « Services » dans le menu du haut. À l'ouverture, un panneau noir,
+   comme la barre, se déroule depuis le haut de l'écran, sur toute sa
+   largeur, et montre un carré en photo par métier. Il s'ouvre au survol, au
    clic sur la flèche ou au clavier, et se ferme par Échap, en sortant du
    bandeau, en passant sur un autre lien ou en suivant un lien ; il reste
    ouvert quand on fait défiler, la barre restant en place. Page en cours :
-   le mot et la flèche en rouge, ou en noir sur la barre rouge. Les carrés
+   le mot et la flèche en rouge. Les carrés
    arrivent tout faits du serveur. */
 export function SousMenuServices({ langue, libelle, href, courante, vignettes }: Props) {
   /* Ouvert par la souris qui passe, ou par un clic sur la flèche : le clic

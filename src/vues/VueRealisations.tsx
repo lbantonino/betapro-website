@@ -12,7 +12,7 @@ export function VueRealisations({ langue, photos, images }: { langue: Langue; ph
   return (
     <>
       <BandeauPage langue={langue} titre={t.menu.realisations} intro={t.galerie.intro} images={images} image="realisations" />
-      <div className="marges pb-20 md:pb-28">
+      <div className="marges pt-12 pb-20 md:pt-20 md:pb-28">
         <div className="conteneur">
           <Galerie langue={langue} photos={pourGalerie(photos)} />
         </div>

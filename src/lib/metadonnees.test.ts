@@ -55,8 +55,16 @@ describe('metadonnees, photo de partage', () => {
   it("prend la photo du héros choisie dans l'admin", () => {
     const m = metadonnees('accueil', 'fr', undefined, { publicId: 'betapro/site/neuve', alt: { fr: 'A', nl: 'B' } })
     const image = (m.openGraph!.images as { url: string; alt: string }[])[0]
-    expect(image.url).toContain('betapro/site/neuve')
-    expect(image.alt).toBe('A')
+    expect(image.url).toContain('calque-partage-2-fr/')
+    expect(image.url).toMatch(/betapro\/site\/neuve$/)
+    expect(image.alt).toBe('BetaPro, votre entrepreneur en construction et rénovation, partout en Belgique. A')
+  })
+
+  it('prend le calque et le texte néerlandais sur une page en néerlandais', () => {
+    const m = metadonnees('contact', 'nl', undefined, { publicId: 'x', alt: { fr: 'A', nl: 'B' } })
+    const image = (m.openGraph!.images as { url: string; alt: string }[])[0]
+    expect(image.url).toContain('calque-partage-2-nl/')
+    expect(image.alt).toBe('BetaPro, uw aannemer voor bouw en renovatie, in heel België. B')
   })
 })
 

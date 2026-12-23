@@ -23,7 +23,7 @@ describe('normaliserTelephone', () => {
 
 describe('formaterTelephone', () => {
   it('écrit un mobile, un fixe à 8 chiffres et un autre fixe', () => {
-    expect(formaterTelephone('+32477492422')).toBe('+32 477 49 24 22')
+    expect(formaterTelephone('+32477492432')).toBe('+32 477 49 24 32')
     expect(formaterTelephone('+3221234567')).toBe('+32 2 123 45 67')
     expect(formaterTelephone('+3210123456')).toBe('+32 10 12 34 56')
   })

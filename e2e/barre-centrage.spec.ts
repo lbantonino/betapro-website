@@ -6,12 +6,13 @@ import { expect, test } from '@playwright/test'
    calculés, positions, clics à travers la barre). */
 
 const NOIR = 'rgb(0, 0, 0)'
-const ROUGE = 'rgb(162, 51, 51)'
+const HAUTEUR_TELEPHONE = 80
+const HAUTEUR = 84
 
 test('la barre est collée en haut, d’un bord à l’autre, et le reste après défilement', async ({ page, isMobile }) => {
   await page.goto('/fr')
   const barre = page.locator('[data-barre]')
-  const attendu = { x: 0, y: 0, width: await page.evaluate(() => document.documentElement.clientWidth), height: isMobile ? 60 : 84 }
+  const attendu = { x: 0, y: 0, width: await page.evaluate(() => document.documentElement.clientWidth), height: isMobile ? HAUTEUR_TELEPHONE : HAUTEUR }
   expect(await barre.boundingBox()).toEqual(attendu)
   await page.mouse.wheel(0, 1500)
   await expect.poll(async () => (await page.evaluate(() => window.scrollY)) > 500).toBe(true)
@@ -23,55 +24,61 @@ test('la barre est collée en haut, d’un bord à l’autre, et le reste après
     ).toBeVisible()
 })
 
-test('sur ordinateur, la barre devient rouge sur le fond noir et redevient noire sur la photo ; sur téléphone, elle reste noire', async ({
+test('la barre, le panneau Services et le fond du site sont noirs, sans bordure', async ({
   page,
   isMobile,
 }) => {
-  await page.goto('/fr')
   const barre = page.locator('[data-barre]')
-  await expect(barre).toHaveCSS('background-color', NOIR)
-  // Juste avant que la photo ne quitte la barre, puis juste après.
-  const bas = await page.locator('[data-haut-photo]').evaluate((e) => e.getBoundingClientRect().bottom)
-  const hauteur = isMobile ? 60 : 84
-  await page.evaluate((y) => window.scrollTo(0, y), bas - hauteur - 20)
-  await page.waitForTimeout(500)
-  await expect(barre).toHaveCSS('background-color', NOIR)
-  await page.evaluate((y) => window.scrollTo(0, y), bas - hauteur + 20)
-  await page.waitForTimeout(500)
-  await expect(barre).toHaveCSS('background-color', isMobile ? NOIR : ROUGE)
-  await page.evaluate(() => window.scrollTo(0, 0))
-  await expect(barre).toHaveCSS('background-color', NOIR)
+  const fond = page.locator('body')
+  for (const adresse of ['/fr', '/fr/mentions-legales']) {
+    await page.goto(adresse)
+    await expect(barre).toHaveCSS('background-color', NOIR)
+    await page.mouse.wheel(0, 1500)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
+    await expect(barre).toHaveCSS('background-color', NOIR)
+    await expect(fond).toHaveCSS('background-color', NOIR)
+    await expect(barre).toHaveCSS('border-width', '0px')
+  }
+  if (isMobile) return
+  await page.getByRole('button', { name: 'Afficher les services' }).click()
+  await expect(page.locator('.deroule-noir')).toHaveCSS('background-color', NOIR)
+  await expect(page.locator('.deroule-noir')).toHaveCSS('border-bottom-width', '0px')
 })
 
-test('la couleur de la barre suit quand on change de page', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'barre rouge sur ordinateur seulement')
-  const barre = page.locator('[data-barre]')
-  await page.goto('/fr/mentions-legales')
-  await expect(barre).toHaveCSS('background-color', ROUGE)
-  const menu = page.getByRole('navigation', { name: 'Menu principal' })
-  await menu.getByRole('link', { name: 'Contact' }).click()
-  await expect(page).toHaveURL(/\/fr\/contact$/)
-  await expect(barre).toHaveCSS('background-color', NOIR)
-  await page.mouse.wheel(0, 3000)
-  await expect(barre).toHaveCSS('background-color', ROUGE)
-  await expect(menu.getByRole('link', { name: 'Contact' })).toHaveCSS('color', NOIR)
+test('la page de connexion de l’administration garde son fond noir', async ({ page }) => {
+  await page.goto('/admin/connexion')
+  await expect(page.locator('body')).toHaveCSS('background-color', NOIR)
 })
 
-test('sur une tablette, la barre reste noire sur le fond noir', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'largeur tablette fixée sur le projet ordinateur')
-  await page.setViewportSize({ width: 820, height: 1180 })
-  await page.goto('/fr/mentions-legales')
-  await expect(page.locator('[data-entete]')).toHaveAttribute('data-fond', 'rouge')
-  await expect(page.locator('[data-barre]')).toHaveCSS('background-color', NOIR)
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await expect(page.locator('[data-barre]')).toHaveCSS('background-color', ROUGE)
+test('Contact : sur ordinateur, le texte à gauche, les coordonnées à droite, le tout dans l’écran d’un portable', async ({
+  page,
+  isMobile,
+}) => {
+  const titre = page.getByRole('heading', { level: 1 })
+  const carte = page.getByRole('complementary', { name: 'Nos coordonnées' })
+  const tailles = isMobile ? [page.viewportSize()!] : [{ width: 1440, height: 900 }, { width: 1366, height: 768 }, { width: 1280, height: 720 }, { width: 1366, height: 640 }]
+  for (const taille of tailles) {
+    await page.setViewportSize(taille)
+    await page.goto('/fr/contact')
+    const t = (await titre.boundingBox())!
+    const c = (await carte.boundingBox())!
+    if (isMobile) {
+      expect(c.y).toBeGreaterThan(t.y + t.height)
+      continue
+    }
+    const heros = (await titre.locator('xpath=ancestor::*[contains(@class,"hauteur-heros")]').boundingBox())!
+    expect(heros.height, `${taille.width} × ${taille.height}`).toBe(taille.height)
+    expect(t.x + t.width).toBeLessThan(c.x)
+    expect(c.y).toBeGreaterThanOrEqual(HAUTEUR)
+    expect(c.y + c.height).toBeLessThanOrEqual(taille.height)
+  }
 })
 
 test('la photo du haut de page commence sous la barre', async ({ page, isMobile }) => {
   for (const adresse of ['/fr', '/fr/services']) {
     await page.goto(adresse)
     const photo = page.locator('main img').first().locator('..')
-    expect((await photo.boundingBox())!.y).toBe(isMobile ? 60 : 84)
+    expect((await photo.boundingBox())!.y).toBe(isMobile ? HAUTEUR_TELEPHONE : HAUTEUR)
   }
 })
 
@@ -129,7 +136,7 @@ test('sur une tablette, la barre tient sur une ligne', async ({ page, isMobile }
   await page.setViewportSize({ width: 768, height: 1024 })
   await page.goto('/fr')
   const barre = page.locator('[data-barre]')
-  expect((await barre.boundingBox())!.height).toBe(84)
+  expect((await barre.boundingBox())!.height).toBe(HAUTEUR)
   expect(await barre.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
   await expect(
     page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Contact' }),
@@ -188,4 +195,47 @@ test('téléphone en paysage : le panneau Services défile jusqu’au dernier ca
   await expect(dernier).toBeInViewport()
   await page.getByRole('banner').getByRole('link', { name: 'BetaPro' }).first().dispatchEvent('pointerdown')
   await expect(bouton).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('Réalisations : un menu déroulant filtre la galerie, et garde la largeur du plus long métier', async ({ page, isMobile }) => {
+  await page.goto('/fr/realisations')
+  const photos = page.getByRole('main').getByRole('figure')
+  test.skip((await photos.count()) === 0, 'pas de photos dans cet environnement')
+  const toutes = await photos.count()
+  // De l'air entre la photo du haut et le filtre.
+  const heros = (await page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::*[contains(@class,"hauteur-heros")]').boundingBox())!
+  const libelle = (await page.getByText('Filtrer par métier').filter({ visible: true }).first().boundingBox())!
+  expect(libelle.y - (heros.y + heros.height)).toBeGreaterThanOrEqual(isMobile ? 40 : 72)
+  if (isMobile) {
+    await page.getByRole('combobox', { name: 'Filtrer par métier' }).selectOption('Toiture')
+  } else {
+    const bouton = page.getByRole('button', { name: /^Filtrer par métier/ })
+    const largeur = (await bouton.boundingBox())!.width
+    await bouton.click()
+    await page.getByRole('group', { name: 'Filtrer par métier' }).getByRole('button', { name: 'Toiture' }).click()
+    await expect(bouton).toHaveAccessibleName('Filtrer par métier Toiture')
+    expect((await bouton.boundingBox())!.width).toBe(largeur)
+  }
+  await expect(page).toHaveURL(/\?metier=toiture$/)
+  await expect.poll(() => photos.count()).toBeLessThan(toutes)
+})
+
+test('Réalisations : la mosaïque commence par une grande photo, et remplit toute la largeur', async ({ page, isMobile }) => {
+  await page.goto('/fr/realisations')
+  const photos = page.getByRole('main').getByRole('figure')
+  test.skip((await photos.count()) < 5, 'pas assez de photos dans cet environnement')
+  const cases = await photos.evaluateAll((l) => l.map((f) => { const b = f.getBoundingClientRect(); return { l: b.width, h: b.height, x: b.x } }))
+  if (isMobile) expect(cases[0].l).toBeGreaterThan(cases[1].l * 1.9)
+  else {
+    expect(cases[0].x).toBeLessThan(cases[1].x)
+    expect(cases[0].l).toBeGreaterThan(cases[1].l * 1.9)
+    expect(cases[0].h).toBeGreaterThan(cases[1].h * 1.9)
+  }
+  // Aucun trou : la surface des photos et des espaces entre elles est celle de la grille.
+  const trous = await photos.first().locator('..').evaluate((g) => {
+    const r = g.getBoundingClientRect(); const e = parseFloat(getComputedStyle(g).columnGap)
+    const somme = [...g.children].reduce((s, f) => { const b = f.getBoundingClientRect(); return s + (b.width + e) * (b.height + e) }, 0)
+    return Math.abs((r.width + e) * (r.height + e) - somme) / somme
+  })
+  expect(trous).toBeLessThan(0.001)
 })

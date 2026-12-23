@@ -18,7 +18,7 @@ export function Heros({ langue, images, coordonnees }: { langue: Langue; images:
   const t = TEXTES[langue]
   const tel = lienTelephone(coordonnees)
   return (
-    <section data-haut-photo aria-labelledby="titre-heros" className="hauteur-heros relative flex flex-col overflow-hidden">
+    <section aria-labelledby="titre-heros" className="hauteur-heros relative flex flex-col overflow-hidden">
       <div className="absolute inset-x-0 top-(--barre) bottom-0 overflow-hidden">
         {DIAPOS.map((cle, i) => (
           <Photo

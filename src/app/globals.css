@@ -23,22 +23,11 @@
    --barre, sa hauteur : les hauts de page, les ancres et les panneaux qui
    s'ouvrent depuis la barre la reprennent. */
 :root {
-  --barre: 60px;
+  --barre: 80px;
 }
 @media (min-width: 48rem) {
   :root {
     --barre: 84px;
-  }
-}
-
-/* « barre-rouge: », ce qui change dans la barre quand elle devient rouge,
-   sur le fond noir de la page (CadreEntete). Sur ordinateur seulement : la
-   barre reste noire sur téléphone et sur tablette. */
-@custom-variant barre-rouge {
-  @media (min-width: 64rem) {
-    [data-entete][data-fond='rouge'] & {
-      @slot;
-    }
   }
 }
 
@@ -223,7 +212,7 @@ select.champ option {
   }
 }
 
-/* Le panneau noir de « Services » se déroule vers le bas depuis la barre,
+/* Le panneau de « Services » se déroule vers le bas depuis la barre,
    sur toute la largeur de l'écran. Le menu plein écran du bouton ☰ apparaît
    en fondu, puis ses titres, les métiers et le bas montent en cascade
    (--i : leur rang). */
