@@ -38,7 +38,7 @@ describe('FormulaireCoordonnees', () => {
 
   it('montre les valeurs actuelles, numéros à la belge, et les textes d’aide', () => {
     rendre()
-    expect(screen.getByLabelText('Téléphone')).toHaveValue('+32 477 49 24 22')
+    expect(screen.getByLabelText('Téléphone')).toHaveValue('+32 477 49 24 32')
     expect(screen.getByLabelText('Même numéro que le téléphone')).toBeChecked()
     expect(screen.queryByLabelText('WhatsApp')).toBeNull()
     expect(screen.getByLabelText('E-mail affiché')).toHaveValue('betaprosrl@hotmail.com')
@@ -77,7 +77,7 @@ describe('FormulaireCoordonnees', () => {
     await user.click(bouton())
     expect(await screen.findByText('Enregistré. Le site est à jour dans moins d’une minute.')).toBeInTheDocument()
     expect(enregistrer).toHaveBeenCalledWith({
-      telephone: '+32 477 49 24 22',
+      telephone: '+32 477 49 24 32',
       whatsappMemeNumero: true,
       whatsapp: '',
       email: 'betaprosrl@hotmail.com',

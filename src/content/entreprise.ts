@@ -27,8 +27,8 @@ export type Coordonnees = {
 }
 
 export const COORDONNEES_PAR_DEFAUT: Coordonnees = {
-  telephoneE164: '+32477492422',
-  whatsappE164: '+32477492422',
+  telephoneE164: '+32477492432',
+  whatsappE164: '+32477492432',
   email: 'betaprosrl@hotmail.com',
   adresse: 'Molenstraat 23',
   codePostal: '1700',
@@ -40,7 +40,7 @@ export function connue(valeur: string): boolean {
   return valeur.trim() !== '' && !valeur.includes('[')
 }
 
-/** Le numéro à la belge (« +32 477 49 24 22 »), vide sans numéro. */
+/** Le numéro à la belge (« +32 477 49 24 32 »), vide sans numéro. */
 export function telephoneAffiche(c: Coordonnees): string {
   return c.telephoneE164 ? formaterTelephone(c.telephoneE164) : ''
 }

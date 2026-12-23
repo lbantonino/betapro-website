@@ -31,7 +31,7 @@ function monde(opts: { traducteur?: Traducteur | null; epuise?: boolean } = {}) 
 
 const D = COORDONNEES_PAR_DEFAUT
 const base = (extra: Partial<SaisieCoordonnees> = {}): SaisieCoordonnees => ({
-  telephone: '0477 49 24 22',
+  telephone: '0477 49 24 32',
   whatsappMemeNumero: true,
   whatsapp: '',
   email: 'contact@betapro.be',
@@ -58,7 +58,7 @@ describe('enregistrerCoordonnees : refus', () => {
     const { d, stockage } = monde()
     expect(await enregistrerCoordonnees(base({ whatsapp: 'ignoré' }), d)).toEqual({ etat: 'ok' })
     const c = await lireCoordonnees(stockage)
-    expect(c).toMatchObject({ telephoneE164: '+32477492422', whatsappE164: '+32477492422' })
+    expect(c).toMatchObject({ telephoneE164: '+32477492432', whatsappE164: '+32477492432' })
   })
 
   it('« Même numéro » décoché : WhatsApp vide donne aucun numéro', async () => {
@@ -127,8 +127,8 @@ describe('enregistrerCoordonnees : écriture et néerlandais des horaires', () =
     const { d, stockage } = monde()
     await enregistrerCoordonnees(base({ adresse: '  Rue X 1 ', commune: ' Gand ', codePostal: ' 9000 ' }), d)
     expect(await stockage.lire(CLE_COORDONNEES)).toEqual({
-      telephoneE164: '+32477492422',
-      whatsappE164: '+32477492422',
+      telephoneE164: '+32477492432',
+      whatsappE164: '+32477492432',
       email: 'contact@betapro.be',
       adresse: 'Rue X 1',
       codePostal: '9000',

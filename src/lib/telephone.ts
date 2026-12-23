@@ -17,7 +17,7 @@ export function telephoneBelge(saisie: string): string | null {
   return n !== null && /^\+32[1-9]\d{7,8}$/.test(n) ? n : null
 }
 
-/* Un numéro E.164 belge s'affiche à la belge : mobile « +32 477 49 24 22 »,
+/* Un numéro E.164 belge s'affiche à la belge : mobile « +32 477 49 24 32 »,
    fixe à 8 chiffres (2, 3, 4 ou 9) « +32 2 123 45 67 », autre fixe
    « +32 10 12 34 56 ». Un numéro qui n'est pas belge reste tel quel. */
 export function formaterTelephone(e164: string): string {

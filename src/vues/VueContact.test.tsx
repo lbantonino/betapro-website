@@ -15,12 +15,12 @@ describe('VueContact', () => {
     expect(screen.getByLabelText('Message')).toBeVisible()
     const coordonnees = within(screen.getByRole('complementary', { name: 'Nos coordonnées' }))
     expect(coordonnees.getByText('BE0734.976.621')).toBeVisible()
-    expect(coordonnees.getByRole('link', { name: '+32 477 49 24 22' })).toHaveAttribute('href', 'tel:+32477492422')
+    expect(coordonnees.getByRole('link', { name: '+32 477 49 24 32' })).toHaveAttribute('href', 'tel:+32477492432')
     expect(coordonnees.getByRole('link', { name: 'betaprosrl@hotmail.com' })).toHaveAttribute(
       'href',
       'mailto:betaprosrl@hotmail.com',
     )
-    expect(coordonnees.getByText('WhatsApp').closest('a')).toHaveAttribute('href', 'https://wa.me/32477492422')
+    expect(coordonnees.getByText('WhatsApp').closest('a')).toHaveAttribute('href', 'https://wa.me/32477492432')
     expect(coordonnees.getByText('Molenstraat 23, 1700 Dilbeek')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Être rappelé' })).toHaveAttribute('href', '#rappel')
     expect(screen.getByRole('link', { name: 'Demander un devis' })).toHaveAttribute('href', '#devis')

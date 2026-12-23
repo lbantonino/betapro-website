@@ -299,8 +299,8 @@ describe('PageSite', () => {
         <p>x</p>
       </PageSite>,
     )
-    expect(screen.getByText('Appeler').closest('a')).toHaveAttribute('href', 'tel:+32477492422')
-    expect(screen.getByText('WhatsApp').closest('a')?.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/32477492422/)
+    expect(screen.getByText('Appeler').closest('a')).toHaveAttribute('href', 'tel:+32477492432')
+    expect(screen.getByText('WhatsApp').closest('a')?.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/32477492432/)
     expect(screen.getByRole('link', { name: 'Être rappelé' })).toHaveAttribute('href', '/fr/contact#rappel')
   })
 

@@ -3,7 +3,7 @@ import { IMAGES, type ImageFixe } from '@/content/images'
 import { metierParId, type MetierId } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import { LANGUES, LOCALE, type Langue } from './i18n'
-import { urlImage } from './photos/url'
+import { urlImagePartage } from './photos/url'
 import { alternatives, chemin, type PageCle } from './routes'
 import { urlSite } from './site'
 
@@ -32,6 +32,8 @@ const LEGALES: Record<Langue, { mentions: string; confidentialite: string }> = {
     confidentialite: 'Hoe Betapro SRL de gegevens uit de formulieren van de website verwerkt, en uw rechten.',
   },
 }
+
+const LOGO: Record<Langue, string> = { fr: 'Logo de BetaPro', nl: 'Logo van BetaPro' }
 
 function titreEtDescription(page: PageCle, langue: Langue, metier?: MetierId): { titre: string; description: string } {
   const t = TEXTES[langue]
@@ -65,7 +67,7 @@ export function adressesParLangue(page: PageCle, metier?: MetierId): Record<'fr-
 }
 
 /* Le titre « <Page> · BetaPro », la description, l'adresse canonique, les
-   deux langues et l'aperçu de partage (photo du héros) d'une page. */
+   deux langues et l'aperçu de partage (le logo sur la photo du héros) d'une page. */
 export function metadonnees(
   page: PageCle,
   langue: Langue,
@@ -88,10 +90,10 @@ export function metadonnees(
       description,
       images: [
         {
-          url: urlImage(heros.publicId, { largeur: 1200, hauteur: 630 }),
+          url: urlImagePartage(heros.publicId),
           width: 1200,
           height: 630,
-          alt: heros.alt[langue],
+          alt: `${LOGO[langue]}. ${heros.alt[langue]}`,
         },
       ],
     },

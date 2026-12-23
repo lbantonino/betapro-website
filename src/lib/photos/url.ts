@@ -15,6 +15,14 @@ export function urlImage(
   return `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/${base},${taille}/${publicId}`
 }
 
+/* L'image des partages (WhatsApp, Facebook, etc.), en 1200 × 630 : la photo,
+   puis par-dessus le calque « betapro/marque/calque-partage », un voile sombre
+   avec le logo au centre (scripts/charger-calque-partage.mts). En JPEG, le
+   format que toutes les messageries lisent. */
+export function urlImagePartage(publicId: string): string {
+  return `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/${RECADRAGE},w_1200,h_630/l_betapro:marque:calque-partage/fl_layer_apply,g_center/f_jpg,q_auto/${publicId}`
+}
+
 /* facteur : la photo demandée est plus large que la largeur annoncée au
    navigateur (photo entière recadrée par le navigateur dans une case plus
    étroite qu'elle, voir Photo). */

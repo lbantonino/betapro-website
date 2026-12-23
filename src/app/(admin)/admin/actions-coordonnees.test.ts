@@ -17,7 +17,7 @@ import { enregistrerCoordonneesAction } from './actions-coordonnees'
 const SESSION = { personne: { email: 'c@x.be', prenom: 'Salvatore', role: 'client' }, creeeLe: '', expireLe: '' }
 const D = COORDONNEES_PAR_DEFAUT
 const saisie = () => ({
-  telephone: '0477 49 24 22',
+  telephone: '0477 49 24 32',
   whatsappMemeNumero: true,
   whatsapp: '',
   email: 'contact@exemple.be',
@@ -68,7 +68,7 @@ describe('enregistrerCoordonneesAction', () => {
   it('un succès écrit et rafraîchit « coordonnees »', async () => {
     expect(await enregistrerCoordonneesAction(saisie())).toEqual({ etat: 'ok' })
     expect(etat.updateTag.mock.calls).toEqual([['coordonnees']])
-    expect(await stockage.lire(CLE_COORDONNEES)).toMatchObject({ telephoneE164: '+32477492422' })
+    expect(await stockage.lire(CLE_COORDONNEES)).toMatchObject({ telephoneE164: '+32477492432' })
   })
 
   it('une panne du magasin ne fait remonter aucune exception', async () => {

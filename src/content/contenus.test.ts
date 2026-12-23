@@ -131,10 +131,10 @@ describe('entreprise', () => {
   })
 
   it('donne les liens du téléphone, de WhatsApp et de l’e-mail de BetaPro', () => {
-    expect(lienTelephone(c)).toBe('tel:+32477492422')
-    expect(lienWhatsApp(c)).toBe('https://wa.me/32477492422')
+    expect(lienTelephone(c)).toBe('tel:+32477492432')
+    expect(lienWhatsApp(c)).toBe('https://wa.me/32477492432')
     expect(lienEmail(c)).toBe('mailto:betaprosrl@hotmail.com')
-    expect(telephoneAffiche(c)).toBe('+32 477 49 24 22')
+    expect(telephoneAffiche(c)).toBe('+32 477 49 24 32')
   })
 
   it('donne l’adresse complète du siège et l’itinéraire vers Google Maps', () => {
@@ -149,7 +149,7 @@ describe('entreprise', () => {
     expect(telephoneAffiche(autres)).toBe('+32 2 123 45 67')
     expect(lienWhatsApp(autres)).toBeNull()
     expect(lienWhatsApp(autres, 'a b')).toBeNull()
-    expect(lienWhatsApp(c, 'a b')).toBe('https://wa.me/32477492422?text=a%20b')
+    expect(lienWhatsApp(c, 'a b')).toBe('https://wa.me/32477492432?text=a%20b')
     expect(adressePostale(autres)).toBe('Rue Haute 1, 1000 Bruxelles')
     expect(telephoneAffiche({ ...autres, telephoneE164: null })).toBe('')
   })

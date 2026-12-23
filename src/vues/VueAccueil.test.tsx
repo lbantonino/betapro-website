@@ -48,7 +48,7 @@ describe('VueAccueil', () => {
     expect(bouton).toHaveAttribute('href', '#rappel')
     expect(bouton.parentElement).toHaveClass('hidden', 'md:flex')
     expect(within(heros).getByText(/ou appelez le/)).toBeVisible()
-    expect(within(heros).getByRole('link', { name: '+32 477 49 24 22' })).toHaveAttribute('href', 'tel:+32477492422')
+    expect(within(heros).getByRole('link', { name: '+32 477 49 24 32' })).toHaveAttribute('href', 'tel:+32477492432')
   })
 
   it('sans numéro de téléphone, garde le bouton sans « ou appelez le »', () => {
