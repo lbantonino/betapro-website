@@ -145,7 +145,7 @@ describe('PageSite', () => {
     expect(within(panneau).getByRole('link', { name: 'FR' })).toHaveAttribute('aria-current', 'true')
   })
 
-  it('garde la barre noire en haut, soulignée d’un fin liseré sur téléphone seulement, avec tous ses liens, même après défilement', async () => {
+  it('garde la barre noire en haut, sans aucune bordure, avec tous ses liens, même après défilement', async () => {
     render(
       <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
@@ -155,8 +155,8 @@ describe('PageSite', () => {
     expect(entete).toHaveClass('fixed', 'top-0')
     const barre = entete.querySelector('[data-barre]')!
     expect(barre).toHaveClass('bg-noir')
-    // Un trait en bas sur téléphone ; aucun dès la tablette, ni sur la barre ni sur le panneau Services.
-    expect(barre.className.match(/\S*\bborder\S*/g)).toEqual(['border-b', 'border-bordure-champ', 'md:border-b-0'])
+    // Ni la barre ni le panneau Services n'ont de trait.
+    expect(barre.className).not.toMatch(/\bborder/)
     expect(entete.querySelector('.deroule-noir')!.className).not.toMatch(/\bborder/)
     defiler(400)
     await new Promise((r) => setTimeout(r, 50))

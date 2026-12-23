@@ -20,7 +20,7 @@
 }
 
 /* La barre du haut, collée en haut de l'écran, d'un bord à l'autre.
-   --barre, sa hauteur, liseré du bas compris : les hauts de page, les ancres et les panneaux qui
+   --barre, sa hauteur : les hauts de page, les ancres et les panneaux qui
    s'ouvrent depuis la barre la reprennent. */
 :root {
   --barre: 80px;
