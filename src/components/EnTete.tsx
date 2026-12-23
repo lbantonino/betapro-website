@@ -13,12 +13,12 @@ import { VignetteMetier } from './VignetteMetier'
 
 type Props = ContextePage & { galerieVisible: boolean; images: ImagesSite }
 
-/* L'en-tête : une barre sans contour, collée en haut de l'écran, d'un bord
-   à l'autre, sur toutes les pages. Sur ordinateur et tablette : le logo,
+/* L'en-tête : une barre collée en haut de l'écran, d'un bord à l'autre, sur
+   toutes les pages. Sur ordinateur et tablette : le logo,
    Accueil, Services, Réalisations, Contact et FR / NL ; le mot de la page en
    cours en rouge. Sur téléphone : le logo et le bouton ☰. La barre est
-   toujours noire ; sur ordinateur, le fond du site est un noir moins profond
-   qui la laisse se détacher (--fond, dans globals.css). « Services » déroule
+   toujours noire, comme le fond du site : un fin liseré, en bas, l'en
+   détache. « Services » déroule
    un panneau noir sur toute la largeur de l'écran ; le bouton ☰ ouvre un menu
    noir plein écran (MenuPleinEcran). Les panneaux s'ouvrent derrière la barre
    (--barre : dans globals.css). */
@@ -61,8 +61,8 @@ export function EnTete({ langue, page, metier, galerieVisible, images }: Props) 
   )
   return (
     <header data-entete className="pointer-events-none fixed inset-x-0 top-0 z-40">
-      <div data-barre className="marges pointer-events-auto bg-noir">
-        <div className="conteneur flex h-(--barre) items-center justify-between gap-6">
+      <div data-barre className="marges pointer-events-auto border-b border-bordure-champ bg-noir">
+        <div className="conteneur flex h-[calc(var(--barre)-1px)] items-center justify-between gap-6">
           <Link
             href={chemin('accueil', langue)}
             aria-label={t.menu.accueil}

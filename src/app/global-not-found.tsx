@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function GlobalNotFound() {
   return (
     <html lang="fr-BE" className={classesPolices}>
-      <body className="site bg-fond text-texte font-texte antialiased">
+      <body className="bg-noir text-texte font-texte antialiased">
         <PageIntrouvable />
       </body>
     </html>

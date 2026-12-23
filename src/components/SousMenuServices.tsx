@@ -117,14 +117,14 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
       </div>
       {/* Le panneau part du haut de l'écran, d'un bord à l'autre, derrière
           les liens de la barre, et descend jusque sous les carrés, alignés
-          sur la largeur du site. */}
+          sur la largeur du site ; le liseré de la barre en marque le bas. */}
       <div
         id={id}
         hidden={!ouvert}
         onClick={(e) => {
           if ((e.target as Element).closest('a')) fermer()
         }}
-        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 max-h-dvh overflow-y-auto overscroll-contain bg-noir pt-[calc(var(--barre)+24px)] pb-12"
+        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 max-h-dvh overflow-y-auto overscroll-contain border-b border-bordure-champ bg-noir pt-[calc(var(--barre)+24px)] pb-12"
       >
         <div className="conteneur">{vignettes}</div>
       </div>

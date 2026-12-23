@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
    calculés, positions, clics à travers la barre). */
 
 const NOIR = 'rgb(0, 0, 0)'
-const FOND_ORDINATEUR = 'rgb(27, 25, 25)'
+const LISERE = 'rgb(58, 53, 53)'
 const HAUTEUR_TELEPHONE = 80
 const HAUTEUR = 84
 
@@ -25,7 +25,7 @@ test('la barre est collée en haut, d’un bord à l’autre, et le reste après
     ).toBeVisible()
 })
 
-test('la barre et le panneau Services restent noirs partout ; sur ordinateur, le fond du site est un noir moins profond', async ({
+test('la barre, le panneau Services et le fond du site sont noirs ; un fin liseré souligne la barre', async ({
   page,
   isMobile,
 }) => {
@@ -37,7 +37,9 @@ test('la barre et le panneau Services restent noirs partout ; sur ordinateur, le
     await page.mouse.wheel(0, 1500)
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
     await expect(barre).toHaveCSS('background-color', NOIR)
-    await expect(fond).toHaveCSS('background-color', isMobile ? NOIR : FOND_ORDINATEUR)
+    await expect(fond).toHaveCSS('background-color', NOIR)
+    await expect(barre).toHaveCSS('border-bottom', `1px solid ${LISERE}`)
+    await expect(barre).toHaveCSS('border-top-width', '0px')
   }
   if (isMobile) return
   await page.getByRole('button', { name: 'Afficher les services' }).click()
