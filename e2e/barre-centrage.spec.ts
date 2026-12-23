@@ -25,7 +25,7 @@ test('la barre est collée en haut, d’un bord à l’autre, et le reste après
     ).toBeVisible()
 })
 
-test('la barre, le panneau Services et le fond du site sont noirs ; un fin liseré souligne la barre', async ({
+test('la barre, le panneau Services et le fond du site sont noirs ; un fin liseré souligne la barre sur téléphone seulement', async ({
   page,
   isMobile,
 }) => {
@@ -38,12 +38,14 @@ test('la barre, le panneau Services et le fond du site sont noirs ; un fin liser
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
     await expect(barre).toHaveCSS('background-color', NOIR)
     await expect(fond).toHaveCSS('background-color', NOIR)
-    await expect(barre).toHaveCSS('border-bottom', `1px solid ${LISERE}`)
+    if (isMobile) await expect(barre).toHaveCSS('border-bottom', `1px solid ${LISERE}`)
+    else await expect(barre).toHaveCSS('border-bottom-width', '0px')
     await expect(barre).toHaveCSS('border-top-width', '0px')
   }
   if (isMobile) return
   await page.getByRole('button', { name: 'Afficher les services' }).click()
   await expect(page.locator('.deroule-noir')).toHaveCSS('background-color', NOIR)
+  await expect(page.locator('.deroule-noir')).toHaveCSS('border-bottom-width', '0px')
 })
 
 test('la page de connexion de l’administration garde son fond noir', async ({ page }) => {

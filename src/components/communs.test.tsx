@@ -108,8 +108,6 @@ describe('PageSite', () => {
     await user.click(bouton)
     const panneau = document.getElementById(bouton.getAttribute('aria-controls')!)!
     expect(panneau).toHaveClass('max-h-dvh', 'overflow-y-auto', 'overscroll-contain')
-    // Noir sur le fond noir de la page : le même liseré que la barre en marque le bas.
-    expect(panneau).toHaveClass('bg-noir', 'border-b', 'border-bordure-champ')
     expect(within(panneau).getByRole('list')).toHaveClass('grid-cols-5', 'lg:grid-cols-9')
   })
 
@@ -147,7 +145,7 @@ describe('PageSite', () => {
     expect(within(panneau).getByRole('link', { name: 'FR' })).toHaveAttribute('aria-current', 'true')
   })
 
-  it('garde la barre noire en haut, soulignée d’un fin liseré, avec tous ses liens, même après défilement', async () => {
+  it('garde la barre noire en haut, soulignée d’un fin liseré sur téléphone seulement, avec tous ses liens, même après défilement', async () => {
     render(
       <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
@@ -157,8 +155,9 @@ describe('PageSite', () => {
     expect(entete).toHaveClass('fixed', 'top-0')
     const barre = entete.querySelector('[data-barre]')!
     expect(barre).toHaveClass('bg-noir')
-    // Un trait en bas, et seulement en bas : la barre n'a pas de contour.
-    expect(barre.className.match(/\bborder\S*/g)).toEqual(['border-b', 'border-bordure-champ'])
+    // Un trait en bas sur téléphone ; aucun dès la tablette, ni sur la barre ni sur le panneau Services.
+    expect(barre.className.match(/\S*\bborder\S*/g)).toEqual(['border-b', 'border-bordure-champ', 'md:border-b-0'])
+    expect(entete.querySelector('.deroule-noir')!.className).not.toMatch(/\bborder/)
     defiler(400)
     await new Promise((r) => setTimeout(r, 50))
     const menu = screen.getAllByRole('navigation', { name: 'Menu principal' })[0]
