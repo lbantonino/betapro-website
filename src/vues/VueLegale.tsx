@@ -6,7 +6,8 @@ import type { Langue } from '@/lib/i18n'
 import type { ImagesSite } from '@/lib/photosSite/choix'
 
 /* Mentions légales et confidentialité : un titre, l'avertissement de
-   relecture, puis les sections. */
+   relecture, puis les sections, en une colonne au milieu de la page, le
+   texte aligné à gauche. */
 export function VueLegale({
   langue,
   page,
@@ -24,7 +25,7 @@ export function VueLegale({
       <BandeauPage langue={langue} titre={page === 'mentions' ? t.mentions : t.confidentialite} images={images} />
       <div className="marges pb-20 md:pb-28">
         <div className="conteneur">
-          <div className="max-w-[760px]">
+          <div className="mx-auto max-w-[760px]">
             <p className="m-0 mb-12 border-l-[3px] border-rouge pl-4 text-[15px] text-texte-2">{A_RELIRE[langue]}</p>
             {textesLegaux(page, langue, coordonnees).map((section) => (
               <section key={section.titre} className="mb-12 last:mb-0">

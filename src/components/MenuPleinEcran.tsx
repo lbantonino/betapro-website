@@ -51,7 +51,9 @@ export function MenuPleinEcran({ langue, liens, courante, vignettes, langues }: 
         aria-label={ouvert ? t.menu.fermer : t.menu.ouvrir}
         onClick={() => setOuvert((o) => !o)}
         data-bouton-menu
-        className="-mr-[11px] inline-flex size-11 cursor-pointer items-center justify-center text-white md:hidden"
+        /* Menu ouvert, la croix reste, même si le téléphone tourné devient
+           aussi large qu'une tablette : sinon, plus moyen de le fermer. */
+        className={`-mr-[11px] inline-flex size-11 cursor-pointer items-center justify-center text-white ${ouvert ? '' : 'md:hidden'}`}
       >
         <span aria-hidden="true" className="traits-menu">
           <span className="trait-menu" />

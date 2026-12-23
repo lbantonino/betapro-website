@@ -8,7 +8,7 @@ import { Photo } from '../Photo'
 
 const DIAPOS: CleImage[] = ['heros', 'herosRenover', 'herosFinir']
 
-/* Le haut de l'accueil : toute la hauteur de l'écran, sous la barre qui flotte, sur
+/* Le haut de l'accueil : toute la hauteur de l'écran, barre du haut comprise, sur
    trois photos en couleur qui se relaient (une maison neuve, une cuisine,
    une salle de bain) ; « Bâtir. Rénover. Finir. » sur trois lignes, centré,
    le trait rouge et les deux phrases dessous. Sur ordinateur, un petit
@@ -19,7 +19,7 @@ export function Heros({ langue, images, coordonnees }: { langue: Langue; images:
   const tel = lienTelephone(coordonnees)
   return (
     <section aria-labelledby="titre-heros" className="hauteur-heros relative flex flex-col overflow-hidden">
-      <div className="absolute inset-0 overflow-hidden">
+      <div className="absolute inset-x-0 top-(--haut-photo) bottom-0 overflow-hidden">
         {DIAPOS.map((cle, i) => (
           <Photo
             key={cle}

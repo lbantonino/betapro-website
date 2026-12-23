@@ -13,9 +13,10 @@ import { VignetteMetier } from './VignetteMetier'
 
 type Props = ContextePage & { galerieVisible: boolean; images: ImagesSite }
 
-/* L'en-tête : une barre noire aux coins arrondis qui flotte en haut de
-   l'écran, détachée des bords, sur toutes les pages, toujours dépliée ; la
-   photo du haut passe dessous. Sur ordinateur et tablette : le logo,
+/* L'en-tête : une barre toute noire, sans contour, toujours en haut de
+   l'écran, sur toutes les pages. Sur téléphone, elle est collée en haut,
+   d'un bord à l'autre ; dès la tablette, elle flotte, coins arrondis,
+   détachée des bords, et la photo du haut passe dessous. Sur ordinateur et tablette : le logo,
    Accueil, Services, Réalisations, Contact et FR / NL ; la page en cours a
    son mot en rouge. Sur téléphone : le logo et le bouton ☰. « Services »
    déroule un panneau noir sur toute la largeur de l'écran ; le bouton ☰
@@ -60,10 +61,10 @@ export function EnTete({ langue, page, metier, galerieVisible, images }: Props) 
     </RangeeGlissable>
   )
   return (
-    <header data-entete className="marges pointer-events-none fixed inset-x-0 top-0 z-40 pt-(--ecart-barre)">
+    <header data-entete className="pointer-events-none fixed inset-x-0 top-0 z-40 pt-(--ecart-barre) md:px-[clamp(16px,4vw,56px)]">
       <div
         data-barre
-        className="conteneur pointer-events-auto flex h-(--barre) items-center justify-between gap-6 rounded-[10px] border border-bordure bg-noir px-4 shadow-[0_10px_30px_rgb(0_0_0/0.35)] md:px-6"
+        className="conteneur pointer-events-auto flex h-(--barre) items-center justify-between gap-6 bg-noir px-4 md:rounded-[10px] md:px-6 md:shadow-[0_10px_30px_rgb(0_0_0/0.35)] lg:px-9"
       >
         <Link
           href={chemin('accueil', langue)}

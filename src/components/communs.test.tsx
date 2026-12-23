@@ -74,7 +74,7 @@ describe('PageSite', () => {
     const liens = within(sousMenu).getAllByRole('link')
     expect(liens).toHaveLength(9)
     for (const lien of liens.slice(0, 8)) expect(lien.querySelector('img')).not.toBeNull()
-    expect(within(sousMenu).getByRole('link', { name: 'Un autre projet ?' })).toHaveAttribute('href', '/fr/contact#devis')
+    expect(within(sousMenu).getByRole('link', { name: /^Un autre projet\s\?$/ })).toHaveAttribute('href', '/fr/contact#devis')
     expect(within(sousMenu).getByRole('list')).toHaveClass('lg:grid-cols-9')
     expect(within(sousMenu).getByRole('link', { name: 'Électricité' })).toHaveAttribute('href', '/fr/services/electricite')
     await user.keyboard('{Escape}')
@@ -145,23 +145,36 @@ describe('PageSite', () => {
     expect(within(panneau).getByRole('link', { name: 'FR' })).toHaveAttribute('aria-current', 'true')
   })
 
-  it('garde une barre noire flottante, détachée des bords, avec tous ses liens, même après défilement', async () => {
+  it('garde la barre noire en haut, sans contour, avec tous ses liens, même après défilement', async () => {
     render(
       <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>x</p>
       </PageSite>,
     )
     const entete = document.querySelector('header')!
-    expect(entete).toHaveClass('fixed', 'top-0', 'marges')
+    expect(entete).toHaveClass('fixed', 'top-0')
     const barre = entete.querySelector('[data-barre]')!
-    expect(barre).toHaveClass('bg-noir', 'rounded-[10px]', 'border')
-    expect(document.querySelector('.voile-haut')).toBeNull()
+    expect(barre).toHaveClass('bg-noir')
+    expect(barre.className).not.toMatch(/\bborder/)
     defiler(400)
     await new Promise((r) => setTimeout(r, 50))
-    expect(document.querySelector('[data-replie]')).toBeNull()
     const menu = screen.getAllByRole('navigation', { name: 'Menu principal' })[0]
     expect(within(menu).getByRole('link', { name: 'Contact' })).toBeVisible()
     defiler(0)
+  })
+
+  it('colle la barre aux bords de l’écran sur téléphone, et la fait flotter à partir de la tablette', () => {
+    render(
+      <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+        <p>x</p>
+      </PageSite>,
+    )
+    const entete = document.querySelector('header')!
+    expect(entete).toHaveClass('md:px-[clamp(16px,4vw,56px)]')
+    expect(entete).not.toHaveClass('marges')
+    const barre = entete.querySelector('[data-barre]')!
+    expect(barre).toHaveClass('md:rounded-[10px]')
+    expect(barre).not.toHaveClass('rounded-[10px]')
   })
 
   it('met le mot de la page en cours en rouge, sans fond, Services compris', () => {
@@ -214,7 +227,21 @@ describe('PageSite', () => {
     expect(screen.getByRole('button', { name: 'Ouvrir le menu' })).toHaveClass('md:hidden')
   })
 
-  it('ne réserve aucun espace pour la barre : elle flotte au-dessus du contenu', () => {
+  it('garde la croix du menu ☰ ouvert, même si le téléphone tourné devient aussi large qu’une tablette', async () => {
+    const user = userEvent.setup()
+    render(
+      <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
+        <p>x</p>
+      </PageSite>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Ouvrir le menu' }))
+    const croix = screen.getByRole('button', { name: 'Fermer le menu' })
+    expect(croix).not.toHaveClass('md:hidden')
+    await user.click(croix)
+    expect(screen.getByRole('button', { name: 'Ouvrir le menu' })).toHaveClass('md:hidden')
+  })
+
+  it('ne réserve aucun espace pour la barre : elle est posée au-dessus du contenu', () => {
     render(
       <PageSite langue="fr" page="mentions" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
         <p>contenu</p>

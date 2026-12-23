@@ -19,6 +19,14 @@ describe('VueServices', () => {
     expect(liste[0].parentElement).toHaveClass('lg:grid-cols-3')
   })
 
+  it('étale la carte rouge sur les 2 colonnes de la tablette, moins haute, et la remet à sa place sur ordinateur', () => {
+    render(<VueServices langue="fr" images={IMAGES} />)
+    const liste = screen.getAllByRole('listitem')
+    const derniere = liste[liste.length - 1]
+    expect(derniere).toHaveClass('sm:col-span-2', 'lg:col-span-1')
+    expect(within(derniere).getByRole('link')).toHaveClass('sm:min-h-[300px]', 'lg:min-h-[540px]')
+  })
+
   it('parle néerlandais sur la page Diensten', () => {
     render(<VueServices langue="nl" images={IMAGES} />)
     expect(screen.getByRole('link', { name: /Een ander project\?/ })).toHaveAttribute('href', '/nl/contact#devis')

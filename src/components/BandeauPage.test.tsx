@@ -42,7 +42,20 @@ describe('BandeauPage', () => {
     expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveClass('text-center')
   })
 
-  it('laisse la place à la barre flottante au-dessus du titre, avec ou sans photo', () => {
+  it('pose une ombre légère sous le titre et l’introduction, sur une photo seulement', () => {
+    const { unmount } = render(
+      <BandeauPage langue="fr" titre="Nos services" intro="Intro" images={IMAGES} image="services" actions={<a href="#x">Bouton</a>} />,
+    )
+    expect(screen.getByRole('heading', { level: 1 }).className).toMatch(/text-shadow/)
+    expect(screen.getByText('Intro').className).toMatch(/text-shadow/)
+    // Les boutons gardent un texte net.
+    expect(screen.getByRole('link', { name: 'Bouton' }).closest('[class*="text-shadow"]')).toBeNull()
+    unmount()
+    render(<BandeauPage langue="fr" titre="Mentions légales" intro="Intro" images={IMAGES} />)
+    expect(screen.getByText('Intro').className).not.toMatch(/text-shadow/)
+  })
+
+  it('laisse la place à la barre du haut au-dessus du titre, avec ou sans photo', () => {
     const { unmount } = render(<BandeauPage langue="fr" titre="Mentions légales" images={IMAGES} />)
     const sansPhoto = screen.getByRole('heading', { level: 1 }).closest('.marges')!
     expect(sansPhoto.className).toMatch(/pt-\[calc\(var\(--sous-barre\)/)

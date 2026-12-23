@@ -15,6 +15,13 @@ describe('VueLegale', () => {
     expect(screen.getByText(/Netlify, Inc\./)).toBeVisible()
   })
 
+  it('centre la colonne de texte, sans centrer le texte lui-même', () => {
+    render(<VueLegale langue="fr" page="mentions" images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} />)
+    const colonne = screen.getByRole('heading', { level: 2, name: 'Hébergement' }).closest('section')!.parentElement!
+    expect(colonne).toHaveClass('mx-auto', 'max-w-[760px]')
+    expect(colonne).not.toHaveClass('text-center')
+  })
+
   it('cite les sous-traitants et la durée de conservation en néerlandais', () => {
     render(<VueLegale langue="nl" page="confidentialite" images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} />)
     expect(screen.getByText(/Cloudinary.*Brevo.*Cloudflare Turnstile/)).toBeVisible()

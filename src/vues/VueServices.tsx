@@ -12,7 +12,8 @@ import { chemin } from '@/lib/routes'
    colonnes sur ordinateur. Chaque carte est une photo en couleur, avec le
    nom du métier, sa présentation et le lien vers sa page posés en bas, sur
    un dégradé sombre. En 9e, une carte rouge sans photo, « Un autre
-   projet ? », mène à la demande de devis. */
+   projet ? », mène à la demande de devis ; seule sur sa ligne sur
+   tablette, elle prend les 2 colonnes. */
 export function VueServices({ langue, images }: { langue: Langue; images: ImagesSite }) {
   const t = TEXTES[langue]
   return (
@@ -58,10 +59,10 @@ export function VueServices({ langue, images }: { langue: Langue; images: Images
               </li>
             )
           })}
-          <li>
+          <li className="sm:col-span-2 lg:col-span-1">
             <Link
               href={lienDevis(langue)}
-              className="flex h-full min-h-[440px] flex-col justify-end rounded-coin bg-rouge p-6 no-underline transition-colors hover:bg-rouge-survol sm:min-h-[500px] md:p-9 lg:min-h-[540px]"
+              className="flex h-full min-h-[440px] flex-col justify-end rounded-coin bg-rouge p-6 no-underline transition-colors hover:bg-rouge-survol sm:min-h-[300px] md:p-9 lg:min-h-[540px]"
             >
               <span className="titre block text-[clamp(30px,3vw,44px)] leading-[1.02]">{t.autreProjet.titre}</span>
               <span aria-hidden="true" className="my-5 block h-[3px] w-12 bg-white" />

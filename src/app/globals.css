@@ -19,19 +19,25 @@
   --font-texte: var(--font-barlow), Arial, sans-serif;
 }
 
-/* La barre noire du haut flotte au-dessus de la page, détachée des bords :
-   --barre, sa hauteur ; --ecart-barre, l'espace au-dessus d'elle ;
-   --sous-barre, du haut de l'écran jusque sous la barre. Les hauts de page,
-   les ancres et les panneaux qui s'ouvrent depuis la barre le reprennent. */
+/* La barre noire du haut. Sur téléphone, elle est collée en haut de
+   l'écran, d'un bord à l'autre ; dès la tablette, elle flotte au-dessus de
+   la page, détachée des bords. --barre, sa hauteur ; --ecart-barre,
+   l'espace au-dessus d'elle ; --sous-barre, du haut de l'écran jusque sous
+   la barre : les hauts de page, les ancres et les panneaux qui s'ouvrent
+   depuis la barre le reprennent. --haut-photo, où commence la photo d'un
+   haut de page : sous la barre collée, pour ne rien en cacher, ou tout en
+   haut quand la barre flotte dessus. */
 :root {
   --barre: 60px;
-  --ecart-barre: 10px;
+  --ecart-barre: 0px;
   --sous-barre: calc(var(--ecart-barre) + var(--barre));
+  --haut-photo: var(--barre);
 }
 @media (min-width: 48rem) {
   :root {
-    --barre: 68px;
+    --barre: 84px;
     --ecart-barre: 16px;
+    --haut-photo: 0px;
   }
 }
 
@@ -115,7 +121,7 @@ select.champ option {
   color: #ffffff;
 }
 
-/* La hauteur des héros : tout l'écran, la barre flottant par-dessus, sur
+/* La hauteur des héros : tout l'écran, barre du haut comprise, sur
    téléphone et sur un portable jusqu'à 15 pouces ; au-delà, la hauteur
    d'un 15 pouces, et la section suivante commence à se montrer. */
 @utility hauteur-heros {

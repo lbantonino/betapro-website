@@ -321,7 +321,7 @@ export const TEXTES: Record<Langue, Textes> = {
       voir: 'Voir le détail',
     },
     autreProjet: {
-      titre: 'Un autre projet ?',
+      titre: 'Un autre projet\u00a0?',
       texte:
         "Un travail qui n'est pas dans la liste, une petite réparation, ou vous ne savez pas quel métier il faut ? Décrivez-le : BetaPro vous dit qui s'en charge.",
       lien: 'Décrire mon projet',
