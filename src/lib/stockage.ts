@@ -81,8 +81,15 @@ export function stockageFichiers(dossier: string): StockageJson {
   }
 }
 
+/* Next garde une copie de chaque réponse lue par fetch. @netlify/blobs, lui,
+   attend que la réponse d'une clé absente soit jetée : la copie l'en empêche
+   et la lecture ne finit jamais. Passer un signal désactive cette copie, c'est
+   la méthode prévue par Next. */
+const fetchSansCopie: typeof fetch = (url, options) =>
+  fetch(url, { ...options, signal: new AbortController().signal })
+
 export function stockageBlobs(nom: string): StockageJson {
-  const magasin = getStore({ name: nom, consistency: 'strong' })
+  const magasin = getStore({ name: nom, consistency: 'strong', fetch: fetchSansCopie })
   return {
     async lire<T>(cle: string) {
       return ((await magasin.get(cle, { type: 'json' })) as T | null) ?? null
