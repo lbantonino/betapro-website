@@ -3,26 +3,30 @@ import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { ImagesSite } from '@/lib/photosSite/choix'
 import { chemin } from '@/lib/routes'
+import { CadreEntete } from './CadreEntete'
 import { CarreAutreProjet } from './CarreAutreProjet'
-import { liensMenu, pageDuMenu, type ContextePage } from './liens'
+import { liensMenu, motAutre, motCourant, pageDuMenu, type ContextePage } from './liens'
 import { MenuPleinEcran } from './MenuPleinEcran'
 import { RangeeGlissable } from './RangeeGlissable'
 import { SelecteurLangue } from './SelecteurLangue'
 import { SousMenuServices } from './SousMenuServices'
 import { VignetteMetier } from './VignetteMetier'
 
+/* Sur la barre rouge, le logo rouge et gris passe tout en blanc. */
+const logoBlanc = 'transition-[filter] duration-300 barre-rouge:brightness-0 barre-rouge:invert'
+
 type Props = ContextePage & { galerieVisible: boolean; images: ImagesSite }
 
-/* L'en-tête : une barre toute noire, sans contour, toujours en haut de
-   l'écran, sur toutes les pages. Sur téléphone, elle est collée en haut,
-   d'un bord à l'autre ; dès la tablette, elle flotte, coins arrondis,
-   détachée des bords, et la photo du haut passe dessous. Sur ordinateur et tablette : le logo,
-   Accueil, Services, Réalisations, Contact et FR / NL ; la page en cours a
-   son mot en rouge. Sur téléphone : le logo et le bouton ☰. « Services »
-   déroule un panneau noir sur toute la largeur de l'écran ; le bouton ☰
-   ouvre un menu noir plein écran (MenuPleinEcran). Les panneaux s'ouvrent
-   derrière la barre (--barre, --sous-barre : dans globals.css). Hors de la
-   barre et des panneaux, l'en-tête laisse passer les clics vers la page. */
+/* L'en-tête : une barre sans contour, collée en haut de l'écran, d'un bord
+   à l'autre, sur toutes les pages. Sur ordinateur et tablette : le logo,
+   Accueil, Services, Réalisations, Contact et FR / NL. Noire sur la photo du
+   haut, le mot de la page en cours en rouge ; rouge dès qu'elle arrive sur le
+   fond noir de la page, le logo en blanc et le mot de la page en cours en
+   noir (CadreEntete, variante « barre-rouge »). Sur téléphone : toujours
+   noire, le logo et le bouton ☰. « Services » déroule un panneau noir sur
+   toute la largeur de l'écran ; le bouton ☰ ouvre un menu noir plein écran
+   (MenuPleinEcran). Les panneaux s'ouvrent derrière la barre (--barre : dans
+   globals.css). */
 export function EnTete({ langue, page, metier, galerieVisible, images }: Props) {
   const liens = liensMenu(langue, galerieVisible)
   const courante = pageDuMenu(page)
@@ -61,62 +65,64 @@ export function EnTete({ langue, page, metier, galerieVisible, images }: Props) 
     </RangeeGlissable>
   )
   return (
-    <header data-entete className="pointer-events-none fixed inset-x-0 top-0 z-40 pt-(--ecart-barre) md:px-[clamp(16px,4vw,56px)]">
+    <CadreEntete sansPhoto={page === 'mentions' || page === 'confidentialite'}>
       <div
         data-barre
-        className="conteneur pointer-events-auto flex h-(--barre) items-center justify-between gap-6 bg-noir px-4 md:rounded-[10px] md:px-6 md:shadow-[0_10px_30px_rgb(0_0_0/0.35)] lg:px-9"
+        className="marges pointer-events-auto bg-noir transition-colors duration-300 barre-rouge:bg-rouge"
       >
-        <Link
-          href={chemin('accueil', langue)}
-          aria-label={t.menu.accueil}
-          className="flex items-center gap-2.5 no-underline md:gap-3"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-          <img src="/logo/monogramme.webp" alt="" width={30} height={46} className="h-8 w-auto md:h-9" />
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-          <img src="/logo/nom.webp" alt="" width={115} height={17} className="h-[12px] w-auto md:h-[14px]" />
-        </Link>
-        <nav aria-label={t.menu.navigation} className="hidden md:block">
-          <ul className="m-0 flex list-none items-center gap-6 p-0 text-[15px] font-semibold tracking-[0.03em] lg:gap-10">
-            {liens.map((l) =>
-              l.page === 'services' ? (
-                <SousMenuServices
-                  key={l.page}
-                  langue={langue}
-                  libelle={l.libelle}
-                  href={l.href}
-                  courante={l.page === courante}
-                  vignettes={vignettes}
-                />
-              ) : (
-                <li key={l.page}>
-                  <Link
+        <div className="conteneur flex h-(--barre) items-center justify-between gap-6">
+          <Link
+            href={chemin('accueil', langue)}
+            aria-label={t.menu.accueil}
+            className="flex items-center gap-2.5 no-underline md:gap-3"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
+            <img src="/logo/monogramme.webp" alt="" width={30} height={46} className={`h-8 w-auto md:h-9 ${logoBlanc}`} />
+            {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
+            <img src="/logo/nom.webp" alt="" width={115} height={17} className={`h-[12px] w-auto md:h-[14px] ${logoBlanc}`} />
+          </Link>
+          <nav aria-label={t.menu.navigation} className="hidden md:block">
+            <ul className="m-0 flex list-none items-center gap-6 p-0 text-[15px] font-semibold tracking-[0.03em] lg:gap-10">
+              {liens.map((l) =>
+                l.page === 'services' ? (
+                  <SousMenuServices
+                    key={l.page}
+                    langue={langue}
+                    libelle={l.libelle}
                     href={l.href}
-                    aria-current={l.page === courante ? 'page' : undefined}
-                    className={`inline-flex min-h-10 items-center no-underline transition-colors ${
-                      l.page === courante ? 'text-rouge' : 'text-white/70 hover:text-white'
-                    }`}
-                  >
-                    {l.libelle}
-                  </Link>
-                </li>
-              ),
-            )}
-          </ul>
-        </nav>
-        <div className="flex items-center gap-4">
-          <div className="hidden md:-mr-2 md:block">
-            <SelecteurLangue langue={langue} page={page} metier={metier} />
+                    courante={l.page === courante}
+                    vignettes={vignettes}
+                  />
+                ) : (
+                  <li key={l.page}>
+                    <Link
+                      href={l.href}
+                      aria-current={l.page === courante ? 'page' : undefined}
+                      className={`inline-flex min-h-10 items-center no-underline transition-colors ${
+                        l.page === courante ? motCourant : motAutre
+                      }`}
+                    >
+                      {l.libelle}
+                    </Link>
+                  </li>
+                ),
+              )}
+            </ul>
+          </nav>
+          <div className="flex items-center gap-4">
+            <div className="hidden md:-mr-2 md:block">
+              <SelecteurLangue langue={langue} page={page} metier={metier} />
+            </div>
+            <MenuPleinEcran
+              langue={langue}
+              liens={liens}
+              courante={courante}
+              vignettes={vignettesMenu}
+              langues={<SelecteurLangue langue={langue} page={page} metier={metier} />}
+            />
           </div>
-          <MenuPleinEcran
-            langue={langue}
-            liens={liens}
-            courante={courante}
-            vignettes={vignettesMenu}
-            langues={<SelecteurLangue langue={langue} page={page} metier={metier} />}
-          />
         </div>
       </div>
-    </header>
+    </CadreEntete>
   )
 }

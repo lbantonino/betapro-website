@@ -40,13 +40,13 @@ export function BandeauPage({ langue, titre, intro, images, image, actions, enca
   )
   if (!visuel)
     return (
-      <div className="marges pt-[calc(var(--sous-barre)+48px)] pb-16 md:pt-[calc(var(--sous-barre)+64px)]">
+      <div className="marges pt-[calc(var(--barre)+48px)] pb-16 md:pt-[calc(var(--barre)+64px)]">
         <div className="conteneur">{texte}</div>
       </div>
     )
   return (
-    <div className="hauteur-heros relative flex flex-col overflow-hidden">
-      <div className="absolute inset-x-0 top-(--haut-photo) bottom-0">
+    <div data-haut-photo className="hauteur-heros relative flex flex-col overflow-hidden">
+      <div className="absolute inset-x-0 top-(--barre) bottom-0">
         <Photo
           publicId={visuel.publicId}
           alt={visuel.alt}
@@ -59,7 +59,7 @@ export function BandeauPage({ langue, titre, intro, images, image, actions, enca
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.2)_0%,rgba(0,0,0,0)_30%,rgba(0,0,0,0)_65%,rgba(0,0,0,.5)_100%)]"
       />
-      <div className="marges relative flex flex-1 flex-col pt-[calc(var(--sous-barre)+24px)] pb-28 md:pt-[calc(var(--sous-barre)+40px)] md:pb-16">
+      <div className="marges relative flex flex-1 flex-col pt-[calc(var(--barre)+24px)] pb-28 md:pt-[calc(var(--barre)+40px)] md:pb-16">
         <div className="conteneur flex flex-1 flex-col items-center justify-center gap-10">
           {texte}
           {encart && <div className="w-full max-w-[420px] text-left">{encart}</div>}

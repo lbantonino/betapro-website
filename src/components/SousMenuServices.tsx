@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
+import { motAutre, motCourant } from './liens'
 
 type Props = { langue: Langue; libelle: string; href: string; courante: boolean; vignettes: ReactNode }
 
@@ -13,8 +14,8 @@ type Props = { langue: Langue; libelle: string; href: string; courante: boolean;
    clic sur la flèche ou au clavier, et se ferme par Échap, en sortant du
    bandeau, en passant sur un autre lien ou en suivant un lien ; il reste
    ouvert quand on fait défiler, la barre restant en place. Page en cours :
-   le mot et la flèche en rouge. Les carrés arrivent tout
-   faits du serveur. */
+   le mot et la flèche en rouge, ou en noir sur la barre rouge. Les carrés
+   arrivent tout faits du serveur. */
 export function SousMenuServices({ langue, libelle, href, courante, vignettes }: Props) {
   /* Ouvert par la souris qui passe, ou par un clic sur la flèche : le clic
      ne referme pas une liste que le survol vient d'ouvrir. */
@@ -83,7 +84,7 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
         <Link
           href={href}
           aria-current={courante ? 'page' : undefined}
-          className={`no-underline transition-colors ${courante ? 'text-rouge' : 'text-white/70 hover:text-white'}`}
+          className={`no-underline transition-colors ${courante ? motCourant : motAutre}`}
         >
           {libelle}
         </Link>
@@ -95,7 +96,7 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
           aria-label={TEXTES[langue].menu.afficherServices}
           onClick={() => setClic((c) => !c)}
           className={`inline-flex size-8 cursor-pointer items-center justify-center rounded-coin transition-colors ${
-            courante ? 'text-rouge' : 'text-white/70 hover:text-white'
+            courante ? motCourant : motAutre
           }`}
         >
           <svg
@@ -123,7 +124,7 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
         onClick={(e) => {
           if ((e.target as Element).closest('a')) fermer()
         }}
-        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 max-h-dvh overflow-y-auto overscroll-contain bg-noir pt-[calc(var(--sous-barre)+24px)] pb-12"
+        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 max-h-dvh overflow-y-auto overscroll-contain bg-noir pt-[calc(var(--barre)+24px)] pb-12"
       >
         <div className="conteneur">{vignettes}</div>
       </div>

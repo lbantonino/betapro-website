@@ -33,3 +33,8 @@ export function lienDevis(langue: Langue): string {
 }
 
 export type ContextePage = { langue: Langue; page: PageCle; metier?: MetierId }
+
+/* Les couleurs des liens de la barre du haut. Page en cours : le mot en
+   rouge sur la barre noire, en noir sur la barre rouge. */
+export const motCourant = 'text-rouge barre-rouge:text-noir'
+export const motAutre = 'text-white/70 hover:text-white barre-rouge:text-white/85 barre-rouge:hover:text-white'

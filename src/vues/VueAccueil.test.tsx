@@ -41,8 +41,8 @@ describe('VueAccueil', () => {
     const titre = screen.getByRole('heading', { level: 1 })
     const heros = titre.closest('section')!
     expect(titre.parentElement).toHaveClass('items-center', 'text-center')
-    // La photo passe sous la barre flottante : le texte lui laisse la place.
-    expect(titre.closest('.marges')!.className).toMatch(/pt-\[calc\(var\(--sous-barre\)/)
+    // La barre couvre le haut de l’écran : le texte lui laisse la place.
+    expect(titre.closest('.marges')!.className).toMatch(/pt-\[calc\(var\(--barre\)/)
     expect(within(heros).queryByText('Un projet ?')).toBeNull()
     const bouton = within(heros).getByRole('link', { name: 'Être rappelé' })
     expect(bouton).toHaveAttribute('href', '#rappel')

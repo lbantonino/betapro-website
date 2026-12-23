@@ -1,32 +1,21 @@
 import { expect, test } from '@playwright/test'
 
-/* La barre noire du haut, le centrage et le 9e élément « Un autre
+/* La barre du haut, le centrage et le 9e élément « Un autre
    projet ? », vérifiés dans un vrai navigateur, sur ordinateur et sur
    téléphone : ce que les tests de composants ne voient pas (styles
    calculés, positions, clics à travers la barre). */
 
-test('la barre, noire et sans contour, reste en place : collée en haut sur téléphone, flottante sur ordinateur', async ({
-  page,
-  isMobile,
-}) => {
+const NOIR = 'rgb(0, 0, 0)'
+const ROUGE = 'rgb(162, 51, 51)'
+
+test('la barre est collée en haut, d’un bord à l’autre, et le reste après défilement', async ({ page, isMobile }) => {
   await page.goto('/fr')
   const barre = page.locator('[data-barre]')
-  const largeur = page.viewportSize()!.width
-  const mesurer = async () => {
-    const b = (await barre.boundingBox())!
-    const style = await barre.evaluate((e) => {
-      const s = getComputedStyle(e)
-      return { fond: s.backgroundColor, contour: s.borderTopWidth, coins: s.borderTopLeftRadius }
-    })
-    return { haut: b.y, gauche: b.x, droite: largeur - b.x - b.width, hauteur: b.height, ...style }
-  }
-  const attendu = isMobile
-    ? { haut: 0, gauche: 0, droite: 0, hauteur: 60, coins: '0px' }
-    : { haut: 16, gauche: 56, droite: 56, hauteur: 84, coins: '10px' }
-  expect(await mesurer()).toEqual({ ...attendu, fond: 'rgb(0, 0, 0)', contour: '0px' })
+  const attendu = { x: 0, y: 0, width: await page.evaluate(() => document.documentElement.clientWidth), height: isMobile ? 60 : 84 }
+  expect(await barre.boundingBox()).toEqual(attendu)
   await page.mouse.wheel(0, 1500)
   await expect.poll(async () => (await page.evaluate(() => window.scrollY)) > 500).toBe(true)
-  expect(await mesurer()).toEqual({ ...attendu, fond: 'rgb(0, 0, 0)', contour: '0px' })
+  expect(await barre.boundingBox()).toEqual(attendu)
   if (isMobile) await expect(page.getByRole('button', { name: 'Ouvrir le menu' })).toBeVisible()
   else
     await expect(
@@ -34,14 +23,45 @@ test('la barre, noire et sans contour, reste en place : collée en haut sur tél
     ).toBeVisible()
 })
 
-test('la photo du haut de page commence sous la barre collée, ou tout en haut sous la barre flottante', async ({
+test('sur ordinateur, la barre devient rouge sur le fond noir et redevient noire sur la photo ; sur téléphone, elle reste noire', async ({
   page,
   isMobile,
 }) => {
+  await page.goto('/fr')
+  const barre = page.locator('[data-barre]')
+  await expect(barre).toHaveCSS('background-color', NOIR)
+  // Juste avant que la photo ne quitte la barre, puis juste après.
+  const bas = await page.locator('[data-haut-photo]').evaluate((e) => e.getBoundingClientRect().bottom)
+  const hauteur = isMobile ? 60 : 84
+  await page.evaluate((y) => window.scrollTo(0, y), bas - hauteur - 20)
+  await page.waitForTimeout(500)
+  await expect(barre).toHaveCSS('background-color', NOIR)
+  await page.evaluate((y) => window.scrollTo(0, y), bas - hauteur + 20)
+  await page.waitForTimeout(500)
+  await expect(barre).toHaveCSS('background-color', isMobile ? NOIR : ROUGE)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(barre).toHaveCSS('background-color', NOIR)
+})
+
+test('la couleur de la barre suit quand on change de page', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'barre rouge sur ordinateur seulement')
+  const barre = page.locator('[data-barre]')
+  await page.goto('/fr/mentions-legales')
+  await expect(barre).toHaveCSS('background-color', ROUGE)
+  const menu = page.getByRole('navigation', { name: 'Menu principal' })
+  await menu.getByRole('link', { name: 'Contact' }).click()
+  await expect(page).toHaveURL(/\/fr\/contact$/)
+  await expect(barre).toHaveCSS('background-color', NOIR)
+  await page.mouse.wheel(0, 3000)
+  await expect(barre).toHaveCSS('background-color', ROUGE)
+  await expect(menu.getByRole('link', { name: 'Contact' })).toHaveCSS('color', NOIR)
+})
+
+test('la photo du haut de page commence sous la barre', async ({ page, isMobile }) => {
   for (const adresse of ['/fr', '/fr/services']) {
     await page.goto(adresse)
     const photo = page.locator('main img').first().locator('..')
-    expect((await photo.boundingBox())!.y).toBe(isMobile ? 60 : 0)
+    expect((await photo.boundingBox())!.y).toBe(isMobile ? 60 : 84)
   }
 })
 

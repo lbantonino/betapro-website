@@ -19,32 +19,32 @@
   --font-texte: var(--font-barlow), Arial, sans-serif;
 }
 
-/* La barre noire du haut. Sur téléphone, elle est collée en haut de
-   l'écran, d'un bord à l'autre ; dès la tablette, elle flotte au-dessus de
-   la page, détachée des bords. --barre, sa hauteur ; --ecart-barre,
-   l'espace au-dessus d'elle ; --sous-barre, du haut de l'écran jusque sous
-   la barre : les hauts de page, les ancres et les panneaux qui s'ouvrent
-   depuis la barre le reprennent. --haut-photo, où commence la photo d'un
-   haut de page : sous la barre collée, pour ne rien en cacher, ou tout en
-   haut quand la barre flotte dessus. */
+/* La barre du haut, collée en haut de l'écran, d'un bord à l'autre.
+   --barre, sa hauteur : les hauts de page, les ancres et les panneaux qui
+   s'ouvrent depuis la barre la reprennent. */
 :root {
   --barre: 60px;
-  --ecart-barre: 0px;
-  --sous-barre: calc(var(--ecart-barre) + var(--barre));
-  --haut-photo: var(--barre);
 }
 @media (min-width: 48rem) {
   :root {
     --barre: 84px;
-    --ecart-barre: 16px;
-    --haut-photo: 0px;
+  }
+}
+
+/* « barre-rouge: », ce qui change dans la barre quand elle devient rouge,
+   sur le fond noir de la page (CadreEntete). Jamais sur téléphone. */
+@custom-variant barre-rouge {
+  @media (min-width: 48rem) {
+    [data-entete][data-fond='rouge'] & {
+      @slot;
+    }
   }
 }
 
 html {
   /* La barre reste en haut : une ancre (#rappel, #devis) s'arrête juste en
      dessous. */
-  scroll-padding-top: calc(var(--sous-barre) + 24px);
+  scroll-padding-top: calc(var(--barre) + 24px);
   background: var(--color-noir);
   color: var(--color-texte);
   font-family: var(--font-texte);
@@ -240,7 +240,7 @@ select.champ option {
 }
 @keyframes derouler-noir {
   from {
-    clip-path: inset(0 0 calc(100% - var(--sous-barre) - 16px) 0);
+    clip-path: inset(0 0 calc(100% - var(--barre) - 16px) 0);
   }
   to {
     clip-path: inset(0);

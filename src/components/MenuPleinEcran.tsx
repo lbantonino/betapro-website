@@ -69,7 +69,7 @@ export function MenuPleinEcran({ langue, liens, courante, vignettes, langues }: 
         }}
         className="menu-plein pointer-events-auto fixed inset-0 -z-10 overflow-y-auto overscroll-contain bg-noir"
       >
-        <div className="marges pt-[calc(var(--sous-barre)+28px)] pb-12 md:pt-[calc(var(--sous-barre)+40px)]">
+        <div className="marges pt-[calc(var(--barre)+28px)] pb-12 md:pt-[calc(var(--barre)+40px)]">
           <div className="conteneur grid grid-cols-1 gap-8 md:gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-x-16">
             <nav aria-label={t.menu.navigation}>
               <ul className="m-0 list-none p-0">
