@@ -13,6 +13,8 @@ import { partiesBruxelles } from '@/lib/temps'
 export type DependancesEntretien = {
   depot: DepotDemandes
   limites: StockageJson
+  /** Les magasins des aperçus (demandes et compteurs) : vidés à chaque passage. */
+  essais: StockageJson[]
   expediteur: Expediteur
   supprimerPhotos(idDemande: string): Promise<void>
   /** Les dossiers de photos de devis, avec la date de leur photo la plus récente. */
@@ -41,8 +43,9 @@ const HEURE = 60 * 60 * 1000
 const DELAI_PHOTOS_ORPHELINES = 30 * 24 * HEURE
 /* Netlify coupe une fonction planifiée au bout de 30 secondes. Passé ce
    budget, le ménage s'arrête (le reste attend le mois suivant) pour laisser
-   le temps de vider les compteurs et d'envoyer le point mensuel. */
+   le temps d'envoyer le point mensuel, puis de vider les compteurs. */
 const BUDGET = 20 * 1000
+const BUDGET_COMPTEURS = 27 * 1000
 /* L'API d'administration de Cloudinary efface 100 photos au plus par appel. */
 const TAILLE_LOT = 100
 
@@ -200,13 +203,31 @@ async function menageAdmin(deps: DependancesEntretien, horsBudget: Budget): Prom
   return photosEffacees
 }
 
+/* Les compteurs anti-abus périmés, et tout ce qu'ont laissé les aperçus.
+   Après une attaque, ils peuvent être très nombreux : l'effacement va par
+   paquets, et s'arrête avant que Netlify ne coupe la fonction. */
+async function viderCompteurs(deps: DependancesEntretien, tempsEcoule: Budget): Promise<void> {
+  const vider = async (magasin: StockageJson, cles: string[]) => {
+    for (let i = 0; i < cles.length && !tempsEcoule(); i += 20) {
+      await Promise.all(cles.slice(i, i + 20).map((cle) => magasin.supprimer(cle)))
+    }
+  }
+  try {
+    const seuil = tranche(new Date(deps.maintenant.getTime() - 2 * HEURE))
+    await vider(deps.limites, (await deps.limites.lister('limites/')).filter((cle) => cle.split('/')[1] < seuil))
+    for (const magasin of deps.essais) await vider(magasin, await magasin.lister(''))
+  } catch (e) {
+    console.error('Compteurs non vidés, nouvel essai le mois prochain.', e)
+  }
+}
+
 /* Lancé le 1er de chaque mois : efface les demandes reçues il y a plus de
    12 mois (et les photos des devis), les photos de devis jamais envoyés,
-   vide les compteurs anti-abus périmés, fait le ménage de l'admin
-   (corbeille, photos remplacées, sessions expirées), puis envoie le point du mois
-   écoulé. Cet e-mail part même sans demande, et même quand le budget de
-   temps a coupé le ménage : il garde le compte Brevo actif et prouve que le
-   site tourne. */
+   fait le ménage de l'admin (corbeille, photos remplacées, sessions
+   expirées), envoie le point du mois écoulé, puis vide les compteurs
+   anti-abus périmés. Cet e-mail part même sans demande, et même quand le
+   budget de temps a coupé le ménage : il garde le compte Brevo actif et
+   prouve que le site tourne. */
 export async function entretienMensuel(deps: DependancesEntretien): Promise<{
   effacees: number
   demandesDuMois: number
@@ -275,27 +296,26 @@ export async function entretienMensuel(deps: DependancesEntretien): Promise<{
 
   const photosEffacees = await menageAdmin(deps, horsBudget)
 
-  const seuil = tranche(new Date(deps.maintenant.getTime() - 2 * HEURE))
-  for (const cle of await deps.limites.lister('limites/')) {
-    if (cle.split('/')[1] < seuil) await deps.limites.supprimer(cle)
-  }
-
   const demandesDuMois = rappels + devis
-  if (deps.emailSurveillance) {
-    await deps.expediteur.envoyer(
-      messageSurveillance(deps.emailSurveillance, {
-        mois: moisPrecedent,
-        demandes: demandesDuMois,
-        rappels,
-        devis,
-        effacees,
-        photosOrphelines,
-        emailsEnAttente,
-        photosEffacees,
-      }),
-    )
-  } else {
-    console.warn("EMAIL_SURVEILLANCE n'est pas configuré : pas de point mensuel envoyé.")
+  try {
+    if (deps.emailSurveillance) {
+      await deps.expediteur.envoyer(
+        messageSurveillance(deps.emailSurveillance, {
+          mois: moisPrecedent,
+          demandes: demandesDuMois,
+          rappels,
+          devis,
+          effacees,
+          photosOrphelines,
+          emailsEnAttente,
+          photosEffacees,
+        }),
+      )
+    } else {
+      console.warn("EMAIL_SURVEILLANCE n'est pas configuré : pas de point mensuel envoyé.")
+    }
+  } finally {
+    await viderCompteurs(deps, () => horloge() - debut > BUDGET_COMPTEURS)
   }
   return { effacees, demandesDuMois, photosOrphelines, emailsEnAttente, photosEffacees }
 }

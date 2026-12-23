@@ -7,7 +7,7 @@ import { exigerSession } from '@/lib/admin/serveur'
 import { chercherRealisations } from '@/lib/photos/chercher'
 import { photosDemoAffichees } from '@/lib/photos/selection'
 import { lireChoix } from '@/lib/photosSite/choix'
-import { deplacerAction } from '../../../actions-realisations'
+import { deplacerAction } from '../../../../actions-realisations'
 
 /* Les photos du site, ou null si elles n'ont pas pu être lues : la liste des réalisations reste affichée. */
 async function lireChoixOuNull() {

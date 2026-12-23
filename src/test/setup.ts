@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach } from 'vitest'
 
-/* Dans jsdom, un faux Turnstile qui donne son jeton tout de suite, comme
-   la clé de test de Cloudflare. Un test peut le remplacer avec vi.spyOn. */
+/* Dans jsdom, un faux Turnstile qui donne son jeton tout de suite, et un
+   autre à chaque remise à zéro, comme la clé de test de Cloudflare. Un test
+   peut le remplacer avec vi.spyOn. */
 if (typeof window !== 'undefined') {
   window.turnstile = {
     render(el) {
@@ -13,7 +14,11 @@ if (typeof window !== 'undefined') {
       el.appendChild(champ)
       return 'widget-de-test'
     },
-    reset: () => undefined,
+    reset() {
+      document.querySelectorAll<HTMLInputElement>('input[name="cf-turnstile-response"]').forEach((champ) => {
+        champ.value = 'jeton-de-test'
+      })
+    },
     remove: () => undefined,
   }
 }

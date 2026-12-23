@@ -11,7 +11,7 @@ export const metadata: Metadata = {
    en français et dans le cadre de l'admin, jamais la page 404 anglaise de Next. */
 export default function Introuvable() {
   return (
-    <CadreAdmin>
+    <CadreAdmin interieur>
       <Titre grand={false}>Cette page n&apos;existe pas.</Titre>
       <Link href="/admin" className={`${classeBoutonPlein} no-underline`}>
         Retour au menu

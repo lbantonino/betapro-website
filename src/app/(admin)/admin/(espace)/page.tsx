@@ -6,14 +6,11 @@ import { personnesAutorisees } from '@/lib/admin/personnes'
 import { dependancesAcces, exigerSession } from '@/lib/admin/serveur'
 import { chercherRealisations } from '@/lib/photos/chercher'
 import { galerieAffichee, photosDemoAffichees, photosVisibles, trierPhotos } from '@/lib/photos/selection'
-import { urlImage } from '@/lib/photos/url'
 import { fusionnerImages, lireChoix } from '@/lib/photosSite/choix'
-import { couperToutAction, deconnecterAction, rouvrirAccesAction } from './actions-acces'
+import { couperToutAction, deconnecterAction, rouvrirAccesAction } from '../actions-acces'
 
 /* L'accueil de l'admin. Toujours lu à neuf : l'admin ne passe jamais par le
    cache du site public. */
-const vignette = (publicId: string) => urlImage(publicId, { largeur: 80, hauteur: 80 })
-
 export default async function PageAccueil() {
   const session = await exigerSession()
   const d = dependancesAcces()
@@ -41,7 +38,7 @@ export default async function PageAccueil() {
   /* « Sur le site » : ce que la page Réalisations montre vraiment (rien sous 4 photos). */
   const surLeSite = aGarder && galerieAffichee(photosVisibles(aGarder, { demoVisibles: photosDemoAffichees() }))
   const images = choix && fusionnerImages(choix)
-  const vignettes = (cles: CleImage[]) => (images ? cles.map((c) => vignette(images[c].publicId)) : [])
+  const vignettes = (cles: CleImage[]) => (images ? cles.map((c) => images[c].publicId) : [])
 
   return (
     <AccueilAdmin
@@ -50,7 +47,7 @@ export default async function PageAccueil() {
       prenomClient={personnesAutorisees().find((p) => p.role === 'client')?.prenom ?? 'du client'}
       expireLe={session.expireLe}
       galerie={
-        galerie && surLeSite && { nb: galerie.length, surLeSite: surLeSite.length, vignettes: galerie.slice(0, 3).map((p) => vignette(p.publicId)) }
+        galerie && surLeSite && { nb: galerie.length, surLeSite: surLeSite.length, vignettes: galerie.slice(0, 3).map((p) => p.publicId) }
       }
       vignettesSite={
         images && {

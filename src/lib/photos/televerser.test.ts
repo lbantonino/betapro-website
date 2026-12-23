@@ -10,6 +10,7 @@ const sig: SignatureEnvoi = {
   dossier: 'betapro/demandes/x',
   type: 'authenticated',
   formats: 'jpg,jpeg,png',
+  transformation: 'c_limit,fl_force_strip',
 }
 const f = new File(['x'], 'a.jpg', { type: 'image/jpeg' })
 
@@ -28,7 +29,16 @@ describe('televerserPhoto', () => {
       folder: 'betapro/demandes/x',
       type: 'authenticated',
       allowed_formats: 'jpg,jpeg,png',
+      transformation: 'c_limit,fl_force_strip',
     })
+  })
+
+  it('envoie le nom imposé par la signature, sans jamais remplacer une photo', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ public_id: 'betapro/demandes/x/photo-1' }))
+    await televerserPhoto(f, { ...sig, publicId: 'photo-1' }, fetcher)
+    const corps = fetcher.mock.calls[0][1]!.body as FormData
+    expect(corps.get('public_id')).toBe('photo-1')
+    expect(corps.get('overwrite')).toBe('false')
   })
 
   it('échoue quand Cloudinary refuse ou renvoie une photo hors du dossier', async () => {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { limiteur } from '@/lib/anti-spam/limiteur'
+import { limiteur, plafondDuJour } from '@/lib/anti-spam/limiteur'
 import type { Expediteur, Message } from '@/lib/emails/envoi'
 import { stockageMemoire } from '@/lib/stockage'
 import { depotDemandes } from './depot'
@@ -44,6 +44,7 @@ beforeEach(() => {
     depot: depotDemandes(stockageMemoire()),
     expediteur,
     limiteur: limiteur(stockageMemoire(), 'sel'),
+    plafondAccuses: plafondDuJour(stockageMemoire(), 'accuses', 2),
     verifierJeton: async () => true,
     maintenant: () => new Date('2026-12-21T09:00:00+01:00'),
     emailSalvatore: 'salvatore@example.be',
@@ -68,6 +69,28 @@ describe('traiterDemandeRappel', () => {
 
   it("n'envoie pas de confirmation sans e-mail du client", async () => {
     await traiterDemandeRappel({ ...entreeValide, email: '' }, ip, deps)
+    expect(envoyes.map((m) => m.a)).toEqual(['salvatore@example.be'])
+  })
+
+  it('n’envoie plus d’accusé de réception passé le plafond du jour, mais prévient toujours Salvatore', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    for (let i = 1; i <= 3; i++) {
+      const id = entreeValide.id.slice(0, -1) + i
+      expect(await traiterDemandeRappel({ ...entreeValide, id, email: `client${i}@example.be` }, `9.9.9.${i}`, deps)).toEqual({ etat: 'succes' })
+    }
+    expect(envoyes.map((m) => m.a)).toEqual([
+      'salvatore@example.be',
+      'client1@example.be',
+      'salvatore@example.be',
+      'client2@example.be',
+      'salvatore@example.be',
+    ])
+    expect(await deps.depot.lister()).toHaveLength(3)
+  })
+
+  it('réussit même quand le compteur des accusés de réception ne répond pas', async () => {
+    deps.plafondAccuses = { autoriser: async () => Promise.reject(new Error('magasin en panne')) }
+    expect(await traiterDemandeRappel(entreeValide, ip, deps)).toEqual({ etat: 'succes' })
     expect(envoyes.map((m) => m.a)).toEqual(['salvatore@example.be'])
   })
 

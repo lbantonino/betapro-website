@@ -39,7 +39,7 @@ describe('FormulaireCoordonnees', () => {
   it('montre les valeurs actuelles, numéros à la belge, et les textes d’aide', () => {
     rendre()
     expect(screen.getByLabelText('Téléphone')).toHaveValue('+32 477 49 24 32')
-    expect(screen.getByLabelText('Même numéro que le téléphone')).toBeChecked()
+    expect(screen.getByLabelText('WhatsApp sur le même numéro')).toBeChecked()
     expect(screen.queryByLabelText('WhatsApp')).toBeNull()
     expect(screen.getByLabelText('E-mail affiché')).toHaveValue('betaprosrl@hotmail.com')
     expect(screen.getByText("C'est l'adresse affichée sur le site. Vos demandes de devis arrivent toujours à la même adresse qu'aujourd'hui.")).toBeInTheDocument()
@@ -54,18 +54,18 @@ describe('FormulaireCoordonnees', () => {
   it('décocher « Même numéro » montre WhatsApp, avec son aide ; il est décoché si le numéro diffère', async () => {
     const user = userEvent.setup()
     const { unmount } = rendre()
-    await user.click(screen.getByLabelText('Même numéro que le téléphone'))
+    await user.click(screen.getByLabelText('WhatsApp sur le même numéro'))
     expect(screen.getByLabelText('WhatsApp')).toHaveValue('')
     expect(screen.getByText('Ce numéro doit avoir WhatsApp.')).toBeInTheDocument()
     unmount()
     rendre(actuelles({ whatsappE164: '+32470123456' }))
-    expect(screen.getByLabelText('Même numéro que le téléphone')).not.toBeChecked()
+    expect(screen.getByLabelText('WhatsApp sur le même numéro')).not.toBeChecked()
     expect(screen.getByLabelText('WhatsApp')).toHaveValue('+32 470 12 34 56')
   })
 
   it('sans WhatsApp enregistré, la case est décochée et le champ vide', () => {
     rendre(actuelles({ whatsappE164: null }))
-    expect(screen.getByLabelText('Même numéro que le téléphone')).not.toBeChecked()
+    expect(screen.getByLabelText('WhatsApp sur le même numéro')).not.toBeChecked()
     expect(screen.getByLabelText('WhatsApp')).toHaveValue('')
   })
 
@@ -102,7 +102,7 @@ describe('FormulaireCoordonnees', () => {
   it('un WhatsApp invalide (case décochée) est refusé tout de suite ; vide, il est accepté', async () => {
     const user = userEvent.setup()
     rendre()
-    await user.click(screen.getByLabelText('Même numéro que le téléphone'))
+    await user.click(screen.getByLabelText('WhatsApp sur le même numéro'))
     await user.type(screen.getByLabelText('WhatsApp'), '12')
     await user.click(bouton())
     expect(await screen.findByRole('alert')).toHaveTextContent('Ce numéro WhatsApp n’est pas valable.')

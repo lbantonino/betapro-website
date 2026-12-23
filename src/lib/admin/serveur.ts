@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { cache } from 'react'
 import { limiteur } from '@/lib/anti-spam/limiteur'
 import { verifierTurnstile } from '@/lib/anti-spam/turnstile'
 import { expediteurParDefaut } from '@/lib/emails/envoi'
@@ -18,7 +19,7 @@ import { personnesAutorisees } from './personnes'
 const NOM_COOKIE = 'betapro_admin'
 
 export function dependancesAcces(): DependancesAcces {
-  const limites = stockageParDefaut('limites')
+  const limites = stockageParDefaut(espaceAdmin().magasinLimites)
   return {
     stockage: stockageParDefaut(espaceAdmin().magasin),
     personnes: personnesAutorisees(),
@@ -27,14 +28,18 @@ export function dependancesAcces(): DependancesAcces {
     limiteurEmail: limiteur(limites, `${sel()}:admin-email`, 3),
     verifierJeton: (jeton, ip) => verifierTurnstile(jeton, ip, secretTurnstile()),
     maintenant: () => new Date(),
+    attendre: (ms) => new Promise((r) => setTimeout(r, ms)),
     urlAdmin: urlAdmin(),
   }
 }
 
-export async function sessionCourante(): Promise<Session | null> {
+/* Le gabarit de l'espace et la page demandent la session dans le même
+   affichage : cache() ne la lit qu'une fois. Il ne garde rien d'une requête à
+   l'autre, et une action (hors affichage) la relit toujours. */
+export const sessionCourante = cache(async (): Promise<Session | null> => {
   const cookie = (await cookies()).get(NOM_COOKIE)?.value
   return lireSession(cookie, dependancesAcces())
-}
+})
 
 export async function exigerSession(): Promise<Session> {
   const session = await sessionCourante()

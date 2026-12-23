@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CleImage } from '@/content/images'
@@ -15,6 +15,7 @@ const SIGNATURE: SignatureEnvoi = {
   dossier: 'essai/betapro/site',
   type: 'upload',
   formats: 'jpg',
+  transformation: 'fl_force_strip',
 }
 
 function faux(surcharge: Partial<Envoi> = {}) {
@@ -57,6 +58,82 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
+function deposer(...fichiers: File[]) {
+  const e = createEvent.drop(document.body, { dataTransfer: { files: fichiers, types: ['Files'] } })
+  fireEvent(document.body, e)
+  return e
+}
+
+describe('FormulaireRemplacement, par glisser-déposer', () => {
+  it('prend la première photo lâchée sur la page', async () => {
+    const envoyer = faux()
+    rendre(envoyer)
+    const a = new File(['x'], 'a.jpg', { type: 'image/jpeg' })
+    deposer(new File(['x'], 'note.txt', { type: 'text/plain' }), a, new File(['x'], 'b.jpg', { type: 'image/jpeg' }))
+    expect(await screen.findByRole('button', { name: 'Point important' })).toBeVisible()
+    expect(envoyer.preparer).toHaveBeenCalledTimes(1)
+    expect(envoyer.preparer).toHaveBeenCalledWith(a)
+  })
+
+  it('un fichier qui n’est pas une photo ne s’ouvre pas à la place de l’admin, et le message vient à l’écran, à chaque fois', () => {
+    const vus: Element[] = []
+    Element.prototype.scrollIntoView = function (this: Element) {
+      vus.push(this)
+    }
+    rendre(faux())
+    const pdf = () => new File(['x'], 'devis.pdf', { type: 'application/pdf' })
+    expect(deposer(pdf()).defaultPrevented).toBe(true)
+    expect(screen.getByRole('alert')).toHaveTextContent('Ce fichier n’est pas une photo.')
+    expect(vus).toEqual([screen.getByRole('alert')])
+    deposer(pdf())
+    expect(vus).toHaveLength(2)
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+
+  /* Une photo lourde met une seconde à être prête : pendant ce temps, l'écran montre encore la précédente. */
+  it('une autre photo lâchée puis « Enregistrer » aussitôt : c’est la photo montrée à la fin qui part, jamais la précédente', async () => {
+    const user = userEvent.setup()
+    const seconde = new Blob(['seconde'])
+    let finir: () => void = () => {}
+    const preparer = vi
+      .fn<Envoi['preparer']>()
+      .mockResolvedValueOnce({ etat: 'pret', envoi: new Blob(['premiere']), largeurOrigine: 2400 })
+      .mockImplementationOnce(() => new Promise((r) => (finir = () => r({ etat: 'pret', envoi: seconde, largeurOrigine: 2400 }))))
+    const envoyer = faux({ preparer })
+    rendre(envoyer)
+    await choisir(user)
+    await user.type(await screen.findByLabelText('En une phrase'), 'Maison')
+    const bouton = screen.getByRole('button', { name: 'Enregistrer' })
+
+    deposer(new File(['y'], 'b.jpg', { type: 'image/jpeg' }))
+    await waitFor(() => expect(bouton).toBeDisabled())
+    await user.click(bouton)
+    expect(envoyer.signer).not.toHaveBeenCalled()
+
+    finir()
+    await waitFor(() => expect(bouton).toBeEnabled())
+    await user.click(bouton)
+    await screen.findByText("Enregistré. Sur le site en moins d'une minute.")
+    expect(envoyer.televerser).toHaveBeenCalledTimes(1)
+    expect(envoyer.televerser).toHaveBeenCalledWith(seconde, SIGNATURE)
+  })
+
+  it('l’autre photo est illisible : celle qui est montrée reste enregistrable, même prise dans « mes photos »', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const envoyer = faux({ preparer: vi.fn<Envoi['preparer']>().mockRejectedValueOnce(new Error('illisible')) })
+    const cuisine = { publicId: 'essai/betapro/realisations/cuisine', largeur: 2400, hauteur: 1600, titreFr: 'Cuisine ouverte', titreNl: 'Open keuken', demo: false }
+    rendre(envoyer, 'heros', false, [cuisine], true)
+    await user.click(screen.getByRole('button', { name: /Cuisine ouverte/ }))
+    deposer(new File(['y'], 'b.heic'))
+    expect(await screen.findByText('Un problème est survenu. Réessayez dans un instant.')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await screen.findByText("Enregistré. Sur le site en moins d'une minute.")
+    expect(envoyer.remplacer).toHaveBeenCalledWith('heros', expect.objectContaining({ publicId: cuisine.publicId }))
+  })
+})
+
 describe('FormulaireRemplacement', () => {
   it('« Annuler » ramène à la fiche, en gardant la page d’origine', () => {
     rendre(faux())
@@ -66,7 +143,7 @@ describe('FormulaireRemplacement', () => {
   it('avant le choix d’une photo, seule l’étape 1 est visible', () => {
     rendre(faux())
     expect(screen.getByRole('heading', { name: /Choisissez une photo/ })).toBeVisible()
-    expect(screen.queryByRole('heading', { name: /Touchez le point important/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /le point important/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull()
   })
 
@@ -321,7 +398,7 @@ describe('FormulaireRemplacement', () => {
       const e = faux()
       rendre(e, 'heros', false, [GRANDE, PETITE], true)
       await user.click(screen.getByRole('button', { name: /Cuisine ouverte/ }))
-      expect(await screen.findByRole('heading', { name: /Touchez le point important/ })).toBeVisible()
+      expect(await screen.findByRole('heading', { name: /le point important/ })).toBeVisible()
       expect(screen.getByLabelText('En une phrase')).toHaveValue('Cuisine ouverte')
       await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
       await waitFor(() =>
@@ -335,6 +412,18 @@ describe('FormulaireRemplacement', () => {
       expect(e.signer).not.toHaveBeenCalled()
       expect(e.televerser).not.toHaveBeenCalled()
       expect(e.preparer).not.toHaveBeenCalled()
+    })
+
+    it('après le choix dans une longue grille, la suite vient à l’écran', async () => {
+      const user = userEvent.setup()
+      const defiler = vi.fn()
+      Element.prototype.scrollIntoView = defiler
+      rendre(faux(), 'heros', false, [GRANDE, PETITE], true)
+      expect(defiler).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: /Cuisine ouverte/ }))
+      await waitFor(() => expect(defiler).toHaveBeenCalledTimes(1))
+      expect(within(defiler.mock.instances[0] as unknown as HTMLElement).getByRole('heading', { name: /le point important/ })).toBeVisible()
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
     })
 
     it('on peut passer à l’envoi d’un fichier, qui repart alors à neuf', async () => {

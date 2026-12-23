@@ -8,6 +8,9 @@ import { getStore } from '@netlify/blobs'
 export interface StockageJson {
   lire<T>(cle: string): Promise<T | null>
   ecrire(cle: string, valeur: unknown): Promise<void>
+  /** N'écrit que si la clé n'existe pas. Vrai pour le seul appel qui l'a écrite,
+      même si plusieurs arrivent au même instant. */
+  ecrireSiAbsent(cle: string, valeur: unknown): Promise<boolean>
   lister(prefixe: string): Promise<string[]>
   supprimer(cle: string): Promise<void>
 }
@@ -21,6 +24,11 @@ export function stockageMemoire(): StockageJson {
     },
     async ecrire(cle, valeur) {
       valeurs.set(cle, JSON.stringify(valeur))
+    },
+    async ecrireSiAbsent(cle, valeur) {
+      if (valeurs.has(cle)) return false
+      valeurs.set(cle, JSON.stringify(valeur))
+      return true
     },
     async lister(prefixe) {
       return [...valeurs.keys()].filter((c) => c.startsWith(prefixe)).sort()
@@ -67,6 +75,18 @@ export function stockageFichiers(dossier: string): StockageJson {
       await mkdir(dirname(f), { recursive: true })
       await writeFile(f, JSON.stringify(valeur))
     },
+    async ecrireSiAbsent(cle, valeur) {
+      const f = fichier(cle)
+      await mkdir(dirname(f), { recursive: true })
+      try {
+        /* « wx » : le système refuse d'ouvrir un fichier qui existe déjà. */
+        await writeFile(f, JSON.stringify(valeur), { flag: 'wx' })
+        return true
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'EEXIST') return false
+        throw e
+      }
+    },
     async lister(prefixe) {
       const fichiers = await tousLesFichiers(dossier)
       return fichiers
@@ -97,6 +117,10 @@ export function stockageBlobs(nom: string): StockageJson {
     async ecrire(cle, valeur) {
       await magasin.setJSON(cle, valeur)
     },
+    async ecrireSiAbsent(cle, valeur) {
+      const { modified } = await magasin.setJSON(cle, valeur, { onlyIfNew: true })
+      return modified
+    },
     async lister(prefixe) {
       const { blobs } = await magasin.list({ prefix: prefixe })
       return blobs.map((b) => b.key).sort()
@@ -116,7 +140,9 @@ export function surNetlify(
   return Boolean(global.netlifyBlobsContext || env.NETLIFY_BLOBS_CONTEXT || env.NETLIFY || env.SITE_ID)
 }
 
-export function stockageParDefaut(nom: 'demandes' | 'limites' | 'admin' | 'admin-essai'): StockageJson {
+export type Magasin = 'demandes' | 'limites' | 'admin'
+
+export function stockageParDefaut(nom: Magasin | `${Magasin}-essai`): StockageJson {
   if (surNetlify()) return stockageBlobs(nom)
   return stockageFichiers(join(process.cwd(), '.data', nom))
 }

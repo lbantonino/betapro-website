@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { COORDONNEES_PAR_DEFAUT } from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import type { Resultat } from '@/lib/demandes/traiter'
@@ -16,13 +16,16 @@ const sig = (idDemande: string): SignatureEnvoi => ({
   dossier: `betapro/demandes/${idDemande}`,
   type: 'authenticated',
   formats: 'jpg,png',
+  transformation: 'fl_force_strip',
 })
 
 const photo = (nom: string, taille = 1) => new File([new Uint8Array(taille)], nom, { type: 'image/jpeg' })
 
 function monter() {
   const action = vi.fn<(p: Resultat | null, fd: FormData) => Promise<Resultat>>(async () => ({ etat: 'succes' }))
-  const signer = vi.fn(async (id: string) => sig(id))
+  const signer = vi.fn<(id: string, nombre: number, jeton: string) => Promise<SignatureEnvoi[]>>(async (id, nombre) =>
+    Array.from({ length: nombre }, (_, i) => ({ ...sig(id), publicId: `nom-${i}` })),
+  )
   const televerser = vi.fn(async (f: File, s: SignatureEnvoi) => `${s.dossier}/${f.name.replace('.jpg', '')}`)
   render(<FormulaireDevis langue="fr" coordonnees={COORDONNEES_PAR_DEFAUT} action={action} signer={signer} televerser={televerser} />)
   return { action, signer, televerser }
@@ -39,6 +42,27 @@ async function remplir(user: ReturnType<typeof userEvent.setup>) {
 
 const envoyer = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getByRole('button', { name: 'Demander un devis' }))
+
+/* Un anti-robot fidèle au vrai : chaque jeton ne sert qu'une fois, et le
+   suivant n'arrive qu'après une remise à zéro, un instant plus tard. */
+function vraiAntiRobot() {
+  let champ: HTMLInputElement
+  let numero = 1
+  vi.spyOn(window.turnstile!, 'render').mockImplementation((el) => {
+    champ = document.createElement('input')
+    champ.type = 'hidden'
+    champ.name = 'cf-turnstile-response'
+    champ.value = `jeton-${numero}`
+    el.appendChild(champ)
+    return 'widget'
+  })
+  return vi.spyOn(window.turnstile!, 'reset').mockImplementation(() => {
+    champ.value = ''
+    setTimeout(() => (champ.value = `jeton-${++numero}`), 150)
+  })
+}
+
+afterEach(() => vi.restoreAllMocks())
 
 describe('FormulaireDevis', () => {
   it('refuse une photo trop lourde et plus de 5 photos', async () => {
@@ -58,18 +82,22 @@ describe('FormulaireDevis', () => {
     expect(screen.getAllByRole('button', { name: /^Retirer/ })).toHaveLength(4)
   })
 
-  it("téléverse les photos avec une seule signature, puis envoie leurs identifiants", async () => {
+  it('demande une signature par photo, puis envoie leurs identifiants', async () => {
     const user = userEvent.setup()
     const { action, signer, televerser } = monter()
     await remplir(user)
     await user.upload(screen.getByLabelText('Photos (facultatif)'), [photo('a.jpg'), photo('b.jpg')])
     await envoyer(user)
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
     expect(signer).toHaveBeenCalledTimes(1)
-    expect(televerser).toHaveBeenCalledTimes(2)
+    expect(televerser.mock.calls.map(([f, s]) => [f.name, s.publicId])).toEqual([
+      ['a.jpg', 'nom-0'],
+      ['b.jpg', 'nom-1'],
+    ])
     const fd = action.mock.calls[0][1]
     const id = String(fd.get('id'))
     expect(id).toMatch(/^[0-9a-f-]{36}$/)
-    expect(signer).toHaveBeenCalledWith(id)
+    expect(signer).toHaveBeenCalledWith(id, 2, 'jeton-de-test')
     expect(fd.getAll('photos')).toEqual([`betapro/demandes/${id}/a`, `betapro/demandes/${id}/b`])
     expect(fd.getAll('travaux')).toEqual(['toiture'])
     expect(fd.get('commune')).toBe('Dilbeek')
@@ -79,17 +107,60 @@ describe('FormulaireDevis', () => {
 
   it("garde le formulaire quand une photo n'a pas pu être envoyée", async () => {
     const user = userEvent.setup()
-    const { action, televerser } = monter()
-    televerser.mockRejectedValueOnce(new Error('réseau'))
+    const { action, signer, televerser } = monter()
+    televerser.mockResolvedValueOnce('betapro/demandes/x/a').mockRejectedValueOnce(new Error('réseau'))
     await remplir(user)
-    await user.upload(screen.getByLabelText('Photos (facultatif)'), [photo('a.jpg')])
+    await user.upload(screen.getByLabelText('Photos (facultatif)'), [photo('a.jpg'), photo('b.jpg')])
     await envoyer(user)
     expect(action).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent(TEXTES.fr.erreurs.envoi_photo_echoue)
     expect(screen.getByLabelText('Nom')).toHaveValue('Jean')
     expect(screen.getByRole('checkbox', { name: 'Toiture' })).toBeChecked()
     await envoyer(user)
-    expect(action).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
+    /* Seule la photo qui manque repart, avec une nouvelle signature. */
+    expect(signer.mock.calls.map(([, nombre]) => nombre)).toEqual([2, 1])
+    expect(televerser.mock.calls.map(([f]) => f.name)).toEqual(['a.jpg', 'b.jpg', 'b.jpg'])
+  })
+
+  it('donne un jeton anti-robot pour les photos, puis un autre pour la demande', async () => {
+    const user = userEvent.setup()
+    const remise = vraiAntiRobot()
+    const { action, signer } = monter()
+    await remplir(user)
+    await user.upload(screen.getByLabelText('Photos (facultatif)'), photo('a.jpg'))
+    await envoyer(user)
+    expect(await screen.findByRole('status')).toBeVisible()
+    expect(signer.mock.calls.map(([, , jeton]) => jeton)).toEqual(['jeton-1'])
+    expect(remise).toHaveBeenCalledTimes(1)
+    expect(action.mock.calls[0][1].getAll('cf-turnstile-response')).toEqual(['jeton-2'])
+  })
+
+  it('sans photo, un seul jeton suffit', async () => {
+    const user = userEvent.setup()
+    const remise = vraiAntiRobot()
+    const { action, signer } = monter()
+    await remplir(user)
+    await envoyer(user)
+    expect(await screen.findByRole('status')).toBeVisible()
+    expect(signer).not.toHaveBeenCalled()
+    expect(remise).not.toHaveBeenCalled()
+    expect(action.mock.calls[0][1].getAll('cf-turnstile-response')).toEqual(['jeton-1'])
+  })
+
+  it('après une photo refusée, le nouvel essai repart avec un jeton neuf', async () => {
+    const user = userEvent.setup()
+    vraiAntiRobot()
+    const { action, signer } = monter()
+    signer.mockRejectedValueOnce(new Error('anti_spam'))
+    await remplir(user)
+    await user.upload(screen.getByLabelText('Photos (facultatif)'), photo('a.jpg'))
+    await envoyer(user)
+    expect(screen.getByRole('alert')).toHaveTextContent(TEXTES.fr.erreurs.envoi_photo_echoue)
+    await envoyer(user)
+    expect(await screen.findByRole('status')).toBeVisible()
+    expect(signer.mock.calls.map(([, , jeton]) => jeton)).toEqual(['jeton-1', 'jeton-2'])
+    expect(action.mock.calls[0][1].getAll('cf-turnstile-response')).toEqual(['jeton-3'])
   })
 
   it("montre l'erreur du serveur sur les types de travaux", async () => {

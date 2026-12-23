@@ -24,13 +24,14 @@ export default async function entretien(): Promise<void> {
      travaille donc toujours dans l'espace de production, sans dépendre de
      la variable ESPACE_ADMIN. */
   const espace = espaceAdmin({ ESPACE_ADMIN: 'production' })
-  const limites = stockageParDefaut('limites')
+  const limites = stockageParDefaut(espace.magasinLimites)
   const stockageAdmin = stockageParDefaut(espace.magasin)
   const expediteur = expediteurParDefaut()
 
   const resultat = await entretienMensuel({
-    depot: depotDemandes(stockageParDefaut('demandes')),
+    depot: depotDemandes(stockageParDefaut(espace.magasinDemandes)),
     limites,
+    essais: [stockageParDefaut('demandes-essai'), stockageParDefaut('limites-essai')],
     expediteur,
     supprimerPhotos: supprimerPhotosDevis,
     listerPhotosDevis,
@@ -53,6 +54,7 @@ export default async function entretien(): Promise<void> {
           limiteurEmail: limiteur(limites, 'entretien:admin-email'),
           verifierJeton: async () => false,
           maintenant: () => new Date(),
+          attendre: async () => undefined,
           urlAdmin: urlAdmin(),
         }),
     },

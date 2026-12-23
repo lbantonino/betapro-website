@@ -62,10 +62,14 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
-      /* L'admin ne doit jamais apparaître dans un moteur de recherche. */
+      /* L'admin ne doit jamais apparaître dans un moteur de recherche, ni
+         rester relié à la page d'un autre site qui l'aurait ouvert. */
       {
         source: '/admin/:path*',
-        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+        ],
       },
       {
         source: '/:path*',
@@ -75,6 +79,9 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
           { key: 'Content-Security-Policy', value: CSP },
+          /* Toujours en https, pendant un an après chaque visite. Netlify
+             l'envoie déjà pour netlify.app, pas pour un domaine à nous. */
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
         ],
       },
     ]

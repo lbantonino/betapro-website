@@ -4,7 +4,7 @@ import { dependancesPhotosSite } from '@/lib/admin/dependances'
 import { ecranPrincipal, retourVers } from '@/lib/admin/ecrans'
 import { exigerSession } from '@/lib/admin/serveur'
 import { estCleImage, lireChoix } from '@/lib/photosSite/choix'
-import { revenirAction, texteAltAction } from '../../actions-photos'
+import { revenirAction, texteAltAction } from '../../../actions-photos'
 
 /* La fiche d'une photo fixe. Une clé inconnue donne la page 404 ; ?retour= dit
    vers quel écran revenir (par défaut, le premier qui montre la photo). */

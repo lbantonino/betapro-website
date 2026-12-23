@@ -13,13 +13,13 @@ import type { SignatureEnvoi } from '@/lib/photos/types'
 import { chemin } from '@/lib/routes'
 import { actionSure } from './actionSure'
 import { Champ } from './Champ'
-import { attendreJeton, Turnstile } from './Turnstile'
+import { attendreJeton, CHAMP_JETON, oublierJeton, Turnstile } from './Turnstile'
 
 type Props = {
   coordonnees: Coordonnees
   langue: Langue
   action: (precedent: Resultat | null, fd: FormData) => Promise<Resultat>
-  signer: (idDemande: string) => Promise<SignatureEnvoi>
+  signer: (idDemande: string, nombre: number, jeton: string) => Promise<SignatureEnvoi[]>
   televerser?: (fichier: File, s: SignatureEnvoi) => Promise<string>
 }
 
@@ -28,8 +28,9 @@ const FORMATS = 'image/jpeg,image/png,image/webp,image/heic,image/heif'
 
 /* La demande de devis : coordonnées, commune, types de travaux, description
    et jusqu'à 5 photos. Les photos partent directement du navigateur vers
-   Cloudinary (une signature pour toutes), puis la demande part avec leurs
-   identifiants. */
+   Cloudinary (une signature chacune), puis la demande part avec leurs
+   identifiants. L'anti-robot est vérifié deux fois, avec deux jetons : pour
+   obtenir les signatures, puis pour la demande. */
 export function FormulaireDevis({ langue, coordonnees, action, signer, televerser = televerserPhoto }: Props) {
   const t = TEXTES[langue]
   const f = t.formulaire
@@ -41,6 +42,7 @@ export function FormulaireDevis({ langue, coordonnees, action, signer, televerse
   const [erreurPhotos, setErreurPhotos] = useState<CleErreur | null>(null)
   const [progression, setProgression] = useState<{ fait: number; total: number } | null>(null)
   const [echecPhoto, setEchecPhoto] = useState(false)
+  const [jetonsServis, setJetonsServis] = useState(0)
   const idDemande = useRef<string | null>(null)
   // Une photo déjà envoyée ne repart pas si la demande est corrigée puis renvoyée.
   const envoyees = useRef(new Map<File, string>())
@@ -68,17 +70,21 @@ export function FormulaireDevis({ langue, coordonnees, action, signer, televerse
     setEchecPhoto(false)
   }
 
+  async function jetonDe(formulaire: HTMLFormElement): Promise<string> {
+    setVerification(true)
+    try {
+      return await attendreJeton(formulaire)
+    } finally {
+      setVerification(false)
+    }
+  }
+
   async function soumettre(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const formulaire = e.currentTarget
     setEchecPhoto(false)
     // Le jeton d'abord : sans lui, les photos partiraient pour une demande refusée.
-    setVerification(true)
-    try {
-      await attendreJeton(formulaire)
-    } finally {
-      setVerification(false)
-    }
+    const jeton = await jetonDe(formulaire)
     const fd = new FormData(formulaire)
     idDemande.current ??= crypto.randomUUID()
     fd.set('id', idDemande.current)
@@ -87,9 +93,15 @@ export function FormulaireDevis({ langue, coordonnees, action, signer, televerse
     if (aEnvoyer.length > 0) {
       setProgression({ fait: fichiers.length - aEnvoyer.length, total: fichiers.length })
       try {
-        const signature = await signer(idDemande.current)
-        for (const fichier of aEnvoyer) {
-          envoyees.current.set(fichier, await televerser(fichier, signature))
+        let signatures: SignatureEnvoi[]
+        try {
+          signatures = await signer(idDemande.current, aEnvoyer.length, jeton)
+        } finally {
+          oublierJeton(formulaire)
+          setJetonsServis((n) => n + 1)
+        }
+        for (const [i, fichier] of aEnvoyer.entries()) {
+          envoyees.current.set(fichier, await televerser(fichier, signatures[i]))
           setProgression((p) => (p ? { ...p, fait: p.fait + 1 } : p))
         }
       } catch {
@@ -98,6 +110,7 @@ export function FormulaireDevis({ langue, coordonnees, action, signer, televerse
       } finally {
         setProgression(null)
       }
+      fd.set(CHAMP_JETON, await jetonDe(formulaire))
     }
     for (const fichier of fichiers) fd.append('photos', envoyees.current.get(fichier)!)
     startTransition(() => envoyer(fd))
@@ -269,7 +282,7 @@ export function FormulaireDevis({ langue, coordonnees, action, signer, televerse
 
       </Partie>
 
-      <Turnstile langue={langue} reinitialiser={resultat?.etat === 'refuse' ? resultat : null} />
+      <Turnstile langue={langue} reinitialiser={resultat?.etat === 'refuse' ? resultat : null} servis={jetonsServis} />
 
       {progression && (
         <div className="col-span-full">

@@ -10,7 +10,7 @@ import { photosDemoAffichees } from '@/lib/photos/selection'
 import { lireChoix } from '@/lib/photosSite/choix'
 import { EMPLACEMENTS, emplacementsDe, publicIdsUtilises } from '@/lib/photosSite/emplacements'
 import { stockageParDefaut } from '@/lib/stockage'
-import { changerPublicationAction, corbeilleAction, modifierAction, restaurerAction } from '../../actions-realisations'
+import { changerPublicationAction, corbeilleAction, modifierAction, restaurerAction } from '../../../actions-realisations'
 
 /* La fiche d'une réalisation. Un nom inconnu donne la page 404 ; une photo à la
    corbeille montre l'écran de la corbeille, avec « Restaurer ». ?retour= dit vers

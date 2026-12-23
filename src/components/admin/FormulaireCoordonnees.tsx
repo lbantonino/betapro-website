@@ -9,6 +9,7 @@ import type { ResultatCoordonnees, SaisieCoordonnees } from '@/lib/coordonnees/e
 import { formaterTelephone, telephoneBelge } from '@/lib/telephone'
 import { classeBoutonPlein } from './CadreAdmin'
 import { EnteteAdmin } from './EnteteAdmin'
+import { classeEcran } from './gabarits'
 
 /* Les coordonnées affichées aujourd'hui sur le site, et l'état du néerlandais des horaires. */
 export type Actuelles = Coordonnees & { horairesNlAVerifier: boolean }
@@ -120,13 +121,13 @@ export function FormulaireCoordonnees({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">
+    <div className={classeEcran}>
       <EnteteAdmin retour={retour} />
 
-      <main className="flex flex-col gap-6 px-5 pt-6 pb-9">
+      <main className="flex flex-col gap-6 px-5 pt-6 pb-9 lg:max-w-[1040px] lg:gap-10 lg:p-0">
         <div className="flex flex-col gap-1.5">
-          <h1 className="titre m-0 text-[34px] leading-[1.05]">Mes coordonnées</h1>
-          <p className="m-0 text-[15px] leading-[1.45] text-texte">Ce que les clients voient sur le site : téléphone, e-mail, adresse et horaires.</p>
+          <h1 className="titre m-0 text-[34px] leading-[1.05] lg:text-[44px]">Mes coordonnées</h1>
+          <p className="m-0 text-[15px] leading-[1.45] text-texte lg:text-base">Ce que les clients voient sur le site : téléphone, e-mail, adresse et horaires.</p>
         </div>
 
         <form
@@ -135,82 +136,86 @@ export function FormulaireCoordonnees({
             e.preventDefault()
             void valider()
           }}
-          className="flex flex-col gap-5"
+          className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12 lg:gap-y-9"
         >
-          <Champ id="telephone" label="Téléphone">
-            <input id="telephone" type="tel" inputMode="tel" autoComplete="off" value={telephone} onChange={modifier(setTelephone)} className={classeChamp} />
-          </Champ>
-
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-medium text-white">
-            <input
-              type="checkbox"
-              checked={meme}
-              onChange={(e) => {
-                setMeme(e.target.checked)
-                setEnregistre(false)
-              }}
-              className="size-5 accent-rouge"
-            />
-            Même numéro que le téléphone
-          </label>
-
-          {!meme && (
-            <Champ id="whatsapp" label="WhatsApp" aide="Ce numéro doit avoir WhatsApp.">
-              <input id="whatsapp" type="tel" inputMode="tel" autoComplete="off" value={whatsapp} onChange={modifier(setWhatsapp)} className={classeChamp} />
+          <div className="flex flex-col gap-5">
+            <Champ id="telephone" label="Téléphone">
+              <input id="telephone" type="tel" inputMode="tel" autoComplete="off" value={telephone} onChange={modifier(setTelephone)} className={classeChamp} />
             </Champ>
-          )}
 
-          <Champ
-            id="email"
-            label="E-mail affiché"
-            aide="C'est l'adresse affichée sur le site. Vos demandes de devis arrivent toujours à la même adresse qu'aujourd'hui."
-          >
-            <input id="email" type="email" inputMode="email" autoComplete="off" value={email} onChange={modifier(setEmail)} className={classeChamp} />
-          </Champ>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-medium text-white">
+              <input
+                type="checkbox"
+                checked={meme}
+                onChange={(e) => {
+                  setMeme(e.target.checked)
+                  setEnregistre(false)
+                }}
+                className="size-5 flex-none accent-rouge"
+              />
+              WhatsApp sur le même numéro
+            </label>
 
-          <Champ id="adresse" label="Rue et numéro">
-            <input id="adresse" type="text" autoComplete="off" value={adresse} onChange={modifier(setAdresse)} className={classeChamp} />
-          </Champ>
+            {!meme && (
+              <Champ id="whatsapp" label="WhatsApp" aide="Ce numéro doit avoir WhatsApp.">
+                <input id="whatsapp" type="tel" inputMode="tel" autoComplete="off" value={whatsapp} onChange={modifier(setWhatsapp)} className={classeChamp} />
+              </Champ>
+            )}
 
-          <div className="grid grid-cols-[120px_1fr] gap-3">
-            <Champ id="code-postal" label="Code postal">
-              <input id="code-postal" type="text" inputMode="numeric" autoComplete="off" value={codePostal} onChange={modifier(setCodePostal)} className={classeChamp} />
-            </Champ>
-            <Champ id="commune" label="Commune">
-              <input id="commune" type="text" autoComplete="off" value={commune} onChange={modifier(setCommune)} className={classeChamp} />
+            <Champ
+              id="email"
+              label="E-mail affiché"
+              aide="C'est l'adresse affichée sur le site. Vos demandes de devis arrivent toujours à la même adresse qu'aujourd'hui."
+            >
+              <input id="email" type="email" inputMode="email" autoComplete="off" value={email} onChange={modifier(setEmail)} className={classeChamp} />
             </Champ>
           </div>
 
-          <Champ id="horaires-fr" label="Horaires">
-            <input id="horaires-fr" type="text" autoComplete="off" value={horairesFr} onChange={modifier(setHorairesFr)} className={classeChamp} />
-          </Champ>
+          <div className="flex flex-col gap-5">
+            <Champ id="adresse" label="Rue et numéro">
+              <input id="adresse" type="text" autoComplete="off" value={adresse} onChange={modifier(setAdresse)} className={classeChamp} />
+            </Champ>
 
-          <Champ
-            id="horaires-nl"
-            label="Horaires en néerlandais"
-            aide={
-              traductionEpuisee
-                ? 'La traduction automatique n’est plus disponible : écrivez aussi les horaires en néerlandais.'
-                : 'Si vous changez les horaires et pas cette ligne, elle est traduite toute seule.'
-            }
-          >
-            <input
+            <div className="grid grid-cols-[120px_1fr] gap-3">
+              <Champ id="code-postal" label="Code postal">
+                <input id="code-postal" type="text" inputMode="numeric" autoComplete="off" value={codePostal} onChange={modifier(setCodePostal)} className={classeChamp} />
+              </Champ>
+              <Champ id="commune" label="Commune">
+                <input id="commune" type="text" autoComplete="off" value={commune} onChange={modifier(setCommune)} className={classeChamp} />
+              </Champ>
+            </div>
+
+            <Champ id="horaires-fr" label="Horaires">
+              <input id="horaires-fr" type="text" autoComplete="off" value={horairesFr} onChange={modifier(setHorairesFr)} className={classeChamp} />
+            </Champ>
+
+            <Champ
               id="horaires-nl"
-              type="text"
-              autoComplete="off"
-              value={horairesNl}
-              onChange={(e) => {
-                setNlSaisi(e.target.value)
-                setEnregistre(false)
-              }}
-              className={classeChamp}
-            />
-            {actuelles.horairesNlAVerifier && (
-              <p className="m-0 text-sm font-medium text-[#f2c14e]">Traduction à vérifier</p>
-            )}
-          </Champ>
+              label="Horaires en néerlandais"
+              aide={
+                traductionEpuisee
+                  ? 'La traduction automatique n’est plus disponible : écrivez aussi les horaires en néerlandais.'
+                  : 'Si vous changez les horaires et pas cette ligne, elle est traduite toute seule.'
+              }
+            >
+              <input
+                id="horaires-nl"
+                type="text"
+                autoComplete="off"
+                value={horairesNl}
+                onChange={(e) => {
+                  setNlSaisi(e.target.value)
+                  setEnregistre(false)
+                }}
+                className={classeChamp}
+              />
+              {actuelles.horairesNlAVerifier && (
+                <p className="m-0 text-sm font-medium text-[#f2c14e]">Traduction à vérifier</p>
+              )}
+            </Champ>
+          </div>
 
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 lg:col-span-2 lg:flex-row lg:items-center lg:gap-6 lg:border-t lg:border-bordure lg:pt-7">
             {erreur === 'session' && (
               <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
                 Votre session a expiré.{' '}
@@ -224,7 +229,7 @@ export function FormulaireCoordonnees({
                 {erreur}
               </p>
             )}
-            <button type="submit" disabled={enCours} className={classeBoutonPlein}>
+            <button type="submit" disabled={enCours} className={`${classeBoutonPlein} lg:order-first lg:w-[240px] lg:flex-none`}>
               Enregistrer
             </button>
             {enregistre && (

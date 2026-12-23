@@ -18,7 +18,7 @@ export function FiltreMetier({ filtre, chemin }: { filtre: MetierId | null; chem
         name="metier"
         value={filtre ?? ''}
         onChange={(e) => router.push(e.target.value ? `${chemin}?metier=${e.target.value}` : chemin)}
-        className={`min-h-[50px] w-full cursor-pointer appearance-none rounded-coin border border-bordure-champ bg-[#0e0d0d] bg-[url("data:image/svg+xml,%3Csvg_xmlns='http://www.w3.org/2000/svg'_width='14'_height='14'_viewBox='0_0_14_14'_fill='none'_stroke='%23ffffff'_stroke-width='1.8'_stroke-linecap='round'_stroke-linejoin='round'%3E%3Cpath_d='M3_5.25_7_9.25l4-4'/%3E%3C/svg%3E")] bg-[position:right_16px_center] bg-no-repeat pr-11 pl-3.5 text-base text-white focus:border-white focus:outline-none`}
+        className={`min-h-[50px] w-full fleche rounded-coin border border-bordure-champ bg-[#0e0d0d] pl-3.5 text-base text-white focus:border-white focus:outline-none`}
       >
         <option value="">Tous les métiers</option>
         {METIERS.map((m) => (

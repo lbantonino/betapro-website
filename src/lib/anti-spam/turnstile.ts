@@ -1,14 +1,14 @@
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
 
-/* La vérification côté serveur du jeton Cloudflare Turnstile. Une erreur
-   réseau ou une réponse illisible vaut un refus. */
+/* La vérification côté serveur du jeton Cloudflare Turnstile. Une clé
+   absente, une erreur réseau ou une réponse illisible vaut un refus. */
 export async function verifierTurnstile(
   jeton: string,
   ip: string | null,
   secret: string,
   fetcher: Fetcher = fetch,
 ): Promise<boolean> {
-  if (!jeton) return false
+  if (!jeton || !secret) return false
   try {
     const reponse = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',

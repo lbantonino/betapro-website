@@ -6,6 +6,7 @@ import { chantiersAffiches, photosVisibles } from '@/lib/photos/selection'
 import type { Photo } from '@/lib/photos/types'
 import { urlImage } from '@/lib/photos/url'
 import type { ChoixPhoto } from '@/lib/photosSite/choix'
+import { classeCartePhoto, classeTexteCarte } from '../gabarits'
 import { LignePhotoFixe } from '../LignePhotoFixe'
 import { SectionAdmin } from '../SectionAdmin'
 import { CadreEcran, classeCarte, Fleche, pluriel } from './CadreEcran'
@@ -20,21 +21,33 @@ export function EcranServices({ choix, photos, demoVisibles }: { choix: Choix; p
   return (
     <CadreEcran retour={retourVers('menu', 'menu')} titre="Services">
       <SectionAdmin titre="Haut de page">
-        <LignePhotoFixe cle="services" choix={choix.services} ecran="services" />
+        <LignePhotoFixe cle="services" choix={choix.services} ecran="services" large />
       </SectionAdmin>
-      <SectionAdmin titre="Les services">
+      <SectionAdmin titre="Les services" grille>
         {METIERS.map((m) => {
           const publicId = choix[m.image]?.publicId ?? IMAGES[m.image].publicId
           const n = visibles ? chantiersAffiches(visibles, m.id).length : undefined
           return (
-            <Link key={m.id} href={cheminEcran(ecranDuService(m.id))} className={classeCarte}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- vignette Cloudinary de l'admin */}
-              <img src={urlImage(publicId, { largeur: 112, hauteur: 112 })} alt="" width={56} height={56} className="size-14 flex-none rounded-[4px] object-cover" />
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-base leading-tight font-semibold">{m.nom.fr}</span>
+            <Link key={m.id} href={cheminEcran(ecranDuService(m.id))} className={`${classeCarte} ${classeCartePhoto}`}>
+              <picture className="contents">
+                <source
+                  className="hidden"
+                  media="(min-width: 1024px)"
+                  srcSet={`${urlImage(publicId, { largeur: 360, hauteur: 270 })} 1x, ${urlImage(publicId, { largeur: 720, hauteur: 540 })} 2x`}
+                />
+                <img
+                  src={urlImage(publicId, { largeur: 112, hauteur: 112 })}
+                  alt=""
+                  width={56}
+                  height={56}
+                  className="size-14 flex-none rounded-[4px] object-cover lg:aspect-[4/3] lg:h-auto lg:w-full lg:rounded-none"
+                />
+              </picture>
+              <span className={`flex min-w-0 flex-1 flex-col gap-1 ${classeTexteCarte}`}>
+                <span className="text-base leading-tight font-semibold lg:text-[17px]">{m.nom.fr}</span>
                 {n !== undefined && <span className="text-sm text-texte-2">{`${pluriel(n, 'réalisation')} sur la page`}</span>}
               </span>
-              <Fleche />
+              <Fleche className="lg:hidden" />
             </Link>
           )
         })}

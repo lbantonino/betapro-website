@@ -1,14 +1,16 @@
-/* L'espace dans lequel l'admin travaille. En production (site en ligne),
-   il écrit dans les vrais dossiers Cloudinary ; partout ailleurs (local,
-   aperçus Netlify), dans un espace d'essai séparé, pour ne jamais toucher
-   au vrai site en testant. Les photos par défaut (IMAGES, dans
-   betapro/site) servent aux deux espaces. */
+/* L'espace dans lequel le site travaille. En production (site en ligne),
+   il écrit dans les vrais dossiers Cloudinary et les vrais magasins ; partout
+   ailleurs (local, aperçus Netlify), dans un espace d'essai séparé, pour ne
+   jamais toucher au vrai site ni aux vraies demandes en testant. Les photos
+   par défaut (IMAGES, dans betapro/site) servent aux deux espaces. */
 export type Espace = {
   nom: 'production' | 'essai'
   dossierRealisations: string
   dossierSite: string
   etiquetteRealisation: string
   magasin: 'admin' | 'admin-essai'
+  magasinDemandes: 'demandes' | 'demandes-essai'
+  magasinLimites: 'limites' | 'limites-essai'
 }
 
 /* Par défaut, on écrit « process.env.ESPACE_ADMIN » en toutes lettres :
@@ -24,6 +26,8 @@ export function espaceAdmin(env: Record<string, string | undefined> = { ESPACE_A
       dossierSite: 'betapro/site',
       etiquetteRealisation: 'realisation',
       magasin: 'admin',
+      magasinDemandes: 'demandes',
+      magasinLimites: 'limites',
     }
   }
   return {
@@ -32,5 +36,7 @@ export function espaceAdmin(env: Record<string, string | undefined> = { ESPACE_A
     dossierSite: 'essai/betapro/site',
     etiquetteRealisation: 'essai-realisation',
     magasin: 'admin-essai',
+    magasinDemandes: 'demandes-essai',
+    magasinLimites: 'limites-essai',
   }
 }
