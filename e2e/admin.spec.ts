@@ -206,6 +206,19 @@ test('la colonne de navigation : toujours entière sur ordinateur, absente du t�
   await expect(lien('Corbeille')).toHaveAttribute('aria-current', 'page')
 })
 
+test('sur un écran très large, la colonne de navigation reste à côté des photos', async ({ page, context, isMobile }) => {
+  test.skip(Boolean(isMobile), 'Un écran très large : sur ordinateur seulement.')
+  await page.setViewportSize({ width: 3440, height: 1288 })
+  await ouvrirSession(context)
+  await page.goto('/admin/site/accueil')
+  const colonne = (await page.getByRole('complementary').boundingBox())!
+  const titre = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+  expect(titre.x - (colonne.x + colonne.width)).toBeLessThan(200)
+  /* Un écran de 1920 px, lui, garde la colonne au bord. */
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  expect((await page.getByRole('complementary').boundingBox())!.x).toBe(0)
+})
+
 test('une adresse inconnue de l’admin le dit en français, sans perdre la navigation', async ({ page, context, isMobile }) => {
   await ouvrirSession(context)
   const reponse = await page.goto('/admin/photos/inconnue')
