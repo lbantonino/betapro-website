@@ -5,12 +5,16 @@ import { METIERS, metierDepuisSlug, metierParId, type MetierId } from '@/content
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
 import type { Photo as PhotoSite } from '@/lib/photos/types'
+import { MenuFiltre } from './MenuFiltre'
+import { casesMosaique, type Case } from './mosaique'
 import { Photo } from './Photo'
 import { useVisionneuse, Visionneuse } from './Visionneuse'
 
 /* Le filtre vit dans l'adresse (?metier=<slug>) : un lien vers les
-   réalisations d'un métier se partage tel quel. On choisit le métier dans
-   une liste déroulante sur téléphone, avec des étiquettes dès la tablette. */
+   réalisations d'un métier se partage tel quel. On choisit le métier dans une
+   liste déroulante : celle du téléphone, ou MenuFiltre dès la tablette. Les
+   photos forment une mosaïque de tailles variées, dans le style de celle de
+   l'accueil (casesMosaique). */
 const CHANGEMENT_FILTRE = 'betapro:filtre'
 
 function sAbonner(rappel: () => void) {
@@ -25,6 +29,13 @@ function sAbonner(rappel: () => void) {
 const slugDeLAdresse = () => new URLSearchParams(window.location.search).get('metier')
 const aucunSlug = () => null
 
+const COLONNES = { 1: 'md:col-span-1', 2: 'md:col-span-2', 4: 'md:col-span-4' }
+const classeCase = (c: Case) =>
+  `${c.colonnesTelephone === 2 ? 'col-span-2' : 'col-span-1'} ${COLONNES[c.colonnes]} ${c.lignes === 2 ? 'row-span-2' : ''}`
+const LARGEUR_ORDINATEUR = { 1: '25vw', 2: '50vw', 4: '100vw' }
+const taillesPhoto = (c: Case) =>
+  `(min-width: 768px) ${LARGEUR_ORDINATEUR[c.colonnes]}, ${c.colonnesTelephone === 2 ? '100vw' : '50vw'}`
+
 export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[] }) {
   const t = TEXTES[langue].galerie
   const slug = useSyncExternalStore(sAbonner, slugDeLAdresse, aucunSlug)
@@ -34,6 +45,7 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
 
   const metiers = METIERS.filter((m) => photos.some((photo) => photo.metier === m.id))
   const affichees = filtre ? photos.filter((photo) => photo.metier === filtre) : photos
+  const cases = casesMosaique(affichees.length)
 
   function choisir(metier: MetierId | null) {
     const url = new URL(window.location.href)
@@ -43,14 +55,9 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
     window.dispatchEvent(new Event(CHANGEMENT_FILTRE))
   }
 
-  const classeFiltre = (actif: boolean) =>
-    `min-h-11 cursor-pointer rounded-coin border px-4 text-[15px] font-semibold transition-colors ${
-      actif ? 'border-rouge bg-rouge text-white' : 'border-bordure text-texte-2 hover:border-white hover:text-white'
-    }`
-
   return (
     <>
-      {/* Sur téléphone, une liste déroulante plutôt que neuf étiquettes. */}
+      {/* Sur téléphone, la liste du téléphone lui-même. */}
       <div className="mb-8 md:hidden">
         <label htmlFor={idListe} className="mb-2 block text-[15px] text-texte-2">
           {t.filtres}
@@ -70,21 +77,13 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
         </select>
       </div>
 
-      <div role="group" aria-label={t.filtres} className="mb-12 hidden flex-wrap gap-2 md:flex">
-        <button type="button" aria-pressed={!filtre} onClick={() => choisir(null)} className={classeFiltre(!filtre)}>
-          {t.tout}
-        </button>
-        {metiers.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            aria-pressed={filtre === m.id}
-            onClick={() => choisir(m.id)}
-            className={classeFiltre(filtre === m.id)}
-          >
-            {m.nom[langue]}
-          </button>
-        ))}
+      <div className="mb-10 hidden md:block lg:mb-12">
+        <MenuFiltre
+          libelle={t.filtres}
+          options={[{ id: null, nom: t.tout }, ...metiers.map((m) => ({ id: m.id, nom: m.nom[langue] }))]}
+          choisie={filtre}
+          surChoix={choisir}
+        />
       </div>
 
       {affichees.length === 0 ? (
@@ -101,9 +100,11 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        /* « dense », pour le téléphone : quand la grande photo est au milieu
+           du bloc, la petite d'après remonte à côté de la première. */
+        <div className="grid grid-flow-dense auto-rows-[180px] grid-cols-2 gap-3 sm:gap-4 md:auto-rows-[220px] md:grid-cols-4 lg:auto-rows-[300px]">
           {affichees.map((photo, i) => (
-            <figure key={photo.publicId} className="relative m-0 aspect-[4/3] overflow-hidden rounded-coin">
+            <figure key={photo.publicId} className={`relative m-0 overflow-hidden rounded-coin ${classeCase(cases[i])}`}>
               <button
                 type="button"
                 aria-label={`${t.agrandir} ${photo.titre[langue]}`}
@@ -113,13 +114,12 @@ export function Galerie({ langue, photos }: { langue: Langue; photos: PhotoSite[
                 <Photo
                   publicId={photo.publicId}
                   alt=""
-                  ratio={4 / 3}
-                  largeurs={[400, 640, 960]}
-                  sizes="(min-width: 1024px) 33vw, 50vw"
-                  className="h-full w-full object-cover transition-[transform,filter] duration-[600ms] ease-out [filter:grayscale(.15)] group-hover:[filter:grayscale(0)] motion-safe:group-hover:scale-[1.03]"
+                  largeurs={cases[i].colonnes === 1 ? [400, 640, 960] : [640, 960, 1280, 1600]}
+                  sizes={taillesPhoto(cases[i])}
+                  className="absolute inset-0 h-full w-full object-cover transition-[transform,filter] duration-[600ms] ease-out [filter:grayscale(.15)] group-hover:[filter:grayscale(0)] motion-safe:group-hover:scale-[1.03]"
                 />
               </button>
-              <figcaption className="titre pointer-events-none absolute bottom-0 left-0 max-w-full rounded-tr-coin bg-noir px-4 py-2.5 text-[16px] leading-tight md:text-[20px]">
+              <figcaption className="titre pointer-events-none absolute bottom-0 left-0 max-w-full rounded-tr-coin bg-fond px-3 py-2 text-[16px] leading-tight lg:px-4 lg:py-2.5 lg:text-[20px]">
                 {photo.titre[langue]}
               </figcaption>
             </figure>

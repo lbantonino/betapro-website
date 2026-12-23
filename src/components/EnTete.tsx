@@ -3,7 +3,6 @@ import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { ImagesSite } from '@/lib/photosSite/choix'
 import { chemin } from '@/lib/routes'
-import { CadreEntete } from './CadreEntete'
 import { CarreAutreProjet } from './CarreAutreProjet'
 import { liensMenu, motAutre, motCourant, pageDuMenu, type ContextePage } from './liens'
 import { MenuPleinEcran } from './MenuPleinEcran'
@@ -12,21 +11,17 @@ import { SelecteurLangue } from './SelecteurLangue'
 import { SousMenuServices } from './SousMenuServices'
 import { VignetteMetier } from './VignetteMetier'
 
-/* Sur la barre rouge, le logo rouge et gris passe tout en blanc. */
-const logoBlanc = 'transition-[filter] duration-300 barre-rouge:brightness-0 barre-rouge:invert'
-
 type Props = ContextePage & { galerieVisible: boolean; images: ImagesSite }
 
 /* L'en-tête : une barre sans contour, collée en haut de l'écran, d'un bord
    à l'autre, sur toutes les pages. Sur ordinateur et tablette : le logo,
    Accueil, Services, Réalisations, Contact et FR / NL ; le mot de la page en
-   cours en rouge. Sur téléphone : le logo et le bouton ☰. La barre est noire ;
-   sur ordinateur seulement, elle devient rouge dès qu'elle arrive sur le fond
-   noir de la page, le logo en blanc et le mot de la page en cours en noir
-   (CadreEntete, variante « barre-rouge »). « Services » déroule un panneau de
-   la même couleur que la barre, sur toute la largeur de l'écran ; le bouton ☰
-   ouvre un menu noir plein écran (MenuPleinEcran). Les panneaux s'ouvrent
-   derrière la barre (--barre : dans globals.css). */
+   cours en rouge. Sur téléphone : le logo et le bouton ☰. La barre est
+   toujours noire ; sur ordinateur, le fond du site est un noir moins profond
+   qui la laisse se détacher (--fond, dans globals.css). « Services » déroule
+   un panneau noir sur toute la largeur de l'écran ; le bouton ☰ ouvre un menu
+   noir plein écran (MenuPleinEcran). Les panneaux s'ouvrent derrière la barre
+   (--barre : dans globals.css). */
 export function EnTete({ langue, page, metier, galerieVisible, images }: Props) {
   const liens = liensMenu(langue, galerieVisible)
   const courante = pageDuMenu(page)
@@ -65,21 +60,18 @@ export function EnTete({ langue, page, metier, galerieVisible, images }: Props) 
     </RangeeGlissable>
   )
   return (
-    <CadreEntete sansPhoto={page === 'mentions' || page === 'confidentialite'}>
-      <div
-        data-barre
-        className="marges pointer-events-auto bg-noir transition-colors duration-300 barre-rouge:bg-rouge"
-      >
+    <header data-entete className="pointer-events-none fixed inset-x-0 top-0 z-40">
+      <div data-barre className="marges pointer-events-auto bg-noir">
         <div className="conteneur flex h-(--barre) items-center justify-between gap-6">
           <Link
             href={chemin('accueil', langue)}
             aria-label={t.menu.accueil}
-            className="flex items-center gap-2.5 no-underline md:gap-3"
+            className="flex items-center gap-3 no-underline"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-            <img src="/logo/monogramme.webp" alt="" width={30} height={46} className={`h-8 w-auto md:h-9 ${logoBlanc}`} />
+            <img src="/logo/monogramme.webp" alt="" width={30} height={46} className="h-11 w-auto md:h-9" />
             {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-            <img src="/logo/nom.webp" alt="" width={115} height={17} className={`h-[12px] w-auto md:h-[14px] ${logoBlanc}`} />
+            <img src="/logo/nom.webp" alt="" width={115} height={17} className="h-4 w-auto md:h-[14px]" />
           </Link>
           <nav aria-label={t.menu.navigation} className="hidden md:block">
             <ul className="m-0 flex list-none items-center gap-6 p-0 text-[15px] font-semibold tracking-[0.03em] lg:gap-10">
@@ -123,6 +115,6 @@ export function EnTete({ langue, page, metier, galerieVisible, images }: Props) 
           </div>
         </div>
       </div>
-    </CadreEntete>
+    </header>
   )
 }

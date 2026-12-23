@@ -14,4 +14,9 @@ describe('VueRealisations', () => {
     expect(img?.getAttribute('alt')).toBe(IMAGES.realisations.alt.fr)
     expect(decodeURIComponent(img?.getAttribute('src') ?? '')).toContain(IMAGES.realisations.publicId)
   })
+
+  it('laisse de l’air entre la photo du haut et le filtre', () => {
+    const { container } = render(<VueRealisations langue="fr" photos={[]} images={IMAGES} />)
+    expect(container.lastElementChild).toHaveClass('pt-12', 'md:pt-20')
+  })
 })

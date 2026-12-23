@@ -37,6 +37,20 @@ describe('BandeauPage', () => {
     expect(enveloppe).toHaveClass('text-left', 'max-w-[420px]', 'w-full')
   })
 
+  it('sur ordinateur, met le texte à gauche et la carte à droite ; sans carte, tout reste centré', () => {
+    const { unmount } = render(
+      <BandeauPage langue="fr" titre="Contact" images={IMAGES} image="contact" actions={<a href="#x">Bouton</a>} encart={<p>Carte</p>} />,
+    )
+    const bloc = () => screen.getByRole('heading', { level: 1 }).parentElement!
+    expect(bloc()).toHaveClass('lg:items-start', 'lg:text-left')
+    expect(bloc().parentElement).toHaveClass('lg:flex-row', 'lg:justify-between')
+    expect(screen.getByRole('link', { name: 'Bouton' }).parentElement).toHaveClass('lg:justify-start')
+    unmount()
+    render(<BandeauPage langue="fr" titre="Nos services" images={IMAGES} image="services" />)
+    expect(bloc().className).not.toMatch(/lg:/)
+    expect(bloc().parentElement).not.toHaveClass('lg:flex-row')
+  })
+
   it('sans photo, centre aussi le titre', () => {
     render(<BandeauPage langue="fr" titre="Mentions légales" images={IMAGES} />)
     expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveClass('text-center')

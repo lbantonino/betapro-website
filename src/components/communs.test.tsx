@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { COORDONNEES_PAR_DEFAUT } from '@/content/entreprise'
 import { IMAGES } from '@/content/images'
-import { BandeauPage } from './BandeauPage'
 import { PageSite } from './PageSite'
 import { Photo } from './Photo'
 
@@ -177,68 +176,6 @@ describe('PageSite', () => {
     expect(barre.className).not.toMatch(/rounded|shadow/)
     // Le contenu de la barre reste aligné sur la largeur du site.
     expect(barre.firstElementChild).toHaveClass('conteneur')
-  })
-
-  describe('la couleur de la barre sur ordinateur', () => {
-    /* Le navigateur de test n'a pas d'IntersectionObserver : on garde ce que
-       la barre lui demande, et on lui répond à la main. */
-    let repondre: (surPhoto: boolean) => void
-    const observes: Element[] = []
-    beforeEach(() => {
-      observes.length = 0
-      vi.stubGlobal(
-        'IntersectionObserver',
-        class {
-          constructor(rappel: (e: { isIntersecting: boolean }[]) => void) {
-            repondre = (surPhoto) => act(() => rappel([{ isIntersecting: surPhoto }]))
-          }
-          observe(e: Element) {
-            observes.push(e)
-          }
-          disconnect() {}
-        },
-      )
-      return () => vi.unstubAllGlobals()
-    })
-    const entete = () => document.querySelector('header')!
-
-    it('est noire sur la photo du haut, rouge sur le fond noir, et redevient noire en remontant', () => {
-      render(
-        <PageSite langue="fr" page="services" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
-          <BandeauPage langue="fr" titre="Nos services" images={IMAGES} image="services" />
-        </PageSite>,
-      )
-      expect(observes).toEqual([document.querySelector('[data-haut-photo]')])
-      expect(entete()).toHaveAttribute('data-fond', 'noir')
-      repondre(false)
-      expect(entete()).toHaveAttribute('data-fond', 'rouge')
-      repondre(true)
-      expect(entete()).toHaveAttribute('data-fond', 'noir')
-    })
-
-    it('est rouge dès l’arrivée sur une page sans photo', () => {
-      render(
-        <PageSite langue="fr" page="mentions" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
-          <BandeauPage langue="fr" titre="Mentions légales" images={IMAGES} />
-        </PageSite>,
-      )
-      expect(observes).toEqual([])
-      expect(entete()).toHaveAttribute('data-fond', 'rouge')
-    })
-
-    it('sur la barre rouge, passe le logo en blanc et le mot de la page en cours en noir', () => {
-      render(
-        <PageSite langue="fr" page="accueil" galerieVisible images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT}>
-          <p>x</p>
-        </PageSite>,
-      )
-      expect(entete().querySelector('[data-barre]')).toHaveClass('barre-rouge:bg-rouge')
-      for (const image of within(entete()).getByRole('link', { name: 'BetaPro, accueil' }).querySelectorAll('img'))
-        expect(image).toHaveClass('barre-rouge:brightness-0', 'barre-rouge:invert')
-      const menu = screen.getAllByRole('navigation', { name: 'Menu principal' })[0]
-      expect(within(menu).getByRole('link', { name: 'Accueil' })).toHaveClass('barre-rouge:text-noir')
-      expect(within(menu).getByRole('link', { name: 'Contact' })).not.toHaveClass('barre-rouge:text-noir')
-    })
   })
 
   it('met le mot de la page en cours en rouge, sans fond, Services compris', () => {

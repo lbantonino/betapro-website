@@ -2,8 +2,9 @@
 
 @theme inline {
   --color-noir: #000000;
-  --color-surface: #141212;
-  --color-bordure: #2b2727;
+  --color-fond: var(--fond);
+  --color-surface: var(--surface);
+  --color-bordure: var(--bordure);
   --color-champ: #0e0d0d;
   --color-bordure-champ: #3a3535;
   --color-rouge: #a23333;
@@ -23,7 +24,10 @@
    --barre, sa hauteur : les hauts de page, les ancres et les panneaux qui
    s'ouvrent depuis la barre la reprennent. */
 :root {
-  --barre: 60px;
+  --barre: 80px;
+  --fond: #000000;
+  --surface: #141212;
+  --bordure: #2b2727;
 }
 @media (min-width: 48rem) {
   :root {
@@ -31,14 +35,15 @@
   }
 }
 
-/* « barre-rouge: », ce qui change dans la barre quand elle devient rouge,
-   sur le fond noir de la page (CadreEntete). Sur ordinateur seulement : la
-   barre reste noire sur téléphone et sur tablette. */
-@custom-variant barre-rouge {
-  @media (min-width: 64rem) {
-    [data-entete][data-fond='rouge'] & {
-      @slot;
-    }
+/* Sur ordinateur, le fond du site public est un noir moins profond : la
+   barre, toujours noire, s'en détache. Les cartes et les traits suivent.
+   Classe posée sur le <body> du site public ; l'administration n'est pas
+   concernée. */
+@media (min-width: 64rem) {
+  .site {
+    --fond: #1b1919;
+    --surface: #262323;
+    --bordure: #3a3535;
   }
 }
 

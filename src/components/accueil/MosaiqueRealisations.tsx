@@ -54,7 +54,7 @@ export function MosaiqueRealisations({
                   className="absolute inset-0 h-full w-full object-cover transition-[transform,filter] duration-[600ms] ease-out [filter:grayscale(.15)] group-hover:[filter:grayscale(0)] motion-safe:group-hover:scale-[1.03]"
                 />
               </button>
-              <figcaption className="titre pointer-events-none absolute bottom-0 left-0 rounded-tr-coin bg-noir px-4 py-2.5 text-[16px] leading-tight md:text-[20px]">
+              <figcaption className="titre pointer-events-none absolute bottom-0 left-0 rounded-tr-coin bg-fond px-4 py-2.5 text-[16px] leading-tight md:text-[20px]">
                 {photo.titre[langue]}
               </figcaption>
             </figure>
