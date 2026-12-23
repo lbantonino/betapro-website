@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { adresseAdminDeConstruction } from './src/lib/site'
 
 const developpement = process.env.NODE_ENV !== 'production'
 
@@ -23,9 +24,23 @@ const CSP = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
 
+  /* Pas de badge Next.js en bas de l'écran pendant le développement : les
+     erreurs de compilation et d'exécution s'affichent toujours. */
+  devIndicators: false,
+
   /* Le nom du compte Cloudinary est public (il figure dans chaque adresse
-     d'image) : il est aussi fourni aux composants du navigateur. */
-  env: { CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME ?? '' },
+     d'image) : il est aussi fourni aux composants du navigateur.
+     ESPACE_ADMIN : Netlify donne CONTEXT pendant la construction, et la
+     valeur est figée dans le code construit. En local et sur les aperçus,
+     l'admin travaille donc dans l'espace d'essai.
+     URL_ADMIN : l'adresse des liens de connexion et de coupure, figée de
+     même ; sur un aperçu, celle de l'aperçu (voir src/lib/site.ts). Les
+     valeurs sont toujours des chaînes. */
+  env: {
+    CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME ?? '',
+    ESPACE_ADMIN: process.env.ESPACE_ADMIN || (process.env.CONTEXT === 'production' ? 'production' : 'essai'),
+    URL_ADMIN: adresseAdminDeConstruction(process.env) || '',
+  },
 
   /* Les photos sont déjà optimisées par Cloudinary (f_auto, q_auto) :
      l'optimiseur de Next, payant chez Netlify, n'est pas utilisé. */
@@ -47,6 +62,11 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
+      /* L'admin ne doit jamais apparaître dans un moteur de recherche. */
+      {
+        source: '/admin/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
       {
         source: '/:path*',
         headers: [

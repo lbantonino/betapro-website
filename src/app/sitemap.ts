@@ -18,7 +18,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { page: 'services' },
     ...METIERS.map((m) => ({ page: 'metier' as const, metier: m.id })),
     ...(galerie ? [{ page: 'realisations' as const }] : []),
-    { page: 'aPropos' },
     { page: 'contact' },
     { page: 'mentions' },
     { page: 'confidentialite' },

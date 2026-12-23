@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { startTransition, useActionState, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
+import { lienTelephone, telephoneAffiche, type Coordonnees } from '@/content/entreprise'
 import { METIERS } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { Resultat } from '@/lib/demandes/traiter'
@@ -15,6 +15,7 @@ import { Champ } from './Champ'
 import { attendreJeton, Turnstile } from './Turnstile'
 
 type Props = {
+  coordonnees: Coordonnees
   langue: Langue
   variante: 'accueil' | 'contact'
   action: (precedent: Resultat | null, fd: FormData) => Promise<Resultat>
@@ -28,7 +29,7 @@ const CHAMPS_PRECISIONS = ['travaux', 'message', 'email']
 /* Le formulaire « Être rappelé » : jour, moment, nom, téléphone, et des
    précisions facultatives. Les jours se calculent dans le navigateur, à
    l'heure où le visiteur ouvre la page, jamais à l'heure du build. */
-export function FormulaireRappel({ langue, variante, action, horloge = maintenant }: Props) {
+export function FormulaireRappel({ langue, coordonnees, variante, action, horloge = maintenant }: Props) {
   const t = TEXTES[langue]
   const f = t.formulaire
   const id = useId()
@@ -52,7 +53,7 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
   const erreurs = resultat?.etat === 'erreurs' ? resultat.erreurs : {}
   const messageErreur = (champ: string) => (erreurs[champ] ? t.erreurs[erreurs[champ]] : undefined)
   const precisions = precisionsOuvertes || CHAMPS_PRECISIONS.some((c) => c in erreurs)
-  const tel = lienTelephone()
+  const tel = lienTelephone(coordonnees)
 
   async function soumettre(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -76,7 +77,7 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
       .replace('{jour}', libelleJour(jour, langue, false))
       .replace('{moment}', moment ? t.moments[moment] : '')
     return (
-      <div role="status" className="mt-9 border-l-[3px] border-rouge pl-6">
+      <div role="status" className="mt-9 rounded-coin border-l-[3px] border-rouge bg-noir/40 p-6">
         <p className="titre m-0 text-[26px] leading-tight">{t.rappel.succesTitre}</p>
         <p className="mt-3 mb-0 text-[17px] leading-relaxed">{phrase}</p>
       </div>
@@ -84,7 +85,7 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
   }
 
   return (
-    <form onSubmit={soumettre} noValidate className="mt-9 grid grid-cols-1 gap-5 sm:grid-cols-2">
+    <form onSubmit={soumettre} noValidate className="mt-9 grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2">
       <input type="hidden" name="langue" value={langue} />
       <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
         <label>
@@ -93,6 +94,8 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
         </label>
       </div>
 
+      <fieldset className="col-span-full m-0 grid min-w-0 grid-cols-1 gap-5 border-0 p-0 sm:grid-cols-2">
+        <Legende>{t.rappel.quand}</Legende>
       <Champ id={`${id}-jour`} libelle={t.rappel.jour} erreur={messageErreur('jour')}>
         {(a) =>
           jours ? (
@@ -130,6 +133,10 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
         )}
       </Champ>
 
+      </fieldset>
+
+      <fieldset className="col-span-full m-0 grid min-w-0 grid-cols-1 gap-5 border-0 p-0 sm:grid-cols-2">
+        <Legende>{t.rappel.qui}</Legende>
       <Champ id={`${id}-nom`} libelle={f.nom} erreur={messageErreur('nom')}>
         {(a) => (
           <input
@@ -159,14 +166,22 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
         )}
       </Champ>
 
+      </fieldset>
+
       <div className="col-span-full">
         <button
           type="button"
           aria-expanded={precisions}
           aria-controls={`${id}-precisions`}
           onClick={() => setPrecisionsOuvertes((o) => !o)}
-          className="inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-white underline underline-offset-4 hover:no-underline"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-medium text-white hover:text-white/80"
         >
+          <span
+            aria-hidden="true"
+            className="flex size-7 items-center justify-center rounded-coin border border-bordure-champ text-[18px] leading-none"
+          >
+            <span className={`block transition-transform duration-200 ${precisions ? 'rotate-45' : ''}`}>+</span>
+          </span>
           {t.rappel.precisions}
         </button>
       </div>
@@ -207,10 +222,10 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
           {t.erreurs[resultat.raison]}{' '}
           {tel ? (
             <a href={tel} className="font-semibold text-white">
-              {ENTREPRISE.telephoneAffiche}
+              {telephoneAffiche(coordonnees)}
             </a>
           ) : (
-            ENTREPRISE.telephoneAffiche
+            telephoneAffiche(coordonnees)
           )}
         </p>
       )}
@@ -218,7 +233,7 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
       <button
         type="submit"
         disabled={enCours || verification || !jours}
-        className="col-span-full min-h-[54px] cursor-pointer bg-rouge text-base font-semibold text-white transition-colors hover:bg-rouge-survol disabled:cursor-wait disabled:opacity-70"
+        className="col-span-full min-h-[54px] cursor-pointer rounded-coin bg-rouge text-base font-semibold text-white transition-colors hover:bg-rouge-survol disabled:cursor-wait disabled:opacity-70"
       >
         {enCours ? t.boutons.envoi : verification ? t.boutons.verification : t.boutons.demanderRappel}
       </button>
@@ -231,5 +246,15 @@ export function FormulaireRappel({ langue, variante, action, horloge = maintenan
         .
       </p>
     </form>
+  )
+}
+
+/* Le titre d'un groupe de champs : un trait rouge, puis le nom du groupe. */
+function Legende({ children }: { children: React.ReactNode }) {
+  return (
+    <legend className="titre float-left col-span-full mb-1 flex w-full items-center gap-3 p-0 text-[17px] tracking-[0.04em]">
+      <span aria-hidden="true" className="h-[3px] w-6 bg-rouge" />
+      {children}
+    </legend>
   )
 }

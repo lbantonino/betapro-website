@@ -1,6 +1,5 @@
 'use server'
 
-import { headers } from 'next/headers'
 import { limiteur } from '@/lib/anti-spam/limiteur'
 import { verifierTurnstile } from '@/lib/anti-spam/turnstile'
 import { depotDemandes } from '@/lib/demandes/depot'
@@ -9,23 +8,11 @@ import { formDataEnObjet } from '@/lib/demandes/validation'
 import { expediteurParDefaut } from '@/lib/emails/envoi'
 import { signerEnvoiDevis, urlPhotoDevis } from '@/lib/photos/devis'
 import type { SignatureEnvoi } from '@/lib/photos/types'
+import { ipClient, secretTurnstile, sel } from '@/lib/requete'
 import { stockageParDefaut } from '@/lib/stockage'
 
-/* La clé secrète de test de Cloudflare valide toujours : elle sert en
-   local, tant que les vraies clés Turnstile ne sont pas configurées. */
-const TURNSTILE_SECRET_TEST = '1x0000000000000000000000000000000AA'
-
-async function ipClient(): Promise<string | null> {
-  const h = await headers()
-  return h.get('x-nf-client-connection-ip') ?? h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null
-}
-
-function sel(): string {
-  return process.env.SEL_IP || 'betapro'
-}
-
 function dependances(): Dependances {
-  const secret = process.env.TURNSTILE_SECRET_KEY || TURNSTILE_SECRET_TEST
+  const secret = secretTurnstile()
   return {
     depot: depotDemandes(stockageParDefaut('demandes')),
     expediteur: expediteurParDefaut(),

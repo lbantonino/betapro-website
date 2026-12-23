@@ -24,14 +24,22 @@ export type Textes = {
     navigation: string
     accueil: string
     services: string
+    /** Le lien « Accueil » du menu (le logo garde son nom complet). */
+    lienAccueil: string
+    /** Le bouton qui ouvre la liste des métiers sous « Services ». */
+    afficherServices: string
     realisations: string
-    aPropos: string
     contact: string
     ouvrir: string
     fermer: string
     langue: string
+    /** Au-dessus de la rangée des métiers du menu ☰, sur téléphone. */
+    metiers: string
+    /** L'invitation à faire défiler cette rangée du doigt. */
+    glisser: string
   }
   piedDePage: {
+    navigation: string
     contact: string
     entreprise: string
     zone: string
@@ -41,7 +49,6 @@ export type Textes = {
   barreMobile: { libelle: string; appeler: string; rappel: string; whatsapp: string }
   boutons: {
     etreRappele: string
-    choisirMoment: string
     parlerProjet: string
     demanderRappel: string
     demanderDevis: string
@@ -84,19 +91,35 @@ export type Textes = {
     succesTitre: string
     /** {jour} et {moment} sont remplacés par le choix du client. */
     succes: string
+    /** Les deux groupes du formulaire : le moment, puis la personne. */
+    quand: string
+    qui: string
+    etapesTitre: string
+    etapes: { titre: string; texte: string }[]
   }
   accueil: {
     titre: string[]
-    accroche: string
-    blocRouge: string
+    /** Deux phrases, une par ligne. */
+    accroche: string[]
     ouAppelez: string
     metiersTitre: string
     metiersIntro: string
     tuileRouge: string
     tuileRougeSuite: string
+    /** Les trois façons de faire appel à BetaPro, sous les métiers. */
+    projets: {
+      construire: { titre: string; texte: string; lien: string }
+      renover: { titre: string; texte: string; lien: string }
+      unService: { titre: string; texte: string; lien: string }
+    }
+    /** Les questions fréquentes, sur l'accueil seulement. */
+    questions: { titre: string; liste: { question: string; reponse: string }[] }
   }
   services: { titre: string; intro: string; voir: string }
-  metier: { compris: string; photos: string; questions: string }
+  /** Le 9e élément, après les 8 métiers : un travail hors liste, vers la demande de devis. */
+  autreProjet: { titre: string; texte: string; lien: string }
+  /** realisationsEn : suivi du nom du métier en minuscules, « Nos réalisations en toiture ». */
+  metier: { service: string; compris: string; realisationsEn: string }
   galerie: {
     intro: string
     filtres: string
@@ -122,16 +145,8 @@ export type Textes = {
     progression: string
     succesTitre: string
     succes: string
-  }
-  aPropos: {
-    intro: string
-    equipeTitre: string
-    /** {depuis} est remplacé par l'année où Salvatore a commencé. */
-    equipe: string[]
-    etapesTitre: string
-    etapes: { titre: string; texte: string }[]
-    zoneTitre: string
-    zone: string
+    /** Les trois parties du formulaire, dans l'ordre. */
+    parties: string[]
   }
   contact: {
     intro: string
@@ -151,14 +166,18 @@ export const TEXTES: Record<Langue, Textes> = {
       navigation: 'Menu principal',
       accueil: 'BetaPro, accueil',
       services: 'Services',
+      lienAccueil: 'Accueil',
+      afficherServices: 'Afficher les services',
       realisations: 'Réalisations',
-      aPropos: 'À propos',
       contact: 'Contact',
       ouvrir: 'Ouvrir le menu',
       fermer: 'Fermer le menu',
       langue: 'Langue',
+      metiers: 'Nos 8 métiers',
+      glisser: 'Glissez',
     },
     piedDePage: {
+      navigation: 'Navigation',
       contact: 'Contact',
       entreprise: 'Entreprise',
       zone: 'Partout en Belgique',
@@ -173,7 +192,6 @@ export const TEXTES: Record<Langue, Textes> = {
     },
     boutons: {
       etreRappele: 'Être rappelé',
-      choisirMoment: 'Choisir un moment',
       parlerProjet: 'Parler de mon projet',
       demanderRappel: 'Demander un rappel',
       demanderDevis: 'Demander un devis',
@@ -223,7 +241,7 @@ export const TEXTES: Record<Langue, Textes> = {
     rappel: {
       titre: 'Être rappelé',
       intro:
-        "Indiquez quand vous êtes joignable. Salvatore vous appelle à ce moment-là, ou vous confirme l'heure exacte.",
+        "Indiquez quand vous êtes joignable. BetaPro vous appelle à ce moment-là, ou vous confirme l'heure exacte.",
       jour: 'Jour',
       moment: 'Moment',
       precisions: 'Ajouter des précisions (facultatif)',
@@ -231,17 +249,70 @@ export const TEXTES: Record<Langue, Textes> = {
       attente: 'Chargement…',
       succesTitre: 'Demande envoyée',
       succes:
-        "Salvatore a bien reçu votre demande. Il vous rappelle {jour}, {moment}, ou vous confirme l'heure exacte.",
+        "BetaPro a bien reçu votre demande. Nous vous rappelons {jour}, {moment}, ou vous confirmons l'heure exacte.",
+      quand: 'Quand vous rappeler',
+      qui: 'Vos coordonnées',
+      etapesTitre: 'Comment se passe un chantier',
+      etapes: [
+        { titre: 'On vous rappelle', texte: 'Au jour et au moment choisis, pour comprendre votre projet.' },
+        { titre: 'Visite et devis', texte: 'Nous voyons les lieux, prenons les mesures et remettons un devis détaillé.' },
+        { titre: 'Le chantier', texte: "Une seule équipe coordonne tous les métiers, dans l'ordre." },
+        { titre: 'La réception', texte: 'Vous faites le tour des travaux avec nous avant la réception.' },
+      ],
     },
     accueil: {
       titre: ['Bâtir.', 'Rénover.', 'Finir.'],
-      accroche: 'Construction et rénovation partout en Belgique. Tous les métiers du bâtiment, une seule équipe.',
-      blocRouge: 'Un projet ? Salvatore vous rappelle.',
+      accroche: ['Construction et rénovation partout en Belgique.', 'Tous les métiers du bâtiment, une seule équipe.'],
       ouAppelez: 'ou appelez le',
       metiersTitre: 'Tous les corps de métier',
       metiersIntro: 'Un seul devis, une seule équipe, un seul numéro. BetaPro coordonne chaque étape de votre chantier.',
       tuileRouge: 'Votre chantier mélange plusieurs métiers ?',
       tuileRougeSuite: "C'est notre quotidien.",
+      projets: {
+        construire: {
+          titre: 'Construire',
+          texte:
+            'Une maison, une extension, une annexe : nous la bâtissons de A à Z, des fondations et de la maçonnerie jusqu’à la toiture et aux finitions.',
+          lien: 'Voir la construction neuve',
+        },
+        renover: {
+          titre: 'Tout rénover',
+          texte:
+            'Vous rénovez une maison entière ? Nous enchaînons tous les métiers dans le bon ordre, sans temps mort entre les équipes. Clé sur porte.',
+          lien: 'Voir la rénovation complète',
+        },
+        unService: {
+          titre: 'Un seul service',
+          texte:
+            'Vous avez seulement besoin d’un électricien, d’un plombier ou d’un carreleur ? Faites appel à BetaPro pour un seul métier.',
+          lien: 'Voir tous les services',
+        },
+      },
+      questions: {
+        titre: "Questions fréquentes",
+        liste: [
+          {
+            question: "Pouvez-vous intervenir pour un seul métier ?",
+            reponse: "Oui. Un électricien, un plombier, un carreleur : vous pouvez faire appel à BetaPro pour un seul métier, comme pour tout un chantier.",
+          },
+          {
+            question: "Pourquoi confier tout le chantier à une seule entreprise ?",
+            reponse: "Vous n'avez qu'un interlocuteur, les métiers sont coordonnés, et personne n'attend qu'un autre corps de métier ait fini.",
+          },
+          {
+            question: "Dans quel ordre se font les travaux ?",
+            reponse: "En général : démolition, gros œuvre, toiture, techniques (électricité, plomberie, chauffage), isolation et plafonnage, puis carrelage, peinture et finitions.",
+          },
+          {
+            question: "Travaillez-vous avec mon architecte ?",
+            reponse: "Oui. En Belgique, une construction neuve demande un architecte : BetaPro réalise les travaux à partir de ses plans.",
+          },
+          {
+            question: "Faut-il un permis pour une extension ?",
+            reponse: "Le plus souvent, oui. Les règles changent d'une commune et d'une région à l'autre : nous regardons votre situation lors de la visite.",
+          },
+        ],
+      },
     },
     services: {
       titre: 'Nos services',
@@ -249,10 +320,16 @@ export const TEXTES: Record<Langue, Textes> = {
         'Tous les corps de métier du bâtiment, des fondations à la finition. Une seule équipe coordonne votre chantier, partout en Belgique.',
       voir: 'Voir le détail',
     },
+    autreProjet: {
+      titre: 'Un autre projet\u00a0?',
+      texte:
+        "Un travail qui n'est pas dans la liste, une petite réparation, ou vous ne savez pas quel métier il faut ? Décrivez-le : BetaPro vous dit qui s'en charge.",
+      lien: 'Décrire mon projet',
+    },
     metier: {
+      service: 'Le service',
       compris: 'Ce qui est compris',
-      photos: 'Nos chantiers',
-      questions: 'Questions fréquentes',
+      realisationsEn: 'Nos réalisations en',
     },
     galerie: {
       intro: 'Quelques chantiers menés par BetaPro, du gros œuvre à la finition.',
@@ -261,14 +338,14 @@ export const TEXTES: Record<Langue, Textes> = {
       agrandir: 'Agrandir',
       aucune: "Pas encore de photo pour ce métier. Les chantiers arrivent au fil des travaux.",
       voirTout: 'Voir toutes les réalisations',
-      precedente: 'Précédente',
-      suivante: 'Suivante',
+      precedente: 'Photo précédente',
+      suivante: 'Photo suivante',
       fermer: 'Fermer',
     },
     devis: {
       titre: 'Demander un devis',
       intro:
-        'Décrivez votre projet et ajoutez quelques photos si vous en avez. Salvatore vous recontacte pour en parler et fixer une visite.',
+        'Décrivez votre projet et ajoutez quelques photos si vous en avez. BetaPro vous recontacte pour en parler et fixer une visite.',
       commune: 'Commune du chantier',
       travaux: 'Types de travaux',
       description: 'Description du projet',
@@ -278,27 +355,11 @@ export const TEXTES: Record<Langue, Textes> = {
       retirer: 'Retirer',
       progression: 'Envoi des photos : {fait} sur {total}',
       succesTitre: 'Demande de devis envoyée',
-      succes: 'Salvatore a bien reçu votre demande. Il vous recontacte pour en parler et fixer une visite.',
-    },
-    aPropos: {
-      intro: "Une entreprise générale du bâtiment, dirigée par Salvatore depuis Dilbeek.",
-      equipeTitre: 'Salvatore et son équipe',
-      equipe: [
-        "Salvatore dirige BetaPro depuis {depuis}. Avec son équipe, il prend en charge les chantiers de construction et de rénovation, du gros œuvre à la finition.",
-        "Vous gardez le même interlocuteur du premier appel à la réception des travaux : c'est lui qui vous rappelle, visite le chantier et suit chaque étape.",
-      ],
-      etapesTitre: 'Comment se passe un chantier',
-      etapes: [
-        { titre: 'On vous rappelle', texte: 'Vous choisissez le jour et le moment. Salvatore vous appelle pour comprendre votre projet.' },
-        { titre: 'Visite et devis', texte: 'Il passe voir les lieux, prend les mesures et vous remet un devis détaillé.' },
-        { titre: 'Le chantier', texte: "Une seule équipe coordonne tous les métiers, dans l'ordre où ils doivent intervenir." },
-        { titre: 'La réception', texte: 'Vous faites le tour des travaux avec Salvatore avant la réception.' },
-      ],
-      zoneTitre: 'Partout en Belgique, depuis Dilbeek',
-      zone: "BetaPro intervient dans tout le pays. Indiquez la commune du chantier quand vous demandez un rappel ou un devis.",
+      succes: 'BetaPro a bien reçu votre demande. Nous vous recontactons pour en parler et fixer une visite.',
+      parties: ['Vos coordonnées', 'Votre projet', 'Vos photos'],
     },
     contact: {
-      intro: 'Choisissez quand Salvatore vous rappelle, ou décrivez votre projet pour recevoir un devis.',
+      intro: 'Choisissez quand BetaPro vous rappelle, ou décrivez votre projet pour recevoir un devis.',
       coordonnees: 'Nos coordonnées',
       telephone: 'Téléphone',
       email: 'E-mail',
@@ -313,14 +374,18 @@ export const TEXTES: Record<Langue, Textes> = {
       navigation: 'Hoofdmenu',
       accueil: 'BetaPro, startpagina',
       services: 'Diensten',
+      lienAccueil: 'Home',
+      afficherServices: 'Diensten tonen',
       realisations: 'Realisaties',
-      aPropos: 'Over ons',
       contact: 'Contact',
       ouvrir: 'Menu openen',
       fermer: 'Menu sluiten',
       langue: 'Taal',
+      metiers: 'Onze 8 vakgebieden',
+      glisser: 'Swipe',
     },
     piedDePage: {
+      navigation: 'Navigatie',
       contact: 'Contact',
       entreprise: 'Bedrijf',
       zone: 'In heel België',
@@ -335,7 +400,6 @@ export const TEXTES: Record<Langue, Textes> = {
     },
     boutons: {
       etreRappele: 'Teruggebeld worden',
-      choisirMoment: 'Kies een moment',
       parlerProjet: 'Over mijn project praten',
       demanderRappel: 'Terugbellen aanvragen',
       demanderDevis: 'Offerte aanvragen',
@@ -385,7 +449,7 @@ export const TEXTES: Record<Langue, Textes> = {
     rappel: {
       titre: 'Teruggebeld worden',
       intro:
-        'Laat weten wanneer u bereikbaar bent. Salvatore belt u op dat moment, of bevestigt u het exacte uur.',
+        'Laat weten wanneer u bereikbaar bent. BetaPro belt u op dat moment, of bevestigt u het exacte uur.',
       jour: 'Dag',
       moment: 'Moment',
       precisions: 'Details toevoegen (optioneel)',
@@ -393,17 +457,70 @@ export const TEXTES: Record<Langue, Textes> = {
       attente: 'Laden…',
       succesTitre: 'Aanvraag verzonden',
       succes:
-        'Salvatore heeft uw aanvraag goed ontvangen. Hij belt u terug op {jour}, {moment}, of bevestigt u het exacte uur.',
+        'BetaPro heeft uw aanvraag goed ontvangen. Wij bellen u terug op {jour}, {moment}, of bevestigen u het exacte uur.',
+      quand: 'Wanneer terugbellen',
+      qui: 'Uw gegevens',
+      etapesTitre: 'Zo verloopt een werf',
+      etapes: [
+        { titre: 'Wij bellen u terug', texte: 'Op de gekozen dag en het gekozen moment, om uw project te begrijpen.' },
+        { titre: 'Bezoek en offerte', texte: 'Wij bekijken de ruimte, nemen de maten en bezorgen een gedetailleerde offerte.' },
+        { titre: 'De werf', texte: 'Eén ploeg coördineert alle vakken, in de juiste volgorde.' },
+        { titre: 'De oplevering', texte: 'U overloopt de werken samen met ons vóór de oplevering.' },
+      ],
     },
     accueil: {
       titre: ['Bouwen.', 'Renoveren.', 'Afwerken.'],
-      accroche: 'Bouw en renovatie in heel België. Alle bouwvakken, één ploeg.',
-      blocRouge: 'Een project? Salvatore belt u terug.',
+      accroche: ['Bouw en renovatie in heel België.', 'Alle bouwvakken, één ploeg.'],
       ouAppelez: 'of bel',
       metiersTitre: 'Alle bouwvakken',
       metiersIntro: 'Eén offerte, één ploeg, één nummer. BetaPro coördineert elke stap van uw werf.',
       tuileRouge: 'Combineert uw werf meerdere vakken?',
       tuileRougeSuite: 'Dat is ons dagelijks werk.',
+      projets: {
+        construire: {
+          titre: 'Bouwen',
+          texte:
+            'Een woning, een uitbreiding, een bijgebouw: wij bouwen van A tot Z, van fundering en metselwerk tot dak en afwerking.',
+          lien: 'Nieuwbouw bekijken',
+        },
+        renover: {
+          titre: 'Alles renoveren',
+          texte:
+            'Renoveert u een volledige woning? Wij laten alle vakken in de juiste volgorde op elkaar volgen, zonder wachttijd tussen de ploegen. Sleutel op de deur.',
+          lien: 'Totaalrenovatie bekijken',
+        },
+        unService: {
+          titre: 'Eén dienst',
+          texte:
+            'Hebt u enkel een elektricien, een loodgieter of een tegelzetter nodig? Doe voor één vak een beroep op BetaPro.',
+          lien: 'Alle diensten bekijken',
+        },
+      },
+      questions: {
+        titre: "Veelgestelde vragen",
+        liste: [
+          {
+            question: "Kunt u voor één vak alleen komen?",
+            reponse: "Ja. Een elektricien, een loodgieter, een tegelzetter: u kunt BetaPro inschakelen voor één vak, net als voor een volledige werf.",
+          },
+          {
+            question: "Waarom de hele werf aan één bedrijf toevertrouwen?",
+            reponse: "U hebt één aanspreekpunt, de vakken zijn op elkaar afgestemd, en niemand wacht tot een ander vak klaar is.",
+          },
+          {
+            question: "In welke volgorde gebeuren de werken?",
+            reponse: "Meestal: afbraak, ruwbouw, dak, technieken (elektriciteit, sanitair, verwarming), isolatie en pleisterwerk, daarna tegelwerk, schilderwerk en afwerking.",
+          },
+          {
+            question: "Werkt u samen met mijn architect?",
+            reponse: "Ja. In België is voor nieuwbouw een architect nodig: BetaPro voert de werken uit op basis van zijn plannen.",
+          },
+          {
+            question: "Is er een vergunning nodig voor een uitbreiding?",
+            reponse: "Meestal wel. De regels verschillen per gemeente en per gewest: we bekijken uw situatie tijdens het bezoek.",
+          },
+        ],
+      },
     },
     services: {
       titre: 'Onze diensten',
@@ -411,10 +528,16 @@ export const TEXTES: Record<Langue, Textes> = {
         'Alle bouwvakken, van fundering tot afwerking. Eén ploeg coördineert uw werf, overal in België.',
       voir: 'Meer details',
     },
+    autreProjet: {
+      titre: 'Een ander project?',
+      texte:
+        'Een klus die niet in de lijst staat, een kleine herstelling, of u weet niet welk vak u nodig hebt? Beschrijf het: BetaPro zegt u wie het oppakt.',
+      lien: 'Mijn project beschrijven',
+    },
     metier: {
+      service: 'De dienst',
       compris: 'Wat inbegrepen is',
-      photos: 'Onze werven',
-      questions: 'Veelgestelde vragen',
+      realisationsEn: 'Onze realisaties in',
     },
     galerie: {
       intro: 'Enkele werven van BetaPro, van ruwbouw tot afwerking.',
@@ -423,14 +546,14 @@ export const TEXTES: Record<Langue, Textes> = {
       agrandir: 'Vergroten',
       aucune: 'Nog geen foto voor dit vakgebied. De werven volgen naarmate de werken vorderen.',
       voirTout: 'Alle realisaties bekijken',
-      precedente: 'Vorige',
-      suivante: 'Volgende',
+      precedente: 'Vorige foto',
+      suivante: 'Volgende foto',
       fermer: 'Sluiten',
     },
     devis: {
       titre: 'Offerte aanvragen',
       intro:
-        "Beschrijf uw project en voeg enkele foto's toe als u die hebt. Salvatore neemt contact met u op om het te bespreken en een bezoek te plannen.",
+        "Beschrijf uw project en voeg enkele foto's toe als u die hebt. BetaPro neemt contact met u op om het te bespreken en een bezoek te plannen.",
       commune: 'Gemeente van de werf',
       travaux: 'Soort werken',
       description: 'Beschrijving van het project',
@@ -440,27 +563,11 @@ export const TEXTES: Record<Langue, Textes> = {
       retirer: 'Verwijderen',
       progression: "Foto's verzenden: {fait} van {total}",
       succesTitre: 'Offerteaanvraag verzonden',
-      succes: 'Salvatore heeft uw aanvraag goed ontvangen. Hij neemt contact met u op om ze te bespreken en een bezoek te plannen.',
-    },
-    aPropos: {
-      intro: 'Een algemene bouwonderneming, geleid door Salvatore vanuit Dilbeek.',
-      equipeTitre: 'Salvatore en zijn ploeg',
-      equipe: [
-        'Salvatore leidt BetaPro sinds {depuis}. Met zijn ploeg neemt hij bouw- en renovatiewerven op zich, van ruwbouw tot afwerking.',
-        'U houdt dezelfde contactpersoon van het eerste telefoontje tot de oplevering: hij belt u terug, bezoekt de werf en volgt elke stap op.',
-      ],
-      etapesTitre: 'Zo verloopt een werf',
-      etapes: [
-        { titre: 'Wij bellen u terug', texte: 'U kiest de dag en het moment. Salvatore belt u om uw project te begrijpen.' },
-        { titre: 'Bezoek en offerte', texte: 'Hij komt ter plaatse, neemt de maten en bezorgt u een gedetailleerde offerte.' },
-        { titre: 'De werf', texte: 'Eén ploeg coördineert alle vakken, in de volgorde waarin ze moeten tussenkomen.' },
-        { titre: 'De oplevering', texte: 'U overloopt de werken samen met Salvatore vóór de oplevering.' },
-      ],
-      zoneTitre: 'Overal in België, vanuit Dilbeek',
-      zone: 'BetaPro werkt in het hele land. Vermeld de gemeente van de werf wanneer u een terugbelverzoek of een offerte aanvraagt.',
+      succes: 'BetaPro heeft uw aanvraag goed ontvangen. Wij nemen contact met u op om ze te bespreken en een bezoek te plannen.',
+      parties: ['Uw gegevens', 'Uw project', "Uw foto's"],
     },
     contact: {
-      intro: 'Kies wanneer Salvatore u terugbelt, of beschrijf uw project om een offerte te krijgen.',
+      intro: 'Kies wanneer BetaPro u terugbelt, of beschrijf uw project om een offerte te krijgen.',
       coordonnees: 'Onze gegevens',
       telephone: 'Telefoon',
       email: 'E-mail',

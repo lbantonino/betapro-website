@@ -1,59 +1,78 @@
-import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
-import { IMAGES } from '@/content/images'
+import { lienTelephone, telephoneAffiche, type Coordonnees } from '@/content/entreprise'
+import type { CleImage } from '@/content/images'
 import { TEXTES } from '@/content/textes'
 import type { Langue } from '@/lib/i18n'
+import type { ImagesSite } from '@/lib/photosSite/choix'
+import { IconeRappel } from '../Icones'
 import { Photo } from '../Photo'
 
-/* Le haut de l'accueil : photo de chantier, « Bâtir. Rénover. Finir. »
-   et le bloc rouge qui mène au rappel. */
-export function Heros({ langue }: { langue: Langue }) {
+const DIAPOS: CleImage[] = ['heros', 'herosRenover', 'herosFinir']
+
+/* Le haut de l'accueil : toute la hauteur de l'écran, barre du haut comprise, sur
+   trois photos en couleur qui se relaient (une maison neuve, une cuisine,
+   une salle de bain) ; « Bâtir. Rénover. Finir. » sur trois lignes, centré,
+   le trait rouge et les deux phrases dessous. Sur ordinateur, un petit
+   bouton rouge mène au rappel, suivi du numéro quand il y en a un ; sur
+   téléphone, la barre du bas s'en charge. */
+export function Heros({ langue, images, coordonnees }: { langue: Langue; images: ImagesSite; coordonnees: Coordonnees }) {
   const t = TEXTES[langue]
-  const tel = lienTelephone()
+  const tel = lienTelephone(coordonnees)
   return (
-    <section className="relative flex min-h-[680px] items-end overflow-hidden md:h-[860px]">
-      <Photo
-        publicId={IMAGES.heros.publicId}
-        alt={IMAGES.heros.alt[langue]}
-        prioritaire
-        largeurs={[640, 960, 1440, 1920, 2560]}
-        className="absolute inset-0 h-full w-full object-cover [filter:grayscale(1)_brightness(.5)_contrast(1.1)]"
-      />
+    <section data-haut-photo aria-labelledby="titre-heros" className="hauteur-heros relative flex flex-col overflow-hidden">
+      <div className="absolute inset-x-0 top-(--barre) bottom-0 overflow-hidden">
+        {DIAPOS.map((cle, i) => (
+          <Photo
+            key={cle}
+            publicId={images[cle].publicId}
+            alt={i === 0 ? images[cle].alt[langue] : ''}
+            prioritaire={i === 0}
+            largeurs={[640, 960, 1440, 1920, 2560]}
+            position={images[cle].position}
+            className="diapo-heros absolute inset-0 h-full w-full object-cover"
+          />
+        ))}
+      </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.7)_0%,rgba(0,0,0,0)_70%)]"
+        className="pointer-events-none absolute inset-0 bg-black/50 bg-[linear-gradient(180deg,rgba(0,0,0,.25)_0%,rgba(0,0,0,0)_28%,rgba(0,0,0,0)_62%,rgba(0,0,0,.55)_100%)]"
       />
-      <div className="marges relative w-full pt-36 pb-12 md:pb-[72px]">
-        <div className="conteneur flex flex-wrap items-end justify-between gap-10">
-          <div>
-            <h1 className="titre m-0 text-[clamp(48px,5.4vw,78px)] leading-[0.95]">
-              {t.accueil.titre.map((mot, i) => (
-                <span key={mot} className="block">
-                  {mot}
-                  {i < t.accueil.titre.length - 1 && ' '}
-                </span>
-              ))}
-            </h1>
-            <div aria-hidden="true" className="my-8 h-[3px] w-16 bg-rouge" />
-            <p className="m-0 max-w-[500px] text-[19px] leading-[1.55]">{t.accueil.accroche}</p>
-          </div>
-          <div className="w-full bg-rouge p-8 sm:w-[380px]">
-            <p className="titre m-0 text-[26px] leading-[1.1]">{t.accueil.blocRouge}</p>
+      <div className="marges relative flex flex-1 flex-col items-center justify-center pt-[calc(var(--barre)+24px)] pb-28 md:pt-[calc(var(--barre)+40px)] md:pb-16">
+        <div className="flex flex-col items-center text-center">
+          <h1
+            id="titre-heros"
+            className="titre m-0 text-[clamp(52px,6.4vw,116px)] leading-[0.9] font-bold tracking-[0.01em] [text-shadow:0_2px_30px_rgba(0,0,0,.35)]"
+          >
+            {t.accueil.titre.map((mot, i) => (
+              <span key={mot} className="block">
+                {mot}
+                {i < t.accueil.titre.length - 1 && ' '}
+              </span>
+            ))}
+          </h1>
+          <div aria-hidden="true" className="my-6 h-[3px] w-[72px] bg-rouge md:my-9 md:w-24" />
+          <p className="m-0 max-w-[640px] text-[17px] leading-[1.5] text-white/90 md:text-[21px] md:leading-[1.55]">
+            {t.accueil.accroche.map((phrase) => (
+              <span key={phrase} className="block">
+                {phrase}
+              </span>
+            ))}
+          </p>
+          <div className="mt-9 hidden flex-wrap items-center justify-center gap-x-5 gap-y-3 md:flex">
             <a
               href="#rappel"
-              className="mt-6 flex min-h-[52px] items-center justify-center bg-noir text-base font-semibold text-white no-underline transition-colors hover:bg-surface"
+              className="inline-flex min-h-12 items-center gap-2.5 rounded-coin bg-rouge px-[22px] text-base font-semibold text-white no-underline transition-colors hover:bg-rouge-survol"
             >
-              {t.boutons.choisirMoment}
+              <IconeRappel />
+              {t.boutons.etreRappele}
             </a>
-            <p className="mt-3.5 mb-0 text-center text-[15px] text-white">
-              {t.accueil.ouAppelez}{' '}
-              {tel ? (
-                <a href={tel} className="font-semibold text-white">
-                  {ENTREPRISE.telephoneAffiche}
+            {tel && (
+              <p className="m-0 text-[15px] text-texte">
+                {t.accueil.ouAppelez}{' '}
+                <a href={tel} className="font-semibold whitespace-nowrap text-white no-underline hover:underline">
+                  {telephoneAffiche(coordonnees)}
                 </a>
-              ) : (
-                ENTREPRISE.telephoneAffiche
-              )}
-            </p>
+              </p>
+            )}
           </div>
         </div>
       </div>

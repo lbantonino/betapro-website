@@ -1,20 +1,24 @@
 import { TEXTES } from '@/content/textes'
+import type { Coordonnees } from '@/content/entreprise'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 import { BarreMobile } from './BarreMobile'
 import { EnTete } from './EnTete'
 import type { ContextePage } from './liens'
 import { PiedDePage } from './PiedDePage'
 
 type Props = ContextePage & {
-  /** L'en-tête est posé sur la photo du haut de page. */
-  surPhoto: boolean
   galerieVisible: boolean
+  /** Les photos fixes du site : celles du menu des services. */
+  images: ImagesSite
+  /** Les coordonnées de l'entreprise : pied de page et barre mobile. */
+  coordonnees: Coordonnees
   children: React.ReactNode
 }
 
 /* Le cadre de chaque page : lien d'évitement, en-tête, contenu, pied de
    page et barre mobile. Sur téléphone, une marge en bas laisse la place
    à la barre fixe. */
-export function PageSite({ langue, page, metier, surPhoto, galerieVisible, children }: Props) {
+export function PageSite({ langue, page, metier, galerieVisible, images, coordonnees, children }: Props) {
   return (
     <>
       <a
@@ -23,13 +27,13 @@ export function PageSite({ langue, page, metier, surPhoto, galerieVisible, child
       >
         {TEXTES[langue].lienEvitement}
       </a>
-      <div className="relative">
-        <EnTete langue={langue} page={page} metier={metier} surPhoto={surPhoto} galerieVisible={galerieVisible} />
-        <main id="contenu">{children}</main>
-      </div>
-      <PiedDePage langue={langue} page={page} metier={metier} />
+      <EnTete langue={langue} page={page} metier={metier} galerieVisible={galerieVisible} images={images} />
+      <main id="contenu">
+        {children}
+      </main>
+      <PiedDePage langue={langue} page={page} metier={metier} galerieVisible={galerieVisible} coordonnees={coordonnees} />
       <div aria-hidden="true" className="h-16 md:hidden" />
-      <BarreMobile langue={langue} />
+      <BarreMobile langue={langue} coordonnees={coordonnees} />
     </>
   )
 }

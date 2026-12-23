@@ -1,19 +1,24 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PageSite } from '@/components/PageSite'
 import { metadonnees } from '@/lib/metadonnees'
 import { photosDuSite } from '@/lib/photos/lister'
 import { galerieVisible } from '@/lib/photos/selection'
+import { coordonneesDuSite } from '@/lib/coordonnees/lire'
+import { imagesDuSite } from '@/lib/photosSite/lire'
 import { VueRealisations } from '@/vues/VueRealisations'
 
 export const revalidate = 3600
-export const metadata = metadonnees('realisations', 'nl')
+export async function generateMetadata(): Promise<Metadata> {
+  return metadonnees('realisations', 'nl', undefined, (await imagesDuSite()).heros)
+}
 
 export default async function Page() {
-  const photos = await photosDuSite()
+  const [photos, images, coordonnees] = await Promise.all([photosDuSite(), imagesDuSite(), coordonneesDuSite()])
   if (!galerieVisible(photos)) notFound()
   return (
-    <PageSite langue="nl" page="realisations" surPhoto={false} galerieVisible>
-      <VueRealisations langue="nl" photos={photos} />
+    <PageSite langue="nl" page="realisations" galerieVisible images={images} coordonnees={coordonnees}>
+      <VueRealisations langue="nl" photos={photos} images={images} />
     </PageSite>
   )
 }

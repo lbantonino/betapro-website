@@ -9,7 +9,6 @@ describe('chemin', () => {
     expect(chemin('metier', 'fr', 'toiture')).toBe('/fr/services/toiture')
     expect(chemin('metier', 'nl', 'toiture')).toBe('/nl/diensten/dakwerken')
     expect(chemin('realisations', 'nl')).toBe('/nl/realisaties')
-    expect(chemin('aPropos', 'nl')).toBe('/nl/over-ons')
     expect(chemin('mentions', 'nl')).toBe('/nl/wettelijke-vermeldingen')
     expect(chemin('confidentialite', 'fr')).toBe('/fr/confidentialite')
   })

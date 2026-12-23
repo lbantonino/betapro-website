@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { p } from '@/lib/photos/essai'
@@ -39,8 +39,43 @@ describe('Galerie', () => {
     fireEvent.pointerDown(dialog, { clientX: 300 })
     fireEvent.pointerUp(dialog, { clientX: 200 })
     expect(dialog).toHaveTextContent('B')
-    await user.click(screen.getByRole('button', { name: 'Précédente' }))
+    await user.click(screen.getByRole('button', { name: 'Photo précédente' }))
     expect(dialog).toHaveTextContent('A')
+  })
+
+  it('montre la photo avec son titre et sa légende à côté, et une flèche de chaque côté', async () => {
+    const user = userEvent.setup()
+    render(
+      <Galerie
+        langue="fr"
+        photos={[
+          p({ titre: { fr: 'Salle de bain', nl: 'Badkamer' }, legende: { fr: 'Marbre clair, douche à l’italienne', nl: 'x' } }),
+          p({ titre: { fr: 'Cuisine', nl: 'Keuken' }, legende: { fr: '', nl: '' } }),
+        ]}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /agrandir Salle de bain/i }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: 'Salle de bain' })).toBeVisible()
+    expect(within(dialog).getByText('Marbre clair, douche à l’italienne')).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Photo précédente' })).toBeVisible()
+    await user.click(within(dialog).getByRole('button', { name: 'Photo suivante' }))
+    expect(within(dialog).getByRole('heading', { name: 'Cuisine' })).toBeVisible()
+    expect(within(dialog).getByRole('img', { name: 'Cuisine' })).toBeVisible()
+  })
+
+  it('filtre aussi avec une liste déroulante, celle du téléphone', async () => {
+    const user = userEvent.setup()
+    render(<Galerie langue="fr" photos={photos()} />)
+    const liste = screen.getByRole('combobox', { name: 'Filtrer par métier' })
+    expect(within(liste).getAllByRole('option').map((o) => o.textContent)).toEqual(['Tout', 'Toiture', 'Carrelage'])
+    await user.selectOptions(liste, 'Toiture')
+    expect(screen.getAllByRole('figure')).toHaveLength(1)
+    expect(window.location.search).toBe('?metier=toiture')
+    expect(screen.getByRole('button', { name: 'Toiture' })).toHaveAttribute('aria-pressed', 'true')
+    await user.selectOptions(liste, 'Tout')
+    expect(window.location.search).toBe('')
+    expect(screen.getAllByRole('figure')).toHaveLength(2)
   })
 
   it("reprend le filtre de l'adresse, et prévient quand le métier n'a pas de photo", async () => {
@@ -48,6 +83,7 @@ describe('Galerie', () => {
     const { unmount } = render(<Galerie langue="nl" photos={photos()} />)
     expect(screen.getAllByRole('figure')).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Tegelwerk' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('combobox', { name: 'Filteren op vakgebied' })).toHaveDisplayValue('Tegelwerk')
     unmount()
     window.history.replaceState(null, '', '/nl/realisaties?metier=dakwerken&x=1')
     render(<Galerie langue="nl" photos={[p({ metier: 'carrelage' })]} />)

@@ -11,11 +11,41 @@
   --color-texte: #cbc4c4;
   --color-texte-2: #969696;
 
+  /* Un coin à peine adouci, le même partout : tuiles, photos, cartes,
+     champs et boutons. */
+  --radius-coin: 5px;
+
   --font-titre: var(--font-barlow-condensed), 'Arial Narrow', sans-serif;
   --font-texte: var(--font-barlow), Arial, sans-serif;
 }
 
+/* La barre du haut, collée en haut de l'écran, d'un bord à l'autre.
+   --barre, sa hauteur : les hauts de page, les ancres et les panneaux qui
+   s'ouvrent depuis la barre la reprennent. */
+:root {
+  --barre: 60px;
+}
+@media (min-width: 48rem) {
+  :root {
+    --barre: 84px;
+  }
+}
+
+/* « barre-rouge: », ce qui change dans la barre quand elle devient rouge,
+   sur le fond noir de la page (CadreEntete). Sur ordinateur seulement : la
+   barre reste noire sur téléphone et sur tablette. */
+@custom-variant barre-rouge {
+  @media (min-width: 64rem) {
+    [data-entete][data-fond='rouge'] & {
+      @slot;
+    }
+  }
+}
+
 html {
+  /* La barre reste en haut : une ancre (#rappel, #devis) s'arrête juste en
+     dessous. */
+  scroll-padding-top: calc(var(--barre) + 24px);
   background: var(--color-noir);
   color: var(--color-texte);
   font-family: var(--font-texte);
@@ -59,7 +89,7 @@ body {
   padding: 0 14px;
   background: var(--color-champ);
   border: 1px solid var(--color-bordure-champ);
-  border-radius: 0;
+  border-radius: var(--radius-coin);
   color: #ffffff;
   font-family: var(--font-texte);
   font-size: 16px;
@@ -70,6 +100,162 @@ body {
   }
   &[aria-invalid='true'] {
     border-color: #f2a0a0;
+  }
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+/* Les listes déroulantes : une seule flèche, dessinée, centrée en
+   hauteur et à 16 px du bord droit. */
+select.champ {
+  appearance: none;
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5.25 7 9.25l4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 14px 14px;
+  cursor: pointer;
+}
+select.champ option {
+  background: var(--color-champ);
+  color: #ffffff;
+}
+
+/* La hauteur des héros : tout l'écran, barre du haut comprise, sur
+   téléphone et sur un portable jusqu'à 15 pouces ; au-delà, la hauteur
+   d'un 15 pouces, et la section suivante commence à se montrer. */
+@utility hauteur-heros {
+  min-height: 100vh;
+  min-height: 100svh;
+  @media (min-width: 1024px) {
+    min-height: min(100vh, 1110px);
+    min-height: min(100dvh, 1110px);
+  }
+}
+
+/* Le fond de l'accueil : trois photos qui se relaient en fondu, chacune
+   avec un lent zoom, sur un cycle de 21 s. La première est là dès
+   l'arrivée. Avec le mouvement réduit, seule la première reste, fixe. */
+.diapo-heros {
+  opacity: 0;
+}
+.diapo-heros:first-child {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .diapo-heros {
+    animation: diapo-heros 21s linear infinite;
+    will-change: opacity, transform;
+  }
+  .diapo-heros:nth-child(1) {
+    animation-delay: -1.5s;
+  }
+  .diapo-heros:nth-child(2) {
+    animation-delay: 5.5s;
+  }
+  .diapo-heros:nth-child(3) {
+    animation-delay: 12.5s;
+  }
+}
+@keyframes diapo-heros {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  7% {
+    opacity: 1;
+  }
+  33% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+/* Le bouton ☰ : trois traits blancs de même longueur ; une croix, menu
+   ouvert. Des bordures et non des fonds, pour que les trois traits gardent
+   la même épaisseur à tous les zooms. */
+.traits-menu {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  width: 22px;
+}
+.trait-menu {
+  display: block;
+  width: 22px;
+  height: 0;
+  border-top: 2px solid currentColor;
+  border-radius: 2px;
+  transform-origin: 100% 50%;
+  transition:
+    translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    rotate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.2s ease;
+}
+[data-bouton-menu][aria-expanded='true'] .trait-menu {
+  transform-origin: 50% 50%;
+}
+[data-bouton-menu][aria-expanded='true'] .trait-menu:nth-child(1) {
+  translate: 0 7px;
+  rotate: 45deg;
+}
+[data-bouton-menu][aria-expanded='true'] .trait-menu:nth-child(2) {
+  opacity: 0;
+}
+[data-bouton-menu][aria-expanded='true'] .trait-menu:nth-child(3) {
+  translate: 0 -7px;
+  rotate: -45deg;
+}
+
+/* Sans mouvement : le bouton ☰ change d'un coup. */
+@media (prefers-reduced-motion: reduce) {
+  .trait-menu {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* Le panneau noir de « Services » se déroule vers le bas depuis la barre,
+   sur toute la largeur de l'écran. Le menu plein écran du bouton ☰ apparaît
+   en fondu, puis ses titres, les métiers et le bas montent en cascade
+   (--i : leur rang). */
+@media (prefers-reduced-motion: no-preference) {
+  .deroule-noir {
+    animation: derouler-noir 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .menu-plein {
+    animation: apparaitre 0.3s ease;
+  }
+  .menu-plein .entree-menu {
+    animation: monter 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 60ms + 0.08s);
+  }
+}
+@keyframes derouler-noir {
+  from {
+    clip-path: inset(0 0 calc(100% - var(--barre) - 16px) 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes apparaitre {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes monter {
+  from {
+    opacity: 0;
+    translate: 0 24px;
   }
 }
 

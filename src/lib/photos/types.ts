@@ -15,6 +15,14 @@ export type Photo = {
   ordre: number
   demo: boolean
   creeeLe: string
+  /** La date (ISO) de la mise à la corbeille, ou null. */
+  corbeilleLe: string | null
+  /** La traduction néerlandaise vient d'une panne de DeepL : elle est à relire. */
+  nlAVerifier: boolean
+  /** Montrée sur la page Réalisations (galerie et mosaïque de l'accueil). */
+  surRealisations: boolean
+  /** Montrée sur la page de son service (« Nos réalisations en … »). */
+  surService: boolean
 }
 
 export type SignatureEnvoi = {
@@ -23,7 +31,8 @@ export type SignatureEnvoi = {
   timestamp: number
   signature: string
   dossier: string
-  type: 'authenticated'
+  /** « authenticated » pour les devis (privé), « upload » pour l'admin (public). */
+  type: 'authenticated' | 'upload'
   /** Les formats acceptés, signés avec l'envoi : Cloudinary refuse le reste. */
   formats: string
 }

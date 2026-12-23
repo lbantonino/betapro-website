@@ -2,6 +2,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { COORDONNEES_PAR_DEFAUT } from '@/content/entreprise'
 import { TEXTES } from '@/content/textes'
 import type { Resultat } from '@/lib/demandes/traiter'
 import { FormulaireRappel } from './FormulaireRappel'
@@ -25,21 +26,21 @@ async function remplirEtEnvoyer(user: ReturnType<typeof userEvent.setup>) {
 
 describe('FormulaireRappel', () => {
   it('propose les jours à partir du lundi quand on est vendredi soir', () => {
-    render(<FormulaireRappel langue="fr" variante="accueil" action={vi.fn()} horloge={vendredi19h} />)
+    render(<FormulaireRappel langue="fr" coordonnees={COORDONNEES_PAR_DEFAUT} variante="accueil" action={vi.fn()} horloge={vendredi19h} />)
     const jours = within(screen.getByLabelText('Jour')).getAllByRole('option')
     expect(jours[0]).toHaveTextContent('Lundi 21 décembre')
     expect(jours).toHaveLength(10)
   })
 
   it('ne propose que les moments encore possibles du jour choisi', () => {
-    render(<FormulaireRappel langue="fr" variante="accueil" action={vi.fn()} horloge={lundi13h} />)
+    render(<FormulaireRappel langue="fr" coordonnees={COORDONNEES_PAR_DEFAUT} variante="accueil" action={vi.fn()} horloge={lundi13h} />)
     const moments = within(screen.getByLabelText('Moment')).getAllByRole('option')
     expect(moments.map((o) => o.getAttribute('value'))).toEqual(['apres-midi', 'soir'])
   })
 
   it('cache les précisions sur l’accueil et les ouvre sur demande', async () => {
     const user = userEvent.setup()
-    render(<FormulaireRappel langue="fr" variante="accueil" action={vi.fn()} horloge={vendredi19h} />)
+    render(<FormulaireRappel langue="fr" coordonnees={COORDONNEES_PAR_DEFAUT} variante="accueil" action={vi.fn()} horloge={vendredi19h} />)
     expect(screen.queryByLabelText('Message')).toBeNull()
     const bouton = screen.getByRole('button', { name: /ajouter des précisions/i })
     expect(bouton).toHaveAttribute('aria-expanded', 'false')
@@ -51,7 +52,7 @@ describe('FormulaireRappel', () => {
   it('envoie les champs, montre les erreurs puis la confirmation', async () => {
     const user = userEvent.setup()
     const { action, finir } = actionEnAttente()
-    render(<FormulaireRappel langue="fr" variante="accueil" action={action} horloge={vendredi19h} />)
+    render(<FormulaireRappel langue="fr" coordonnees={COORDONNEES_PAR_DEFAUT} variante="accueil" action={action} horloge={vendredi19h} />)
     await remplirEtEnvoyer(user)
     expect(screen.getByRole('button', { name: /envoi/i })).toBeDisabled()
     const fd = action.mock.calls[0][1]
@@ -68,22 +69,22 @@ describe('FormulaireRappel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Demander un rappel' }))
     await act(async () => finir({ etat: 'succes' }))
-    expect(await screen.findByText(/Salvatore a bien reçu votre demande/)).toHaveTextContent(
-      'Il vous rappelle lundi 21 décembre, soir',
+    expect(await screen.findByText(/BetaPro a bien reçu votre demande/)).toHaveTextContent(
+      'Nous vous rappelons lundi 21 décembre, soir',
     )
   })
 
   it('rappelle le numéro quand la demande est refusée', async () => {
     const user = userEvent.setup()
     const { action, finir } = actionEnAttente()
-    render(<FormulaireRappel langue="fr" variante="accueil" action={action} horloge={vendredi19h} />)
+    render(<FormulaireRappel langue="fr" coordonnees={COORDONNEES_PAR_DEFAUT} variante="accueil" action={action} horloge={vendredi19h} />)
     await remplirEtEnvoyer(user)
     await act(async () => finir({ etat: 'refuse', raison: 'trop_de_demandes' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(TEXTES.fr.erreurs.trop_de_demandes)
   })
 
   it('ouvre les précisions sur la page Contact, en néerlandais', () => {
-    render(<FormulaireRappel langue="nl" variante="contact" action={vi.fn()} horloge={vendredi19h} />)
+    render(<FormulaireRappel langue="nl" coordonnees={COORDONNEES_PAR_DEFAUT} variante="contact" action={vi.fn()} horloge={vendredi19h} />)
     expect(screen.getByLabelText('Bericht')).toBeVisible()
     expect(within(screen.getByLabelText('Dag')).getAllByRole('option')[0]).toHaveTextContent('Maandag 21 december')
     expect(screen.getByRole('link', { name: 'privacybeleid' })).toHaveAttribute('href', '/nl/privacy')
@@ -100,7 +101,7 @@ describe('FormulaireRappel', () => {
       return 'widget-lent'
     })
     const action = vi.fn<(p: Resultat | null, fd: FormData) => Promise<Resultat>>(async () => ({ etat: 'succes' }))
-    render(<FormulaireRappel langue="fr" variante="accueil" action={action} horloge={vendredi19h} />)
+    render(<FormulaireRappel langue="fr" coordonnees={COORDONNEES_PAR_DEFAUT} variante="accueil" action={action} horloge={vendredi19h} />)
     await remplirEtEnvoyer(user)
     expect(action).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: /vérification/i })).toBeDisabled()
@@ -117,7 +118,7 @@ describe('FormulaireRappel', () => {
       .fn<(p: Resultat | null, fd: FormData) => Promise<Resultat>>()
       .mockResolvedValueOnce({ etat: 'erreurs', erreurs: { nom: 'trop_long' } })
       .mockResolvedValueOnce({ etat: 'refuse', raison: 'anti_spam' })
-    render(<FormulaireRappel langue="fr" variante="accueil" action={action} horloge={vendredi19h} />)
+    render(<FormulaireRappel langue="fr" coordonnees={COORDONNEES_PAR_DEFAUT} variante="accueil" action={action} horloge={vendredi19h} />)
     await remplirEtEnvoyer(user)
     expect(await screen.findByText(TEXTES.fr.erreurs.trop_long)).toBeVisible()
     expect(reset).not.toHaveBeenCalled()
@@ -133,7 +134,7 @@ describe('FormulaireRappel', () => {
     const action = vi.fn<(p: Resultat | null, fd: FormData) => Promise<Resultat>>(async () => {
       throw new TypeError('Failed to fetch')
     })
-    render(<FormulaireRappel langue="fr" variante="accueil" action={action} horloge={vendredi19h} />)
+    render(<FormulaireRappel langue="fr" coordonnees={COORDONNEES_PAR_DEFAUT} variante="accueil" action={action} horloge={vendredi19h} />)
     await remplirEtEnvoyer(user)
     expect(await screen.findByRole('alert')).toHaveTextContent(TEXTES.fr.erreurs.erreur_technique)
     expect(screen.getByLabelText('Nom')).toHaveValue('Jean')

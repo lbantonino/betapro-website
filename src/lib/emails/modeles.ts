@@ -1,4 +1,4 @@
-import { ENTREPRISE } from '@/content/entreprise'
+import { COORDONNEES_PAR_DEFAUT, ENTREPRISE } from '@/content/entreprise'
 import { metierParId } from '@/content/metiers'
 import { TEXTES } from '@/content/textes'
 import type { Demande, TravauxId } from '@/lib/demandes/types'
@@ -25,8 +25,8 @@ export function lienWhatsAppVers(e164: string, texte: string): string {
 
 export function messageWhatsAppClient(d: Demande): string {
   return d.langue === 'nl'
-    ? `Goeiedag ${d.nom}, hier Salvatore van BetaPro, naar aanleiding van uw aanvraag op onze website.`
-    : `Bonjour ${d.nom}, ici Salvatore de BetaPro, suite à votre demande sur notre site.`
+    ? `Goeiedag ${d.nom}, hier BetaPro, naar aanleiding van uw aanvraag op onze website.`
+    : `Bonjour ${d.nom}, ici BetaPro, suite à votre demande sur notre site.`
 }
 
 function nomTravaux(t: TravauxId, langue: Langue): string {
@@ -46,7 +46,7 @@ function dateHeure(iso: string): string {
 
 /* ---- La mise en page commune : une colonne, fond blanc, boutons rouges. */
 
-function gabarit(langue: Langue, corps: string): string {
+export function gabarit(langue: Langue, corps: string): string {
   return `<!doctype html>
 <html lang="${LOCALE[langue]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
 <body style="margin:0;background:#f2f2f2;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a">
@@ -54,15 +54,15 @@ function gabarit(langue: Langue, corps: string): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff">
 <tr><td style="background:#000000;padding:18px 24px;color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:0.06em">BETAPRO</td></tr>
 <tr><td style="padding:24px;font-size:16px;line-height:1.5">${corps}</td></tr>
-<tr><td style="padding:16px 24px;border-top:1px solid #e5e5e5;font-size:12px;color:#6b6b6b">${ENTREPRISE.nom}, ${ENTREPRISE.bce}, ${ENTREPRISE.commune}</td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #e5e5e5;font-size:12px;color:#6b6b6b">${ENTREPRISE.nom}, ${ENTREPRISE.bce}, ${COORDONNEES_PAR_DEFAUT.commune}</td></tr>
 </table></td></tr></table></body></html>`
 }
 
-function bouton(href: string, libelle: string): string {
+export function bouton(href: string, libelle: string): string {
   return `<a href="${echapperHtml(href)}" style="display:inline-block;background:#A23333;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 22px;margin:0 8px 8px 0">${echapperHtml(libelle)}</a>`
 }
 
-function paragraphe(texte: string): string {
+export function paragraphe(texte: string): string {
   return `<p style="margin:0 0 16px">${echapperHtml(texte).replaceAll('\n', '<br>')}</p>`
 }
 
@@ -152,14 +152,14 @@ export function emailConfirmationClient(d: Demande): Message | null {
     const jour = libelleJour(d.jour, d.langue, false)
     const moment = TEXTES[d.langue].moments[d.moment]
     message = nl
-      ? `Salvatore heeft uw aanvraag goed ontvangen. Hij belt u terug op ${jour}, ${moment}, of bevestigt u het exacte uur.`
-      : `Salvatore a bien reçu votre demande. Il vous rappelle ${jour}, ${moment}, ou vous confirme l'heure exacte.`
+      ? `BetaPro heeft uw aanvraag goed ontvangen. Wij bellen u terug op ${jour}, ${moment}, of bevestigen u het exacte uur.`
+      : `BetaPro a bien reçu votre demande. Nous vous rappelons ${jour}, ${moment}, ou vous confirmons l'heure exacte.`
   } else {
     message = nl
-      ? 'Salvatore heeft uw offerteaanvraag goed ontvangen. Hij neemt contact met u op om ze te bespreken en, indien nodig, een bezoek te plannen.'
-      : 'Salvatore a bien reçu votre demande de devis. Il vous contacte pour en parler et, si besoin, organiser une visite.'
+      ? 'BetaPro heeft uw offerteaanvraag goed ontvangen. Wij nemen contact met u op om ze te bespreken en, indien nodig, een bezoek te plannen.'
+      : 'BetaPro a bien reçu votre demande de devis. Nous vous contactons pour en parler et, si besoin, organiser une visite.'
   }
-  const fin = nl ? 'Tot binnenkort,\nSalvatore, BetaPro' : 'À bientôt,\nSalvatore, BetaPro'
+  const fin = nl ? 'Tot binnenkort,\nHet team van BetaPro' : "À bientôt,\nL'équipe BetaPro"
   const mention = nl
     ? 'U ontvangt deze e-mail omdat u een aanvraag deed op de website van BetaPro.'
     : 'Vous recevez cet e-mail parce que vous avez fait une demande sur le site de BetaPro.'
@@ -185,6 +185,7 @@ export function emailSurveillance(
     effacees: number
     photosOrphelines?: number
     emailsEnAttente?: number
+    photosEffacees?: number
   },
 ): Message {
   const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
@@ -201,6 +202,10 @@ export function emailSurveillance(
   if (stats.photosOrphelines) {
     const n = stats.photosOrphelines
     lignes.push(`Photos effacées de ${n} devis jamais ${n > 1 ? 'envoyés' : 'envoyé'}.`)
+  }
+  if (stats.photosEffacees) {
+    const n = stats.photosEffacees
+    lignes.push(`${n} photo${n > 1 ? 's' : ''} de l'admin ${n > 1 ? 'effacées' : 'effacée'} (corbeille et anciennes photos de plus de 30 jours).`)
   }
   if (stats.emailsEnAttente) {
     lignes.push(

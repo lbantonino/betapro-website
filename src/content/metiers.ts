@@ -11,16 +11,15 @@ export type MetierId =
   | 'construction-neuve'
   | 'renovation-complete'
 
-export type Question = { question: string; reponse: string }
-
 export type Metier = {
   id: MetierId
   slug: Record<Langue, string>
   nom: Record<Langue, string>
   resume: Record<Langue, string>
   intro: Record<Langue, string>
+  /** Un paragraphe qui explique le métier, sur sa page. */
+  description: Record<Langue, string>
   compris: Record<Langue, string[]>
-  faq: Record<Langue, Question[]>
   image: CleImage
 }
 
@@ -52,41 +51,9 @@ export const METIERS: Metier[] = [
         'Gevelmetselwerk in baksteen of blokken',
       ],
     },
-    faq: {
-      fr: [
-        {
-          question: 'Faut-il un permis pour une extension ?',
-          reponse:
-            "Le plus souvent, oui. Les règles changent d'une commune et d'une région à l'autre : nous regardons votre situation lors de la visite.",
-        },
-        {
-          question: 'Pouvez-vous ouvrir un mur porteur ?',
-          reponse:
-            "Oui. Un ingénieur calcule d'abord la poutre nécessaire, puis l'ouverture se fait avec un étançonnement provisoire.",
-        },
-        {
-          question: "Qui s'occupe des métiers qui suivent ?",
-          reponse:
-            "BetaPro. La même équipe enchaîne avec la toiture, l'électricité, la plomberie et les finitions, sans que vous deviez chercher d'autres entreprises.",
-        },
-      ],
-      nl: [
-        {
-          question: 'Is er een vergunning nodig voor een uitbreiding?',
-          reponse:
-            'Meestal wel. De regels verschillen per gemeente en per gewest: we bekijken uw situatie tijdens het bezoek.',
-        },
-        {
-          question: 'Kunt u een dragende muur openmaken?',
-          reponse:
-            'Ja. Eerst berekent een ingenieur de nodige balk, daarna gebeurt de opening met een tijdelijke stutting.',
-        },
-        {
-          question: 'Wie zorgt voor de werken die volgen?',
-          reponse:
-            'BetaPro. Dezelfde ploeg gaat verder met het dak, de elektriciteit, het sanitair en de afwerking, zonder dat u andere bedrijven moet zoeken.',
-        },
-      ],
+    description: {
+      fr: "Le gros œuvre, c'est la structure de la maison : les fondations, les murs porteurs, les dalles et la maçonnerie. Tout ce qui vient ensuite, la toiture, les techniques et les finitions, repose sur lui. BetaPro réalise ces travaux pour une construction neuve, une extension ou une transformation, par exemple l'ouverture d'un mur porteur. Nous suivons les plans de l'architecte et, quand il le faut, les calculs d'un ingénieur en stabilité. Les murs sont montés d'aplomb et de niveau, pour que les métiers qui suivent travaillent sur une base saine.",
+      nl: "De ruwbouw is de structuur van het huis: de funderingen, de dragende muren, de vloerplaten en het metselwerk. Alles wat daarna komt, het dak, de technieken en de afwerking, rust erop. BetaPro voert die werken uit voor een nieuwbouw, een uitbreiding of een verbouwing, bijvoorbeeld het openmaken van een dragende muur. We volgen de plannen van de architect en, waar nodig, de berekeningen van een stabiliteitsingenieur. De muren worden loodrecht en waterpas opgetrokken, zodat de vakken die volgen op een gezonde basis werken.",
     },
     image: 'grosOeuvre',
   },
@@ -115,39 +82,9 @@ export const METIERS: Metier[] = [
         'Herstellingen na een lek',
       ],
     },
-    faq: {
-      fr: [
-        {
-          question: 'Faut-il refaire tout le toit en cas de fuite ?',
-          reponse:
-            "Pas forcément. Nous regardons d'abord d'où vient l'eau : une réparation locale suffit parfois.",
-        },
-        {
-          question: 'Pourquoi isoler la toiture ?',
-          reponse:
-            "Une grande part de la chaleur d'une maison s'échappe par le toit. L'isoler rend la maison plus confortable, en hiver comme en été.",
-        },
-        {
-          question: 'Peut-on isoler en refaisant la couverture ?',
-          reponse: "Oui, c'est même le bon moment : le toit est déjà ouvert.",
-        },
-      ],
-      nl: [
-        {
-          question: 'Moet het hele dak opnieuw bij een lek?',
-          reponse:
-            'Niet altijd. We kijken eerst waar het water binnenkomt: soms volstaat een plaatselijke herstelling.',
-        },
-        {
-          question: 'Waarom het dak isoleren?',
-          reponse:
-            'Een groot deel van de warmte van een huis ontsnapt via het dak. Isoleren maakt de woning comfortabeler, in de winter en in de zomer.',
-        },
-        {
-          question: 'Kan het dak geïsoleerd worden bij een nieuwe dakbedekking?',
-          reponse: 'Ja, dat is zelfs het goede moment: het dak ligt dan al open.',
-        },
-      ],
+    description: {
+      fr: "La toiture protège toute la maison de la pluie, du vent et du froid. Elle comprend la charpente, qui porte le toit, la couverture en tuiles ou en ardoises, l'isolation et l'évacuation de l'eau par les gouttières. BetaPro pose des toitures neuves et rénove les toits existants : renforcer une charpente, remplacer une couverture usée, isoler sous la toiture ou réparer après une fuite. Refaire la couverture est souvent le bon moment pour isoler, puisque le toit est déjà ouvert : nous en parlons avec vous lors de la visite.",
+      nl: "Het dak beschermt het hele huis tegen regen, wind en koude. Het bestaat uit het dakgebinte, dat het dak draagt, de dakbedekking met pannen of leien, de isolatie en de afvoer van het water via de dakgoten. BetaPro plaatst nieuwe daken en vernieuwt bestaande: een dakgebinte versterken, een versleten dakbedekking vervangen, onder het dak isoleren of herstellen na een lek. Een nieuwe dakbedekking is vaak het goede moment om te isoleren, want het dak ligt dan al open: we bespreken het met u tijdens het bezoek.",
     },
     image: 'toiture',
   },
@@ -176,41 +113,9 @@ export const METIERS: Metier[] = [
         'Plinten, voegen en afwerking',
       ],
     },
-    faq: {
-      fr: [
-        {
-          question: "Peut-on poser un nouveau carrelage sur l'ancien ?",
-          reponse:
-            "Parfois, si l'ancien est bien plat et bien collé. Sinon, on le retire. Nous le vérifions sur place.",
-        },
-        {
-          question: 'Faut-il laisser sécher la chape avant la pose ?',
-          reponse:
-            "Oui. Le temps de séchage dépend de l'épaisseur et du type de chape : nous en tenons compte dans le planning.",
-        },
-        {
-          question: 'Pouvez-vous refaire toute la salle de bain ?',
-          reponse:
-            "Oui. BetaPro s'occupe aussi de la plomberie, de l'électricité et des finitions : une seule équipe pour toute la pièce.",
-        },
-      ],
-      nl: [
-        {
-          question: 'Kunnen nieuwe tegels over de oude gelegd worden?',
-          reponse:
-            'Soms, als de oude tegels vlak liggen en goed vastzitten. Anders worden ze verwijderd. We controleren dat ter plaatse.',
-        },
-        {
-          question: 'Moet de dekvloer drogen voor het tegelen?',
-          reponse:
-            'Ja. De droogtijd hangt af van de dikte en het soort dekvloer: we houden er rekening mee in de planning.',
-        },
-        {
-          question: 'Kunt u de hele badkamer vernieuwen?',
-          reponse:
-            'Ja. BetaPro doet ook het sanitair, de elektriciteit en de afwerking: één ploeg voor de hele ruimte.',
-        },
-      ],
+    description: {
+      fr: "Le carrelage habille les sols et les murs des pièces qui doivent résister à l'eau et au passage : salles de bain, cuisines, halls d'entrée, terrasses. Une belle pose commence par un support sain. BetaPro prépare d'abord la chape ou le mur, pour qu'il soit plat, solide et sec, puis pose le carrelage selon le calepinage choisi avec vous. Grands formats, faïence murale, douche à l'italienne avec son étanchéité : chaque détail compte, jusqu'aux joints, aux plinthes et aux finitions autour des sanitaires.",
+      nl: "Tegels bekleden de vloeren en muren van ruimtes die tegen water en veel verkeer moeten kunnen: badkamers, keukens, inkomhallen, terrassen. Mooi tegelwerk begint bij een gezonde ondergrond. BetaPro maakt eerst de dekvloer of de muur klaar, zodat die vlak, stevig en droog is, en legt dan de tegels volgens het legplan dat we samen kiezen. Grote formaten, wandtegels, een inloopdouche met zijn waterdichting: elk detail telt, tot de voegen, de plinten en de afwerking rond het sanitair.",
     },
     image: 'carrelage',
   },
@@ -239,39 +144,9 @@ export const METIERS: Metier[] = [
         'Herstellingen',
       ],
     },
-    faq: {
-      fr: [
-        {
-          question: 'Pouvez-vous déplacer une salle de bain ou une cuisine ?',
-          reponse:
-            'Oui, en général. Il faut vérifier la pente des évacuations : nous la regardons lors de la visite.',
-        },
-        {
-          question: "Faut-il couper l'eau pendant les travaux ?",
-          reponse: "Seulement par moments, pour les raccordements. Nous vous prévenons à l'avance.",
-        },
-        {
-          question: 'Remplacez-vous aussi les radiateurs ?',
-          reponse:
-            "Oui, seuls ou avec tout le circuit de chauffage, selon l'état de l'installation.",
-        },
-      ],
-      nl: [
-        {
-          question: 'Kan een badkamer of keuken verplaatst worden?',
-          reponse:
-            'Meestal wel. Het verval van de afvoer moet gecontroleerd worden: we bekijken dat tijdens het bezoek.',
-        },
-        {
-          question: 'Moet het water afgesloten worden tijdens de werken?',
-          reponse: 'Alleen af en toe, voor de aansluitingen. We verwittigen u op voorhand.',
-        },
-        {
-          question: 'Vervangt u ook radiatoren?',
-          reponse:
-            'Ja, apart of samen met de hele verwarmingskring, afhankelijk van de staat van de installatie.',
-        },
-      ],
+    description: {
+      fr: "La plomberie amène l'eau dans la maison et l'évacue : arrivées d'eau chaude et froide, évacuations, raccordement de la cuisine et de la salle de bain. Le chauffage central, avec son circuit et ses radiateurs, fait partie du même métier. BetaPro installe le tout dans une construction neuve, et remplace ou déplace les équipements dans une rénovation. Les tuyaux sont posés avant les finitions, en coordination avec le carreleur et le plafonneur, pour que rien ne doive être cassé après coup.",
+      nl: "Het sanitair brengt het water in huis en voert het weer af: aanvoer van warm en koud water, afvoeren, de aansluiting van keuken en badkamer. De centrale verwarming, met haar leidingen en radiatoren, hoort bij hetzelfde vak. BetaPro plaatst alles in een nieuwbouw, en vervangt of verplaatst de installaties bij een renovatie. De leidingen worden gelegd voor de afwerking, in overleg met de tegelzetter en de stukadoor, zodat achteraf niets opengebroken moet worden.",
     },
     image: 'plomberie',
   },
@@ -300,39 +175,9 @@ export const METIERS: Metier[] = [
         'Stopcontacten, schakelaars en verlichting',
       ],
     },
-    faq: {
-      fr: [
-        {
-          question: 'Mon installation doit-elle être contrôlée ?',
-          reponse:
-            "En Belgique, une installation électrique doit être contrôlée par un organisme agréé, notamment lors d'une vente ou après une rénovation importante.",
-        },
-        {
-          question: "Faut-il casser les murs pour refaire l'électricité ?",
-          reponse:
-            "Il faut ouvrir des saignées pour passer les gaines. Les murs sont ensuite refermés et plafonnés : BetaPro s'occupe aussi de cette finition.",
-        },
-        {
-          question: 'Pouvez-vous ajouter des prises ou des points lumineux ?',
-          reponse: 'Oui, dans une installation existante ou pendant une rénovation.',
-        },
-      ],
-      nl: [
-        {
-          question: 'Moet mijn installatie gekeurd worden?',
-          reponse:
-            'In België moet een elektrische installatie gekeurd worden door een erkend organisme, onder meer bij een verkoop of na een grote renovatie.',
-        },
-        {
-          question: 'Moeten de muren opengebroken worden voor nieuwe elektriciteit?',
-          reponse:
-            'Er worden sleuven gemaakt voor de buizen. Daarna worden de muren gedicht en bepleisterd: BetaPro zorgt ook voor die afwerking.',
-        },
-        {
-          question: 'Kunt u stopcontacten of lichtpunten bijplaatsen?',
-          reponse: 'Ja, in een bestaande installatie of tijdens een renovatie.',
-        },
-      ],
+    description: {
+      fr: "L'électricité, c'est l'installation qui alimente toute la maison : le tableau, les circuits, les prises, les interrupteurs et l'éclairage. En Belgique, elle doit respecter le RGIE et être contrôlée par un organisme agréé. BetaPro réalise l'installation complète d'une construction neuve, rénove une installation ancienne ou la met en conformité. Nous plaçons les prises et les points lumineux là où vous en avez besoin, puis les saignées sont refermées et plafonnées, en coordination avec les autres métiers du chantier.",
+      nl: "Elektriciteit is de installatie die het hele huis van stroom voorziet: de zekeringkast, de kringen, de stopcontacten, de schakelaars en de verlichting. In België moet ze voldoen aan het AREI en gekeurd worden door een erkend organisme. BetaPro voert de volledige installatie van een nieuwbouw uit, vernieuwt een oude installatie of brengt ze in orde. We plaatsen de stopcontacten en lichtpunten waar u ze nodig hebt, daarna worden de sleuven gedicht en bepleisterd, in overleg met de andere vakken op de werf.",
     },
     image: 'electricite',
   },
@@ -361,39 +206,9 @@ export const METIERS: Metier[] = [
         'Plamuren en voorbereiding van de ondergrond',
       ],
     },
-    faq: {
-      fr: [
-        {
-          question: 'Combien de temps attendre avant de peindre un plafonnage ?',
-          reponse:
-            "Le plafonnage doit être bien sec, ce qui prend en général plusieurs semaines selon l'épaisseur et la saison.",
-        },
-        {
-          question: "Peut-on isoler par l'intérieur ?",
-          reponse:
-            "Oui, quand l'isolation par l'extérieur n'est pas possible. Elle prend un peu de place dans la pièce : nous en parlons avec vous avant de choisir.",
-        },
-        {
-          question: 'Faites-vous aussi des cloisons ?',
-          reponse: 'Oui, en plaques de plâtre ou en blocs, pour redistribuer les pièces.',
-        },
-      ],
-      nl: [
-        {
-          question: 'Hoe lang moet pleisterwerk drogen voor het schilderen?',
-          reponse:
-            'Het pleisterwerk moet goed droog zijn, wat meestal enkele weken duurt, afhankelijk van de dikte en het seizoen.',
-        },
-        {
-          question: 'Kan er langs de binnenkant geïsoleerd worden?',
-          reponse:
-            'Ja, als isoleren langs de buitenkant niet kan. Het neemt wat plaats in de kamer in: we bespreken het samen voor de keuze valt.',
-        },
-        {
-          question: 'Plaatst u ook scheidingswanden?',
-          reponse: 'Ja, in gipsplaten of in blokken, om de ruimtes anders in te delen.',
-        },
-      ],
+    description: {
+      fr: "Le plafonnage, la peinture et l'isolation donnent à la maison son confort et son allure. Le plafonneur applique l'enduit qui rend les murs et les plafonds lisses et droits, et monte les cloisons et les faux plafonds. L'isolation des murs et des combles garde la chaleur en hiver et la fraîcheur en été. La peinture vient en dernier, sur un support bien sec et bien préparé. BetaPro enchaîne ces trois étapes avec la même équipe, pour des pièces prêtes à vivre.",
+      nl: "Pleisterwerk, schilderwerk en isolatie geven het huis zijn comfort en zijn uitstraling. De stukadoor brengt het pleister aan dat muren en plafonds glad en recht maakt, en plaatst scheidingswanden en verlaagde plafonds. De isolatie van muren en zolders houdt de warmte binnen in de winter en de koelte in de zomer. Het schilderwerk komt als laatste, op een goed droge en goed voorbereide ondergrond. BetaPro laat die drie stappen door dezelfde ploeg uitvoeren, voor ruimtes die klaar zijn om in te wonen.",
     },
     image: 'plafonnage',
   },
@@ -424,39 +239,9 @@ export const METIERS: Metier[] = [
         'Coördinatie van alle vakken',
       ],
     },
-    faq: {
-      fr: [
-        {
-          question: 'Travaillez-vous avec mon architecte ?',
-          reponse:
-            'Oui. En Belgique, une construction neuve demande un architecte : BetaPro réalise les travaux à partir de ses plans.',
-        },
-        {
-          question: 'Qui coordonne les différents métiers ?',
-          reponse:
-            "BetaPro. Les métiers s'enchaînent dans le bon ordre, avec un seul interlocuteur pour vous.",
-        },
-        {
-          question: 'Construisez-vous aussi des agrandissements ?',
-          reponse: 'Oui : une extension ou une annexe, raccordée à la maison existante.',
-        },
-      ],
-      nl: [
-        {
-          question: 'Werkt u samen met mijn architect?',
-          reponse:
-            'Ja. In België is voor nieuwbouw een architect nodig: BetaPro voert de werken uit op basis van zijn plannen.',
-        },
-        {
-          question: 'Wie coördineert de verschillende vakken?',
-          reponse:
-            'BetaPro. De vakken volgen elkaar in de juiste volgorde op, met één aanspreekpunt voor u.',
-        },
-        {
-          question: 'Bouwt u ook uitbreidingen?',
-          reponse: 'Ja: een aanbouw of een bijgebouw, aangesloten op de bestaande woning.',
-        },
-      ],
+    description: {
+      fr: "Construire une maison, c'est une suite de métiers qui doivent s'enchaîner sans accroc : fondations et gros œuvre, toiture, électricité, plomberie, chauffage, isolation, plafonnage, carrelage et finitions. BetaPro les réalise tous, à partir des plans de votre architecte. Vous n'avez qu'un interlocuteur pour tout le chantier : il organise le planning, coordonne les équipes et vous tient au courant de l'avancement. Le même suivi vaut pour une extension ou une annexe raccordée à votre maison.",
+      nl: "Een huis bouwen is een reeks vakken die vlot op elkaar moeten volgen: funderingen en ruwbouw, dak, elektriciteit, sanitair, verwarming, isolatie, pleisterwerk, tegelwerk en afwerking. BetaPro voert ze allemaal uit, op basis van de plannen van uw architect. U hebt één aanspreekpunt voor de hele werf: die stelt de planning op, coördineert de ploegen en houdt u op de hoogte van de vorderingen. Dezelfde opvolging geldt voor een uitbreiding of een bijgebouw aan uw woning.",
     },
     image: 'constructionNeuve',
   },
@@ -487,41 +272,9 @@ export const METIERS: Metier[] = [
         'Eén aanspreekpunt van begin tot einde',
       ],
     },
-    faq: {
-      fr: [
-        {
-          question: 'Puis-je habiter la maison pendant les travaux ?',
-          reponse:
-            "Cela dépend de l'ampleur du chantier. Pour une rénovation complète, il est souvent plus simple de loger ailleurs : nous en parlons lors de la visite.",
-        },
-        {
-          question: 'Dans quel ordre se font les travaux ?',
-          reponse:
-            'En général : démolition, gros œuvre, toiture, techniques (électricité, plomberie, chauffage), isolation et plafonnage, puis carrelage, peinture et finitions.',
-        },
-        {
-          question: 'Pourquoi confier tout le chantier à une seule entreprise ?',
-          reponse:
-            "Vous n'avez qu'un interlocuteur, les métiers sont coordonnés, et personne n'attend qu'un autre corps de métier ait fini.",
-        },
-      ],
-      nl: [
-        {
-          question: 'Kan ik in het huis blijven wonen tijdens de werken?',
-          reponse:
-            'Dat hangt af van de omvang van de werf. Bij een totaalrenovatie is elders logeren vaak eenvoudiger: we bespreken het tijdens het bezoek.',
-        },
-        {
-          question: 'In welke volgorde gebeuren de werken?',
-          reponse:
-            'Meestal: afbraak, ruwbouw, dak, technieken (elektriciteit, sanitair, verwarming), isolatie en pleisterwerk, daarna tegelwerk, schilderwerk en afwerking.',
-        },
-        {
-          question: 'Waarom de hele werf aan één bedrijf toevertrouwen?',
-          reponse:
-            'U hebt één aanspreekpunt, de vakken zijn op elkaar afgestemd, en niemand wacht tot een ander vak klaar is.',
-        },
-      ],
+    description: {
+      fr: "Une rénovation complète transforme une maison de fond en comble : démolition, structure, toiture, techniques, isolation et finitions. Le plus difficile est d'enchaîner les métiers dans le bon ordre, sans que l'un attende l'autre. BetaPro prend tout le chantier en charge, de la visite et du devis jusqu'à la remise des clés. Vous savez où en sont les travaux, et vous n'avez qu'un seul interlocuteur, du premier coup de marteau à la dernière couche de peinture.",
+      nl: "Een totaalrenovatie vernieuwt een woning van onder tot boven: afbraak, structuur, dak, technieken, isolatie en afwerking. Het moeilijkste is de vakken in de juiste volgorde te laten volgen, zonder dat de ene op de andere wacht. BetaPro neemt de hele werf op zich, van het bezoek en de offerte tot de sleuteloverdracht. U weet hoe ver de werken staan, en u hebt één aanspreekpunt, van de eerste hamerslag tot de laatste verflaag.",
     },
     image: 'renovationComplete',
   },

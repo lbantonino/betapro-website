@@ -21,6 +21,10 @@ describe('srcSetImage', () => {
     )
   })
 
+  it('peut demander des photos plus larges que la largeur annoncée', () => {
+    expect(srcSetImage('x', [400], undefined, true, 1.5)).toBe('https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_600/x 400w')
+  })
+
   it('garde un rapport largeur sur hauteur', () => {
     expect(srcSetImage('x', [400], 2)).toBe(
       'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,w_400,h_200/x 400w',

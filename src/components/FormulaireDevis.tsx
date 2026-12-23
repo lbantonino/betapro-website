@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { startTransition, useActionState, useId, useMemo, useRef, useState } from 'react'
-import { ENTREPRISE, lienTelephone } from '@/content/entreprise'
+import { lienTelephone, telephoneAffiche, type Coordonnees } from '@/content/entreprise'
 import { METIERS } from '@/content/metiers'
 import { TEXTES, type CleErreur } from '@/content/textes'
 import { MAX_PHOTOS } from '@/lib/demandes/validation'
@@ -16,6 +16,7 @@ import { Champ } from './Champ'
 import { attendreJeton, Turnstile } from './Turnstile'
 
 type Props = {
+  coordonnees: Coordonnees
   langue: Langue
   action: (precedent: Resultat | null, fd: FormData) => Promise<Resultat>
   signer: (idDemande: string) => Promise<SignatureEnvoi>
@@ -29,7 +30,7 @@ const FORMATS = 'image/jpeg,image/png,image/webp,image/heic,image/heif'
    et jusqu'à 5 photos. Les photos partent directement du navigateur vers
    Cloudinary (une signature pour toutes), puis la demande part avec leurs
    identifiants. */
-export function FormulaireDevis({ langue, action, signer, televerser = televerserPhoto }: Props) {
+export function FormulaireDevis({ langue, coordonnees, action, signer, televerser = televerserPhoto }: Props) {
   const t = TEXTES[langue]
   const f = t.formulaire
   const d = t.devis
@@ -47,7 +48,7 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
   const erreurs = resultat?.etat === 'erreurs' ? resultat.erreurs : {}
   const messageErreur = (champ: string) => (erreurs[champ] ? t.erreurs[erreurs[champ]] : undefined)
   const occupe = enCours || verification || progression !== null
-  const tel = lienTelephone()
+  const tel = lienTelephone(coordonnees)
 
   function choisirPhotos(e: React.ChangeEvent<HTMLInputElement>) {
     const nouveaux = Array.from(e.target.files ?? [])
@@ -104,7 +105,7 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
 
   if (resultat?.etat === 'succes') {
     return (
-      <div role="status" className="mt-9 border-l-[3px] border-rouge pl-6">
+      <div role="status" className="mt-9 rounded-coin border-l-[3px] border-rouge bg-noir/40 p-6">
         <p className="titre m-0 text-[26px] leading-tight">{d.succesTitre}</p>
         <p className="mt-3 mb-0 text-[17px] leading-relaxed">{d.succes}</p>
       </div>
@@ -116,7 +117,7 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
   const idPhotosErreur = `${id}-photos-erreur`
 
   return (
-    <form onSubmit={soumettre} noValidate className="mt-9 grid grid-cols-1 gap-5 sm:grid-cols-2">
+    <form onSubmit={soumettre} noValidate className="mt-10 grid grid-cols-1 gap-10">
       <input type="hidden" name="langue" value={langue} />
       <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
         <label>
@@ -125,6 +126,7 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
         </label>
       </div>
 
+      <Partie numero={1} titre={d.parties[0]}>
       <Champ id={`${id}-nom`} libelle={f.nom} erreur={messageErreur('nom')}>
         {(a) => (
           <input
@@ -160,21 +162,27 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
           <input {...a} name="commune" type="text" autoComplete="address-level2" maxLength={80} className="champ" />
         )}
       </Champ>
+      </Partie>
+
+      <Partie numero={2} titre={d.parties[1]}>
 
       <fieldset
         aria-describedby={erreurs.travaux ? idTravauxErreur : undefined}
         className="col-span-full m-0 min-w-0 border-0 p-0"
       >
         <legend className="mb-3 p-0 text-[15px] font-medium text-white">{d.travaux}</legend>
-        <div className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
           {[...METIERS.map((m) => ({ id: m.id, nom: m.nom[langue] })), { id: 'autre', nom: t.travauxAutre }].map(
             (option) => (
-              <label key={option.id} className="flex min-h-11 cursor-pointer items-center gap-3 text-[16px]">
+              <label
+                key={option.id}
+                className="flex min-h-12 cursor-pointer items-center gap-3 rounded-coin border border-bordure-champ bg-champ px-3.5 text-[15px] leading-tight text-texte transition-colors select-none hover:border-white/50 has-[:checked]:border-rouge has-[:checked]:bg-rouge/15 has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-white"
+              >
                 <input
                   type="checkbox"
                   name="travaux"
                   value={option.id}
-                  className="size-5 shrink-0 cursor-pointer accent-rouge"
+                  className="size-[18px] shrink-0 cursor-pointer accent-rouge focus-visible:outline-none"
                 />
                 {option.nom}
               </label>
@@ -196,6 +204,9 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
       >
         {(a) => <textarea {...a} name="description" rows={6} maxLength={3000} className="champ py-3" />}
       </Champ>
+      </Partie>
+
+      <Partie numero={3} titre={d.parties[2]}>
 
       <div className="col-span-full flex flex-col gap-2">
         <label htmlFor={`${id}-photos`} className="text-[15px] font-medium text-white">
@@ -215,8 +226,13 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
         <label
           htmlFor={`${id}-photos`}
           aria-hidden="true"
-          className="flex min-h-[72px] cursor-pointer items-center justify-center border border-dashed border-bordure-champ px-4 text-center text-[15px] font-semibold text-white transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white peer-disabled:cursor-not-allowed peer-disabled:opacity-50 hover:border-white"
+          className="flex min-h-[132px] cursor-pointer flex-col items-center justify-center gap-3 rounded-coin border border-dashed border-bordure-champ bg-champ px-4 text-center text-[15px] font-semibold text-white transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white peer-disabled:cursor-not-allowed peer-disabled:opacity-50 hover:border-white"
         >
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-rouge">
+            <rect x="3" y="5" width="18" height="15" rx="2" />
+            <circle cx="12" cy="12.5" r="3.5" />
+            <path d="M8.5 5 10 3h4l1.5 2" />
+          </svg>
           {d.ajouterPhotos}
         </label>
         <p id={idPhotosAide} className="m-0 text-sm text-texte-2">
@@ -233,7 +249,7 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
             {fichiers.map((fichier) => (
               <li
                 key={`${fichier.name}-${fichier.size}-${fichier.lastModified}`}
-                className="flex min-h-11 items-center justify-between gap-4 border-b border-bordure text-[15px]"
+                className="flex min-h-11 items-center justify-between gap-4 rounded-coin bg-champ pl-3.5 text-[15px]"
               >
                 <span className="min-w-0 truncate">{fichier.name}</span>
                 <button
@@ -250,6 +266,8 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
           </ul>
         )}
       </div>
+
+      </Partie>
 
       <Turnstile langue={langue} reinitialiser={resultat?.etat === 'refuse' ? resultat : null} />
 
@@ -277,10 +295,10 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
           {t.erreurs[resultat.raison]}{' '}
           {tel ? (
             <a href={tel} className="font-semibold text-white">
-              {ENTREPRISE.telephoneAffiche}
+              {telephoneAffiche(coordonnees)}
             </a>
           ) : (
-            ENTREPRISE.telephoneAffiche
+            telephoneAffiche(coordonnees)
           )}
         </p>
       )}
@@ -288,7 +306,7 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
       <button
         type="submit"
         disabled={occupe}
-        className="col-span-full min-h-[54px] cursor-pointer bg-rouge text-base font-semibold text-white transition-colors hover:bg-rouge-survol disabled:cursor-wait disabled:opacity-70"
+        className="min-h-[56px] cursor-pointer rounded-coin bg-rouge px-10 text-base font-semibold text-white transition-colors hover:bg-rouge-survol disabled:cursor-wait disabled:opacity-70 md:justify-self-end"
       >
         {verification ? t.boutons.verification : occupe ? t.boutons.envoi : t.boutons.demanderDevis}
       </button>
@@ -301,5 +319,21 @@ export function FormulaireDevis({ langue, action, signer, televerser = televerse
         .
       </p>
     </form>
+  )
+}
+
+/* Une partie du formulaire : son numéro et son titre à gauche sur grand
+   écran (au-dessus sur téléphone), ses champs à droite. */
+function Partie({ numero, titre, children }: { numero: number; titre: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="m-0 grid min-w-0 gap-6 border-0 border-t border-bordure p-0 pt-8 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10">
+      <legend className="titre float-left flex items-center gap-3.5 self-start p-0 text-[20px] leading-tight tracking-[0.02em]">
+        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-coin bg-rouge text-[18px]">
+          {numero}
+        </span>
+        {titre}
+      </legend>
+      <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2">{children}</div>
+    </fieldset>
   )
 }

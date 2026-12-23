@@ -1,43 +1,70 @@
-import { IMAGES, type CleImage } from '@/content/images'
+import type { ReactNode } from 'react'
+import type { CleImage } from '@/content/images'
 import type { Langue } from '@/lib/i18n'
+import type { ImagesSite } from '@/lib/photosSite/choix'
 import { Photo } from './Photo'
 
 type Props = {
   langue: Langue
   titre: string
   intro?: string
+  /** Les photos fixes du site, et celle de ce haut de page. */
+  images: ImagesSite
   image?: CleImage
-  /** Une photo de Cloudinary à la place d'une image fixe (photo d'un métier). */
-  photo?: { publicId: string; alt: string }
+  /** Des boutons sous l'introduction. */
+  actions?: ReactNode
+  /** Une carte posée sous les boutons, centrée, son texte aligné à gauche. */
+  encart?: ReactNode
 }
 
-/* Le haut des pages intérieures : titre et introduction, sur une photo
-   désaturée quand il y en a une. */
-export function BandeauPage({ langue, titre, intro, image, photo }: Props) {
-  const visuel = photo ?? (image ? { publicId: IMAGES[image].publicId, alt: IMAGES[image].alt[langue] } : null)
-  const position = image ? IMAGES[image].position : undefined
+const OMBRE = '[text-shadow:0_1px_3px_rgba(0,0,0,.55),0_0_26px_rgba(0,0,0,.65)]'
+
+/* Le haut des pages intérieures : titre, trait rouge, introduction et
+   boutons, centrés, sur une photo désaturée quand il y en a une. Avec
+   photo, il prend la hauteur de l'écran, barre du haut comprise, comme
+   l'accueil, et le bloc est au milieu ; une ombre légère détache le titre
+   et l'introduction d'une photo claire. La carte éventuelle (les
+   coordonnées sur Contact) vient dessous. */
+export function BandeauPage({ langue, titre, intro, images, image, actions, encart }: Props) {
+  const fixe = image ? images[image] : null
+  const visuel = fixe ? { publicId: fixe.publicId, alt: fixe.alt[langue] } : null
+  const position = fixe?.position
+  const ombre = visuel ? OMBRE : ''
   const texte = (
-    <div className="conteneur">
-      <h1 className="titre m-0 text-[clamp(40px,4.6vw,64px)] leading-[0.95]">{titre}</h1>
-      <div aria-hidden="true" className="my-7 h-[3px] w-16 bg-rouge" />
-      {intro && <p className="m-0 max-w-[620px] text-[19px] leading-[1.55]">{intro}</p>}
+    <div className="flex flex-col items-center text-center">
+      <h1 className={`titre m-0 text-[clamp(44px,5.6vw,88px)] leading-[0.92] ${ombre}`}>{titre}</h1>
+      <div aria-hidden="true" className="my-7 h-[3px] w-16 bg-rouge md:w-20" />
+      {intro && <p className={`m-0 max-w-[620px] text-[18px] leading-[1.55] md:text-[20px] ${ombre}`}>{intro}</p>}
+      {actions && <div className="mt-9 flex flex-wrap justify-center gap-3">{actions}</div>}
     </div>
   )
-  if (!visuel) return <div className="marges pt-20 pb-16 md:pt-28">{texte}</div>
+  if (!visuel)
+    return (
+      <div className="marges pt-[calc(var(--barre)+48px)] pb-16 md:pt-[calc(var(--barre)+64px)]">
+        <div className="conteneur">{texte}</div>
+      </div>
+    )
   return (
-    <div className="relative flex min-h-[520px] items-end overflow-hidden md:min-h-[560px]">
-      <Photo
-        publicId={visuel.publicId}
-        alt={visuel.alt}
-        prioritaire
-        position={position}
-        className="absolute inset-0 h-full w-full object-cover [filter:grayscale(1)_brightness(.5)_contrast(1.1)]"
-      />
+    <div data-haut-photo className="hauteur-heros relative flex flex-col overflow-hidden">
+      <div className="absolute inset-x-0 top-(--barre) bottom-0">
+        <Photo
+          publicId={visuel.publicId}
+          alt={visuel.alt}
+          prioritaire
+          position={position}
+          className="absolute inset-0 h-full w-full object-cover [filter:grayscale(1)_brightness(.5)_contrast(1.1)]"
+        />
+      </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.7)_0%,rgba(0,0,0,0)_70%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.2)_0%,rgba(0,0,0,0)_30%,rgba(0,0,0,0)_65%,rgba(0,0,0,.5)_100%)]"
       />
-      <div className="marges relative w-full pt-36 pb-16">{texte}</div>
+      <div className="marges relative flex flex-1 flex-col pt-[calc(var(--barre)+24px)] pb-28 md:pt-[calc(var(--barre)+40px)] md:pb-16">
+        <div className="conteneur flex flex-1 flex-col items-center justify-center gap-10">
+          {texte}
+          {encart && <div className="w-full max-w-[420px] text-left">{encart}</div>}
+        </div>
+      </div>
     </div>
   )
 }

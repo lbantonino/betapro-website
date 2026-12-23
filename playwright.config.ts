@@ -26,6 +26,13 @@ export default defineConfig({
       SITE_URL: `http://localhost:${PORT}`,
       BREVO_API_KEY: '',
       TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+      /* L'admin : des identités d'essai, jamais de vraies adresses. Une variable
+         du processus passe avant .env.local dans Next. */
+      ADMIN_CLIENT_EMAIL: 'client@essai.test',
+      ADMIN_CLIENT_PRENOM: 'Salvatore',
+      ADMIN_DEV_EMAIL: 'dev@essai.test',
+      ADMIN_DEV_PRENOM: 'Antonino',
+      DEEPL_API_KEY: '',
     },
   },
 })

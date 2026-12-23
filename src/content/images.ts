@@ -2,13 +2,16 @@ import type { Langue } from '@/lib/i18n'
 
 /* Les images fixes du site, toutes dans Cloudinary sous betapro/site/.
    Les changer demande une mise en production. Les photos de chantier
-   publiées par Salvatore, elles, viennent de l'admin. */
+   publiées depuis l'admin, elles, viennent de la galerie. */
 export type CleImage =
   | 'heros'
+  | 'herosRenover'
+  | 'herosFinir'
   | 'renovationComplete'
   | 'rappel'
-  | 'aPropos'
+  | 'contact'
   | 'services'
+  | 'realisations'
   | 'grosOeuvre'
   | 'toiture'
   | 'carrelage'
@@ -20,11 +23,28 @@ export type CleImage =
 export type ImageFixe = { publicId: string; alt: Record<Langue, string>; position?: string }
 
 export const IMAGES: Record<CleImage, ImageFixe> = {
+  /* Le fond de l'accueil : trois photos qui se relaient, une par mot du
+     titre. Bâtir, une maison neuve ; rénover, une cuisine ; finir, une
+     salle de bain. La première sert aussi d'aperçu dans les partages. */
   heros: {
-    publicId: 'betapro/site/renovation-en-cours',
+    publicId: 'betapro/site/maison-contemporaine',
     alt: {
-      fr: 'Pièce en rénovation, étançonnée, au sol encore couvert de gravats',
-      nl: 'Kamer in renovatie, gestut, met puin op de vloer',
+      fr: 'Maison contemporaine aux grandes baies vitrées, éclairée le soir',
+      nl: 'Hedendaagse woning met grote ramen, verlicht bij avond',
+    },
+  },
+  herosRenover: {
+    publicId: 'betapro/site/cuisine',
+    alt: {
+      fr: 'Cuisine blanche ouverte, avec îlot central et plancher en bois',
+      nl: 'Witte open keuken met kookeiland en houten vloer',
+    },
+  },
+  herosFinir: {
+    publicId: 'betapro/site/sdb-marbre',
+    alt: {
+      fr: 'Salle de bain en marbre clair, vasque suspendue et éclairage indirect',
+      nl: 'Badkamer in licht marmer, met hangende wastafel en indirecte verlichting',
     },
   },
   renovationComplete: {
@@ -35,18 +55,18 @@ export const IMAGES: Record<CleImage, ImageFixe> = {
     },
   },
   rappel: {
-    publicId: 'betapro/site/maison-briques-nuit',
-    alt: {
-      fr: "Maison en briques éclairée de l'intérieur, à la tombée de la nuit",
-      nl: 'Bakstenen huis met verlichte ramen bij valavond',
-    },
-    position: 'center 80%',
-  },
-  aPropos: {
     publicId: 'betapro/site/plans',
     alt: {
       fr: 'Homme qui consulte des plans de construction dans une pièce en travaux',
       nl: 'Man die bouwplannen bekijkt in een ruimte in opbouw',
+    },
+    position: 'center 30%',
+  },
+  contact: {
+    publicId: 'betapro/site/salon-sombre',
+    alt: {
+      fr: 'Salon rénové aux tons sombres, canapé et table basse, mur à lattes éclairé',
+      nl: 'Gerenoveerde woonkamer in donkere tinten, met zetel, salontafel en verlichte latwand',
     },
   },
   services: {
@@ -54,6 +74,13 @@ export const IMAGES: Record<CleImage, ImageFixe> = {
     alt: {
       fr: 'Maçon qui pose des blocs de béton au mortier',
       nl: 'Metselaar die betonblokken met mortel legt',
+    },
+  },
+  realisations: {
+    publicId: 'betapro/site/cuisine',
+    alt: {
+      fr: 'Cuisine blanche ouverte, avec îlot central et plancher en bois',
+      nl: 'Witte open keuken met kookeiland en houten vloer',
     },
   },
   grosOeuvre: {

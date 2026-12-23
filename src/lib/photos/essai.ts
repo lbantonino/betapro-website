@@ -16,6 +16,10 @@ export function p(partiel: Partial<Photo> = {}): Photo {
     ordre: 0,
     demo: false,
     creeeLe: '2026-01-01T00:00:00Z',
+    corbeilleLe: null,
+    nlAVerifier: false,
+    surRealisations: true,
+    surService: true,
     ...partiel,
   }
 }

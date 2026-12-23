@@ -3,7 +3,7 @@
    routeur de Next. */
 export function PageIntrouvable() {
   const bouton =
-    'inline-flex min-h-[52px] items-center justify-center px-7 text-base font-semibold text-white no-underline transition-colors'
+    'inline-flex min-h-[52px] items-center justify-center rounded-coin px-7 text-base font-semibold text-white no-underline transition-colors'
   return (
     <main className="marges flex min-h-dvh flex-col justify-center py-16">
       <div className="conteneur">

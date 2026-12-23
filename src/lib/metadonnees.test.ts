@@ -28,12 +28,12 @@ describe('metadonnees', () => {
     })
     expect(m.title).toBe('Toiture · BetaPro')
     expect(m.description).toBeTruthy()
-    expect(JSON.stringify(m.openGraph)).toContain('betapro/site/renovation-en-cours')
+    expect(JSON.stringify(m.openGraph)).toContain('betapro/site/maison-contemporaine')
   })
 
   it('suit SITE_URL et décrit chaque page dans sa langue', () => {
     vi.stubEnv('SITE_URL', 'https://betapro.be/')
-    expect(metadonnees('aPropos', 'nl').alternates?.canonical).toBe('https://betapro.be/nl/over-ons')
+    expect(metadonnees('services', 'nl').alternates?.canonical).toBe('https://betapro.be/nl/diensten')
     expect(metadonnees('contact', 'nl').title).toBe('Contact · BetaPro')
     expect(metadonnees('accueil', 'fr').title).toEqual({ absolute: expect.stringContaining('BetaPro') })
   })
@@ -42,7 +42,8 @@ describe('metadonnees', () => {
 describe('sitemap', () => {
   it('liste les pages des deux langues, sans Réalisations tant que la galerie est cachée', async () => {
     const urls = (await sitemap()).map((e) => e.url)
-    expect(urls).toContain('http://localhost:3000/nl/over-ons')
+    expect(urls).toContain('http://localhost:3000/nl/contact')
+    expect(urls.some((u) => /a-propos|over-ons/.test(u))).toBe(false)
     expect(urls).toContain('http://localhost:3000/fr/services/renovation-complete')
     expect(urls.some((u) => u.includes('realisati'))).toBe(false)
     photos.liste = [p(), p(), p(), p()]
@@ -50,11 +51,25 @@ describe('sitemap', () => {
   })
 })
 
+describe('metadonnees, photo de partage', () => {
+  it("prend la photo du héros choisie dans l'admin", () => {
+    const m = metadonnees('accueil', 'fr', undefined, { publicId: 'betapro/site/neuve', alt: { fr: 'A', nl: 'B' } })
+    const image = (m.openGraph!.images as { url: string; alt: string }[])[0]
+    expect(image.url).toContain('betapro/site/neuve')
+    expect(image.alt).toBe('A')
+  })
+})
+
 describe('robots', () => {
   it("interdit tout tant que l'indexation n'est pas ouverte", () => {
     expect(robots().rules).toEqual({ userAgent: '*', disallow: '/' })
     vi.stubEnv('INDEXATION', '1')
-    expect(robots().rules).toEqual({ userAgent: '*', allow: '/' })
+    expect(robots().rules).toEqual({ userAgent: '*', allow: '/', disallow: '/admin' })
     expect(robots().sitemap).toBe('http://localhost:3000/sitemap.xml')
+  })
+
+  it("garde l'admin hors des moteurs de recherche, même quand l'indexation est ouverte", () => {
+    vi.stubEnv('INDEXATION', '1')
+    expect((robots().rules as { disallow: string }).disallow).toContain('/admin')
   })
 })
