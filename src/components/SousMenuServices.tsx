@@ -8,9 +8,9 @@ import { motAutre, motCourant } from './liens'
 
 type Props = { langue: Langue; libelle: string; href: string; courante: boolean; vignettes: ReactNode }
 
-/* « Services » dans le menu du haut. À l'ouverture, un panneau noir plein
-   se déroule depuis le haut de l'écran, sur toute sa largeur, derrière la
-   barre, et montre un carré en photo par métier. Il s'ouvre au survol, au
+/* « Services » dans le menu du haut. À l'ouverture, un panneau plein, de
+   la couleur de la barre (noir, ou rouge avec elle), se déroule depuis le
+   haut de l'écran, sur toute sa largeur, derrière la barre, et montre un carré en photo par métier. Il s'ouvre au survol, au
    clic sur la flèche ou au clavier, et se ferme par Échap, en sortant du
    bandeau, en passant sur un autre lien ou en suivant un lien ; il reste
    ouvert quand on fait défiler, la barre restant en place. Page en cours :
@@ -124,7 +124,7 @@ export function SousMenuServices({ langue, libelle, href, courante, vignettes }:
         onClick={(e) => {
           if ((e.target as Element).closest('a')) fermer()
         }}
-        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 max-h-dvh overflow-y-auto overscroll-contain bg-noir pt-[calc(var(--barre)+24px)] pb-12"
+        className="deroule-noir marges pointer-events-auto fixed inset-x-0 top-0 -z-10 max-h-dvh overflow-y-auto overscroll-contain bg-noir transition-colors duration-300 barre-rouge:bg-rouge pt-[calc(var(--barre)+24px)] pb-12"
       >
         <div className="conteneur">{vignettes}</div>
       </div>

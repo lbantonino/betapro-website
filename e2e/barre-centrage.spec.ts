@@ -57,6 +57,28 @@ test('la couleur de la barre suit quand on change de page', async ({ page, isMob
   await expect(menu.getByRole('link', { name: 'Contact' })).toHaveCSS('color', NOIR)
 })
 
+test('le panneau Services prend la couleur de la barre, et son dernier carré reste visible dessus', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'barre rouge sur ordinateur seulement')
+  await page.goto('/fr')
+  await page.getByRole('button', { name: 'Afficher les services' }).click()
+  const panneau = page.locator('.deroule-noir')
+  const carre = panneau.getByRole('link', { name: /Un autre projet/ })
+  await expect(panneau).toHaveCSS('background-color', NOIR)
+  await expect(carre).toHaveCSS('background-color', ROUGE)
+  // Le panneau reste ouvert quand on défile : il change avec la barre.
+  await page.mouse.wheel(0, 1200)
+  await expect(page.locator('[data-barre]')).toHaveCSS('background-color', ROUGE)
+  await expect(panneau).toHaveCSS('background-color', ROUGE)
+  await expect(carre).toHaveCSS('background-color', NOIR)
+  // Sur tablette, tout reste noir.
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await expect(panneau).toHaveCSS('background-color', NOIR)
+  await expect(carre).toHaveCSS('background-color', ROUGE)
+})
+
 test('sur une tablette, la barre reste noire sur le fond noir', async ({ page, isMobile }) => {
   test.skip(isMobile, 'largeur tablette fixée sur le projet ordinateur')
   await page.setViewportSize({ width: 820, height: 1180 })

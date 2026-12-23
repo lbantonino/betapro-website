@@ -223,7 +223,7 @@ select.champ option {
   }
 }
 
-/* Le panneau noir de « Services » se déroule vers le bas depuis la barre,
+/* Le panneau de « Services » se déroule vers le bas depuis la barre,
    sur toute la largeur de l'écran. Le menu plein écran du bouton ☰ apparaît
    en fondu, puis ses titres, les métiers et le bas montent en cascade
    (--i : leur rang). */

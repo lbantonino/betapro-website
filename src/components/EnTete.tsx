@@ -23,10 +23,10 @@ type Props = ContextePage & { galerieVisible: boolean; images: ImagesSite }
    cours en rouge. Sur téléphone : le logo et le bouton ☰. La barre est noire ;
    sur ordinateur seulement, elle devient rouge dès qu'elle arrive sur le fond
    noir de la page, le logo en blanc et le mot de la page en cours en noir
-   (CadreEntete, variante « barre-rouge »). « Services » déroule un panneau noir sur
-   toute la largeur de l'écran ; le bouton ☰ ouvre un menu noir plein écran
-   (MenuPleinEcran). Les panneaux s'ouvrent derrière la barre (--barre : dans
-   globals.css). */
+   (CadreEntete, variante « barre-rouge »). « Services » déroule un panneau de
+   la même couleur que la barre, sur toute la largeur de l'écran ; le bouton ☰
+   ouvre un menu noir plein écran (MenuPleinEcran). Les panneaux s'ouvrent
+   derrière la barre (--barre : dans globals.css). */
 export function EnTete({ langue, page, metier, galerieVisible, images }: Props) {
   const liens = liensMenu(langue, galerieVisible)
   const courante = pageDuMenu(page)
