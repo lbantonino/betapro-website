@@ -120,7 +120,7 @@ beforeEach(async () => {
   etat.dependancesPhotosSite.mockImplementation(() => ({ stockage, espace, traduction, maintenant: () => MAINTENANT }))
   etat.resource.mockResolvedValue({ width: 2000 })
   etat.chercher.mockResolvedValue(photos)
-  etat.signer.mockReturnValue({ cloudName: 'demo', apiKey: 'k', timestamp: 1, signature: 's', dossier: 'd', type: 'upload', formats: 'jpg' })
+  etat.signer.mockReturnValue({ cloudName: 'demo', apiKey: 'k', timestamp: 1, signature: 's', dossier: 'd', type: 'upload', formats: 'jpg', transformation: 'fl_force_strip' })
   etat.sessionCourante.mockResolvedValue(SESSION)
 })
 

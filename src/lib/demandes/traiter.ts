@@ -1,4 +1,4 @@
-import type { Limiteur } from '@/lib/anti-spam/limiteur'
+import type { Limiteur, Plafond } from '@/lib/anti-spam/limiteur'
 import type { Expediteur } from '@/lib/emails/envoi'
 import { emailConfirmationClient, emailNouvelleDemande } from '@/lib/emails/modeles'
 import { joursProposes, momentsProposes } from '@/lib/rappel/jours'
@@ -10,6 +10,8 @@ export type Dependances = {
   depot: DepotDemandes
   expediteur: Expediteur
   limiteur: Limiteur
+  /** Les accusés de réception du jour : ils partent vers n'importe quelle adresse. */
+  plafondAccuses: Plafond
   verifierJeton(jeton: string, ip: string | null): Promise<boolean>
   maintenant(): Date
   emailSalvatore: string
@@ -75,7 +77,8 @@ async function traiter(
   const confirmation = emailConfirmationClient(demande)
   if (confirmation) {
     try {
-      await deps.expediteur.envoyer(confirmation)
+      if (await deps.plafondAccuses.autoriser(deps.maintenant())) await deps.expediteur.envoyer(confirmation)
+      else console.warn(`Plafond du jour atteint : pas d'accusé de réception pour la demande ${demande.id}.`)
     } catch (e) {
       console.error(`Accusé de réception non envoyé pour la demande ${demande.id}`, e)
     }

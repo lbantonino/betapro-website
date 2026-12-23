@@ -1,8 +1,9 @@
+import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
-const DOSSIER_DEMANDES = join(process.cwd(), '.data', 'demandes', 'demandes')
+const DOSSIER_DEMANDES = join(process.cwd(), '.data', 'demandes-essai', 'demandes')
 
 async function nombreDeDemandes(): Promise<number> {
   return (await readdir(DOSSIER_DEMANDES).catch(() => [])).filter((f) => f.endsWith('.json')).length
@@ -47,6 +48,49 @@ test('le formulaire de rappel rempli s’envoie et la demande est enregistrée',
   await rappel.getByRole('button', { name: 'Demander un rappel' }).click()
   await expect(rappel.getByRole('status')).toContainText('BetaPro a bien reçu votre demande')
   await expect.poll(nombreDeDemandes).toBe(avant + 1)
+})
+
+/* Un jeton de Turnstile ne sert qu'une fois, et ce formulaire en demande deux :
+   un pour envoyer les photos, un pour la demande. Cloudinary est remplacé ici :
+   rien ne part vers le vrai compte. */
+test('une demande de devis avec deux photos s’envoie, et Cloudinary efface leur position GPS', async ({ page }) => {
+  test.skip(!existsSync('.env.local'), 'Cloudinary n’est pas configuré (pas de .env.local) : rien ne peut être signé.')
+  const envois: Record<string, string>[] = []
+  await page.route('https://api.cloudinary.com/**', async (route) => {
+    const corps = route.request().postDataBuffer()?.toString('latin1') ?? ''
+    const champs = Object.fromEntries([...corps.matchAll(/name="([\w]+)"\r\n\r\n([^\r]*)\r\n/g)].map((m) => [m[1], m[2]]))
+    envois.push(champs)
+    await route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: { public_id: `${champs.folder}/${champs.public_id}` },
+    })
+  })
+
+  const avant = await nombreDeDemandes()
+  await page.goto('/fr/contact')
+  const devis = page.locator('#devis')
+  await devis.getByLabel('Nom').fill('Jean Essai')
+  await devis.getByLabel('Téléphone').fill('0470 12 34 56')
+  await devis.getByLabel('E-mail').fill('jean@essai.test')
+  await devis.getByLabel('Commune').fill('Dilbeek')
+  await devis.getByText('Toiture', { exact: true }).click()
+  await devis.getByLabel('Description du projet').fill('Une fuite au-dessus de la cuisine.')
+  await devis.locator('input[type="file"]').setInputFiles([
+    { name: 'toit.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('photo 1') },
+    { name: 'cuisine.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('photo 2') },
+  ])
+  await attendreTurnstile(page, '#devis')
+  await devis.getByRole('button', { name: 'Demander un devis' }).click()
+
+  await expect(devis.getByRole('status')).toContainText('Demande de devis envoyée', { timeout: 30_000 })
+  await expect.poll(nombreDeDemandes).toBe(avant + 1)
+  expect(envois).toHaveLength(2)
+  expect(new Set(envois.map((e) => e.public_id)).size).toBe(2)
+  for (const e of envois) {
+    expect(e.folder).toMatch(/^betapro\/demandes\/[0-9a-f-]{36}$/)
+    expect(e.type).toBe('authenticated')
+    expect(e.transformation).toContain('fl_force_strip')
+  }
 })
 
 test('un téléphone invalide donne une erreur sous le champ', async ({ page }) => {

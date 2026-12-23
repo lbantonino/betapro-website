@@ -102,6 +102,10 @@ export async function ouvrirSession(
   appareil: string,
   d: DependancesAcces,
 ): Promise<{ ok: true; cookie: string; expireLe: Date } | { ok: false }> {
+  /* Chaque connexion se signale : sans personne à prévenir, la porte reste fermée. */
+  const dev = d.personnes.find((p) => p.role === 'developpeur')
+  if (!dev) throw new Error('ADMIN_DEV_EMAIL ou ADMIN_DEV_PRENOM manque : aucune connexion sans alerte.')
+
   const valeur = await consommerJeton(jeton, 'connexion', d)
   if (!valeur) return { ok: false }
   const personne = trouverPersonne(valeur.email, d.personnes)
@@ -115,20 +119,16 @@ export async function ouvrirSession(
   const session: SessionStockee = { email: personne.email, creeeLe: cree.toISOString(), expireLe: expireLe.toISOString() }
   await d.stockage.ecrire(`sessions/${empreinte(cookie)}`, session)
 
-  /* Sans développeur configuré, la session s'ouvre quand même, sans alerte. */
-  const dev = d.personnes.find((p) => p.role === 'developpeur')
-  if (dev) {
-    const coupure = await creerJeton('coupure', dev.email, DUREE_LIEN_COUPURE, d)
-    await d.expediteur.envoyer(
-      emailAlerteConnexion(dev.email, {
-        prenom: personne.prenom,
-        adresse: personne.email,
-        quand: cree,
-        appareil,
-        lienCouper: `${d.urlAdmin}/admin/couper#${coupure}`,
-      }),
-    )
-  }
+  const coupure = await creerJeton('coupure', dev.email, DUREE_LIEN_COUPURE, d)
+  await d.expediteur.envoyer(
+    emailAlerteConnexion(dev.email, {
+      prenom: personne.prenom,
+      adresse: personne.email,
+      quand: cree,
+      appareil,
+      lienCouper: `${d.urlAdmin}/admin/couper#${coupure}`,
+    }),
+  )
   return { ok: true, cookie, expireLe }
 }
 
@@ -148,16 +148,20 @@ export async function fermerSession(cookie: string | undefined, d: DependancesAc
   await d.stockage.supprimer(`sessions/${empreinte(cookie)}`)
 }
 
-/* Efface toutes les sessions (celle du développeur aussi : il se reconnecte
-   par un lien) et bloque les liens de l'adresse cliente. */
+/* Bloque l'adresse cliente (ses liens et ses sessions), puis efface toutes
+   les sessions, celle du développeur aussi : il se reconnecte par un lien. Le
+   blocage d'abord : si l'effacement s'arrête en route, le client est déjà dehors. */
 export async function couperTout(d: DependancesAcces): Promise<void> {
-  for (const cle of await d.stockage.lister('sessions/')) await d.stockage.supprimer(cle)
   await d.stockage.ecrire(CLE_BLOCAGE, { depuis: d.maintenant().toISOString() })
+  for (const cle of await d.stockage.lister('sessions/')) await d.stockage.supprimer(cle)
 }
 
+/* Le lien n'est consommé qu'une fois tout coupé : après une panne, il resert. */
 export async function couperDepuisLien(jeton: string, d: DependancesAcces): Promise<boolean> {
-  if (!(await consommerJeton(jeton, 'coupure', d))) return false
+  const valeur = await d.stockage.lire<Jeton>(`jetons/${empreinte(jeton)}`)
+  if (!valeur || valeur.usage !== 'coupure' || expire(valeur.expireLe, d)) return false
   await couperTout(d)
+  await consommerJeton(jeton, 'coupure', d)
   return true
 }
 
@@ -168,6 +172,13 @@ export async function etatAcces(d: DependancesAcces): Promise<{ clientBloqueDepu
 
 export async function rouvrirAcces(s: Session, d: DependancesAcces): Promise<void> {
   if (s.personne.role !== 'developpeur') throw new Error('interdit')
+  /* Une session du client ouverte à l'instant de la coupure a pu échapper à
+     l'effacement : elle ne doit pas revivre maintenant. */
+  for (const cle of await d.stockage.lister('sessions/')) {
+    const session = await d.stockage.lire<SessionStockee>(cle)
+    const personne = session && trouverPersonne(session.email, d.personnes)
+    if (personne?.role !== 'developpeur') await d.stockage.supprimer(cle)
+  }
   await d.stockage.supprimer(CLE_BLOCAGE)
 }
 

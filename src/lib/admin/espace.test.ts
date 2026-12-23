@@ -9,6 +9,8 @@ describe('espaceAdmin', () => {
       dossierSite: 'essai/betapro/site',
       etiquetteRealisation: 'essai-realisation',
       magasin: 'admin-essai',
+      magasinDemandes: 'demandes-essai',
+      magasinLimites: 'limites-essai',
     })
   })
 
@@ -19,6 +21,8 @@ describe('espaceAdmin', () => {
       dossierSite: 'betapro/site',
       etiquetteRealisation: 'realisation',
       magasin: 'admin',
+      magasinDemandes: 'demandes',
+      magasinLimites: 'limites',
     })
   })
 

@@ -19,7 +19,7 @@ import { personnesAutorisees } from './personnes'
 const NOM_COOKIE = 'betapro_admin'
 
 export function dependancesAcces(): DependancesAcces {
-  const limites = stockageParDefaut('limites')
+  const limites = stockageParDefaut(espaceAdmin().magasinLimites)
   return {
     stockage: stockageParDefaut(espaceAdmin().magasin),
     personnes: personnesAutorisees(),

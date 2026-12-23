@@ -39,6 +39,7 @@ const maintenant = new Date('2027-01-01T02:00:00Z')
 
 let depot: DepotDemandes
 let limites: StockageJson
+let essais: StockageJson[]
 let envoyes: Message[]
 let supprimerPhotos: ReturnType<typeof vi.fn<(id: string) => Promise<void>>>
 let photosDevis: { idDemande: string; creeLe: Date }[]
@@ -52,6 +53,7 @@ let horloge: () => number
 const deps = () => ({
   depot,
   limites,
+  essais,
   expediteur: { envoyer: async (m: Message) => void envoyes.push(m) },
   supprimerPhotos,
   listerPhotosDevis: async () => photosDevis,
@@ -71,6 +73,7 @@ const deps = () => ({
 beforeEach(() => {
   depot = depotDemandes(stockageMemoire())
   limites = stockageMemoire()
+  essais = []
   envoyes = []
   supprimerPhotos = vi.fn(async () => undefined)
   photosDevis = []
@@ -415,6 +418,42 @@ describe('entretien mensuel : lots, budget de temps et dossiers', () => {
     expect(envoyes[0].texte).toContain('102 photo')
     expect(avertissement).toHaveBeenCalledTimes(1)
     avertissement.mockRestore()
+  })
+
+  it('le point mensuel part avant l’effacement des compteurs, qui s’arrête avant la coupure de Netlify', async () => {
+    for (let i = 0; i < 100; i++) await limites.ecrire(`limites/2026122010/robot-${i}`, 1)
+    let temps = 0
+    horloge = () => temps
+    const supprimer = limites.supprimer
+    limites.supprimer = async (cle) => {
+      expect(envoyes).toHaveLength(1)
+      temps += 1000
+      await supprimer(cle)
+    }
+    await entretienMensuel(deps())
+    const restants = (await limites.lister('limites/')).length
+    expect(restants).toBeGreaterThan(0)
+    expect(restants).toBeLessThan(100)
+  })
+
+  it('un magasin de compteurs en panne n’empêche pas le point mensuel', async () => {
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {})
+    limites.lister = async () => Promise.reject(new Error('panne'))
+    await entretienMensuel(deps())
+    expect(envoyes).toHaveLength(1)
+    erreur.mockRestore()
+  })
+
+  it('efface les demandes et les compteurs des aperçus, qui ne sont que des essais', async () => {
+    const [demandesEssai, limitesEssai] = [stockageMemoire(), stockageMemoire()]
+    await demandesEssai.ecrire('demandes/essai', { ...rappel, id: 'essai' })
+    await limitesEssai.ecrire('limites/2027010101/abc-1', 1)
+    await depot.enregistrer({ ...rappel, id: 'vraie', recueLe: '2026-12-15T10:00:00Z' })
+    essais = [demandesEssai, limitesEssai]
+    await entretienMensuel(deps())
+    expect(await demandesEssai.lister('')).toEqual([])
+    expect(await limitesEssai.lister('')).toEqual([])
+    expect(await depot.lister()).toHaveLength(1)
   })
 
   it('au-delà du budget de temps, garde les vieilles demandes pour le mois suivant', async () => {

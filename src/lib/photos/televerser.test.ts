@@ -10,6 +10,7 @@ const sig: SignatureEnvoi = {
   dossier: 'betapro/demandes/x',
   type: 'authenticated',
   formats: 'jpg,jpeg,png',
+  transformation: 'c_limit,fl_force_strip',
 }
 const f = new File(['x'], 'a.jpg', { type: 'image/jpeg' })
 
@@ -28,6 +29,7 @@ describe('televerserPhoto', () => {
       folder: 'betapro/demandes/x',
       type: 'authenticated',
       allowed_formats: 'jpg,jpeg,png',
+      transformation: 'c_limit,fl_force_strip',
     })
   })
 

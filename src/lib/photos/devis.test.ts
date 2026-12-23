@@ -36,12 +36,18 @@ describe('signerEnvoiDevis', () => {
             overwrite: 'false',
             public_id: s.publicId,
             timestamp: s.timestamp,
+            transformation: s.transformation,
             type: 'authenticated',
           },
           'secret-de-test',
         ),
       )
     }
+  })
+
+  it('fait effacer la position GPS par Cloudinary : la photo est prise chez le client', () => {
+    const [s] = signerEnvoiDevis(id, 1, new Date('2026-12-21T09:00:00Z'))
+    expect(s.transformation.split(',')).toContain('fl_force_strip')
   })
 
   it("refuse un identifiant qui n'est pas un UUID", () => {

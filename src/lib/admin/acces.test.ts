@@ -217,12 +217,12 @@ describe('ouvrirSession et lireSession', () => {
     await fermerSession(undefined, d)
   })
 
-  it('sans développeur configuré, la session s’ouvre sans alerte', async () => {
+  it('sans développeur à prévenir, personne n’entre, et le lien n’est pas gâché', async () => {
     const d = preparer([CLIENT])
     const jeton = await lienPour(CLIENT.email, d)
-    const avant = messages.length
-    expect((await ouvrirSession(jeton, 'x', d)).ok).toBe(true)
-    expect(messages).toHaveLength(avant)
+    await expect(ouvrirSession(jeton, 'x', d)).rejects.toThrow('ADMIN_DEV_EMAIL')
+    expect(await d.stockage.lister('sessions/')).toEqual([])
+    expect((await ouvrirSession(jeton, 'x', { ...d, personnes: [CLIENT, DEV] })).ok).toBe(true)
   })
 
   it('ni jeton ni identifiant de session ne sont gardés en clair', async () => {
@@ -288,6 +288,38 @@ describe('couper et rouvrir', () => {
     expect(await couperDepuisLien('inventé', d)).toBe(false)
   })
 
+  it('une panne pendant la coupure : le client est déjà dehors, et le lien peut resservir', async () => {
+    const d = preparer()
+    const r = await ouvrirSession(await lienPour(CLIENT.email, d), 'x', d)
+    if (!r.ok) throw new Error('session attendue')
+    const lien = jetonCoupure(messages[messages.length - 1])
+    const supprimer = d.stockage.supprimer
+    d.stockage.supprimer = async (cle) => {
+      if (cle.startsWith('sessions/')) throw new Error('panne')
+      return supprimer(cle)
+    }
+    await expect(couperDepuisLien(lien, d)).rejects.toThrow('panne')
+    expect(await lireSession(r.cookie, d)).toBeNull()
+
+    d.stockage.supprimer = supprimer
+    expect(await couperDepuisLien(lien, d)).toBe(true)
+    expect(await d.stockage.lister('sessions/')).toEqual([])
+    expect(await couperDepuisLien(lien, d)).toBe(false)
+  })
+
+  it('une session du client ouverte à l’instant de la coupure ne revit pas à la réouverture', async () => {
+    const d = preparer()
+    const rDev = await ouvrirSession(await lienPour(DEV.email, d), 'x', d)
+    if (!rDev.ok) throw new Error('session attendue')
+    await couperTout(d)
+    const futur = new Date(maintenant.getTime() + JOUR).toISOString()
+    await d.stockage.ecrire(`sessions/${empreinte('tardive')}`, { email: CLIENT.email, creeeLe: '', expireLe: futur })
+    await d.stockage.ecrire(`sessions/${empreinte('dev')}`, { email: DEV.email, creeeLe: '', expireLe: futur })
+    await rouvrirAcces({ personne: DEV, creeeLe: '', expireLe: '' }, d)
+    expect(await lireSession('tardive', d)).toBeNull()
+    expect(await lireSession('dev', d)).not.toBeNull()
+  })
+
   it('un jeton de connexion ne coupe pas', async () => {
     const d = preparer()
     const jeton = await lienPour(CLIENT.email, d)
@@ -323,7 +355,7 @@ describe('nettoyerAcces', () => {
   })
 
   it('ne laisse rien d’un lien déjà servi, une fois sa durée passée', async () => {
-    const d = preparer([CLIENT])
+    const d = preparer()
     await ouvrirSession(await lienPour(CLIENT.email, d), 'x', d)
     maintenant = new Date(maintenant.getTime() + 31 * JOUR)
     await nettoyerAcces(d)

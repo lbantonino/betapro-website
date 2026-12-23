@@ -45,14 +45,29 @@ function chargerScript(): Promise<void> {
   return chargement
 }
 
+export const CHAMP_JETON = 'cf-turnstile-response'
+
+const champJeton = (formulaire: HTMLFormElement) =>
+  formulaire.querySelector<HTMLInputElement>(`input[name="${CHAMP_JETON}"]`)
+
 /** Attend que Turnstile ait mis son jeton dans le formulaire (remplissage
- *  automatique rapide, script lent), au plus DELAI_JETON. */
-export async function attendreJeton(formulaire: HTMLFormElement, delaiMs = DELAI_JETON): Promise<void> {
+ *  automatique rapide, script lent), au plus DELAI_JETON. Rend ce jeton, ou
+ *  une chaîne vide. */
+export async function attendreJeton(formulaire: HTMLFormElement, delaiMs = DELAI_JETON): Promise<string> {
   const fin = Date.now() + delaiMs
   while (Date.now() < fin && !scriptEnEchec) {
-    if (formulaire.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]')?.value) return
+    const jeton = champJeton(formulaire)?.value
+    if (jeton) return jeton
     await new Promise((ok) => setTimeout(ok, 100))
   }
+  return ''
+}
+
+/** Un jeton ne sert qu'une fois : celui qui vient de partir ne doit pas être
+ *  repris avant que « servis » n'en ait fait venir un autre. */
+export function oublierJeton(formulaire: HTMLFormElement): void {
+  const champ = champJeton(formulaire)
+  if (champ) champ.value = ''
 }
 
 type Props = {
@@ -60,13 +75,16 @@ type Props = {
   /** Change après chaque refus du serveur : le jeton a été consommé. Une
    *  erreur de champ, elle, arrive avant Turnstile et laisse le jeton valable. */
   reinitialiser?: unknown
+  /** Le nombre de jetons donnés avant l'envoi lui-même (photos d'un devis) :
+   *  chacun en demande un nouveau. */
+  servis?: number
 }
 
 /* L'anti-spam de Cloudflare, invisible tant qu'il n'a pas besoin du
    visiteur. Placé dans un formulaire, il y ajoute le champ caché
    « cf-turnstile-response ». Le script n'est chargé que sur les pages
    qui ont un formulaire. */
-export function Turnstile({ langue, reinitialiser }: Props) {
+export function Turnstile({ langue, reinitialiser, servis = 0 }: Props) {
   const conteneur = useRef<HTMLDivElement>(null)
   const widget = useRef<string | null>(null)
 
@@ -79,7 +97,7 @@ export function Turnstile({ langue, reinitialiser }: Props) {
           sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || CLE_TEST,
           appearance: 'interaction-only',
           language: langue,
-          'response-field-name': 'cf-turnstile-response',
+          'response-field-name': CHAMP_JETON,
         })
       })
       .catch(() => undefined)
@@ -93,6 +111,10 @@ export function Turnstile({ langue, reinitialiser }: Props) {
   useEffect(() => {
     if (reinitialiser && widget.current) window.turnstile?.reset(widget.current)
   }, [reinitialiser])
+
+  useEffect(() => {
+    if (servis > 0 && widget.current) window.turnstile?.reset(widget.current)
+  }, [servis])
 
   return <div ref={conteneur} className="col-span-full empty:hidden" />
 }

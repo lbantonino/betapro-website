@@ -10,6 +10,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
    que signer l'envoi. Elles ne sont visibles que par une adresse signée. */
 export const FORMATS = 'jpg,jpeg,png,webp,heic,heif'
 
+/* Une photo de téléphone porte la position GPS de l'endroit où elle est prise :
+   ici, l'adresse d'un client. Le navigateur l'efface en réduisant la photo, mais
+   pas quand il ne sait pas la lire (photo d'iPhone déposée dans Chrome) : elle
+   partait alors telle quelle. Cloudinary la retire donc à l'arrivée, avant de
+   ranger la photo. Signé avec l'envoi : on ne peut pas s'en passer. Mesuré sur
+   les quatre formats ; en JPEG à 95, une photo déjà réduite ne perd rien. */
+export const NETTOYAGE = 'c_limit,f_jpg,fl_force_strip,h_3000,q_95,w_3000'
+
 function dossierDemande(idDemande: string): string {
   if (!UUID.test(idDemande)) throw new Error(`Identifiant de demande invalide : ${idDemande}`)
   return `betapro/demandes/${idDemande}`
@@ -37,6 +45,7 @@ export function signerEnvoiDevis(idDemande: string, nombre: number, maintenant: 
         overwrite: 'false',
         public_id: publicId,
         timestamp,
+        transformation: NETTOYAGE,
         type: 'authenticated',
       },
       CLOUDINARY_API_SECRET,
@@ -49,6 +58,7 @@ export function signerEnvoiDevis(idDemande: string, nombre: number, maintenant: 
       dossier,
       type: 'authenticated',
       formats: FORMATS,
+      transformation: NETTOYAGE,
       publicId,
     }
   })

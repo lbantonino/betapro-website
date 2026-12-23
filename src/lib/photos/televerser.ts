@@ -16,6 +16,7 @@ export async function televerserPhoto(
   corps.append('folder', s.dossier)
   corps.append('type', s.type)
   corps.append('allowed_formats', s.formats)
+  corps.append('transformation', s.transformation)
   if (s.publicId) {
     corps.append('public_id', s.publicId)
     corps.append('overwrite', 'false')

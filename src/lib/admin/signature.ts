@@ -1,12 +1,13 @@
 import { cloudinary } from '../photos/cloudinary'
-import { FORMATS } from '../photos/devis'
+import { FORMATS, NETTOYAGE } from '../photos/devis'
 import type { SignatureEnvoi } from '../photos/types'
 import type { Espace } from './espace'
 
 /* Les photos de l'admin vont directement du navigateur vers le dossier de
    l'espace (essai ou production) : le serveur ne fait que signer l'envoi.
    Contrairement aux devis, elles sont publiques (type « upload »), puisque
-   ce sont les photos affichées sur le site. */
+   ce sont les photos affichées sur le site : raison de plus pour que Cloudinary
+   efface leur position GPS avant de les ranger (NETTOYAGE). */
 export function signerEnvoiAdmin(
   dossier: 'realisations' | 'site',
   espace: Espace,
@@ -19,7 +20,7 @@ export function signerEnvoiAdmin(
   }
   const timestamp = Math.floor(maintenant.getTime() / 1000)
   const signature = cloudinary.utils.api_sign_request(
-    { allowed_formats: FORMATS, folder: dossierCloudinary, timestamp, type: 'upload' },
+    { allowed_formats: FORMATS, folder: dossierCloudinary, timestamp, transformation: NETTOYAGE, type: 'upload' },
     CLOUDINARY_API_SECRET,
   )
   return {
@@ -30,5 +31,6 @@ export function signerEnvoiAdmin(
     dossier: dossierCloudinary,
     type: 'upload',
     formats: FORMATS,
+    transformation: NETTOYAGE,
   }
 }
