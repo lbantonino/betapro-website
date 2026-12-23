@@ -28,14 +28,14 @@ export function EcranRealisations({
   return (
     <CadreEcran retour={retourVers('menu', 'menu')} titre="Réalisations">
       <SectionAdmin titre="Haut de page">
-        {choix ? <LignePhotoFixe cle="realisations" choix={choix.realisations} ecran="realisations" /> : <PhotoIndisponible />}
+        {choix ? <LignePhotoFixe cle="realisations" choix={choix.realisations} ecran="realisations" large /> : <PhotoIndisponible />}
       </SectionAdmin>
       <SectionAdmin
         titre="Galerie"
         droite={<BoutonAjouter href="/admin/ajouter?vers=galerie" />}
+        outils={<FiltreMetier filtre={filtre} chemin="/admin/site/realisations" />}
         aide={`La galerie, son lien dans le menu du site et la mosaïque de l’accueil apparaissent dès ${MINIMUM_GALERIE} photos.`}
       >
-        <FiltreMetier filtre={filtre} chemin="/admin/site/realisations" />
         <LignesRealisations
           photos={photos}
           vue={{ liste: 'galerie', metier: filtre }}

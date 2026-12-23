@@ -17,7 +17,15 @@
 
   --font-titre: var(--font-barlow-condensed), 'Arial Narrow', sans-serif;
   --font-texte: var(--font-barlow), Arial, sans-serif;
+
+  /* large: (1400 px), dans l'admin : les titres de section passent dans une
+     colonne à gauche des photos. */
+  --breakpoint-large: 87.5rem;
 }
+
+/* haute:, dans l'admin : la fenêtre a la place de déplier les 8 services dans
+   la colonne de navigation, sans rien cacher du reste. */
+@custom-variant haute (@media (min-height: 940px));
 
 /* La barre du haut, collée en haut de l'écran, d'un bord à l'autre.
    --barre, sa hauteur : les hauts de page, les ancres et les panneaux qui
@@ -95,9 +103,10 @@ body {
   }
 }
 
-/* Les listes déroulantes : une seule flèche, dessinée, centrée en
-   hauteur et à 16 px du bord droit. */
-select.champ {
+/* Les listes déroulantes (« fleche » dans l'admin) : une seule flèche,
+   dessinée, centrée en hauteur et à 16 px du bord droit. */
+select.champ,
+select.fleche {
   appearance: none;
   padding-right: 44px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5.25 7 9.25l4-4'/%3E%3C/svg%3E");
@@ -106,7 +115,8 @@ select.champ {
   background-size: 14px 14px;
   cursor: pointer;
 }
-select.champ option {
+select.champ option,
+select.fleche option {
   background: var(--color-champ);
   color: #ffffff;
 }

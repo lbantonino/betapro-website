@@ -30,7 +30,8 @@ describe('AccueilAdmin', () => {
   it('salue la personne, dit jusqu’à quand elle est connectée et mène aux pages du site, dans l’ordre', () => {
     render(<AccueilAdmin {...props()} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Bonjour Salvatore' })).toBeInTheDocument()
-    expect(screen.getByText("Connecté sur ce téléphone jusqu'au 17 janvier 2027.")).toBeInTheDocument()
+    /* Le CSS ne montre que l'un des deux mots, selon l'écran. */
+    expect(screen.getByText(/^Connecté sur/).textContent).toBe("Connecté sur ce téléphonecet ordinateur jusqu'au 17 janvier 2027.")
     const liens = within(screen.getByRole('navigation', { name: "Menu de l'admin" })).getAllByRole('link')
     expect(liens.map((a) => a.getAttribute('href'))).toEqual([
       '/admin/ajouter',

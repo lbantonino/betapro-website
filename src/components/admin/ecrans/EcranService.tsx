@@ -29,7 +29,7 @@ export function EcranService({
   return (
     <CadreEcran retour={retourVers('services', 'services')} titre={m.nom.fr}>
       <SectionAdmin titre="Haut de page">
-        {choix ? <LignePhotoFixe cle={m.image} choix={choix[m.image]} ecran={ecran} /> : <PhotoIndisponible />}
+        {choix ? <LignePhotoFixe cle={m.image} choix={choix[m.image]} ecran={ecran} large /> : <PhotoIndisponible />}
       </SectionAdmin>
       <SectionAdmin
         titre={`Nos réalisations en ${m.nom.fr.toLowerCase()}`}
@@ -46,7 +46,7 @@ export function EcranService({
         />
       </SectionAdmin>
       <SectionAdmin titre="Être rappelé">
-        {choix ? <LignePhotoFixe cle="rappel" choix={choix.rappel} ecran={ecran} /> : <PhotoIndisponible />}
+        {choix ? <LignePhotoFixe cle="rappel" choix={choix.rappel} ecran={ecran} large /> : <PhotoIndisponible />}
       </SectionAdmin>
     </CadreEcran>
   )

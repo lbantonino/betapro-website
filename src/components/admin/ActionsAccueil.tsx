@@ -74,7 +74,8 @@ export function BoutonRouvrir({ rouvrir, prenomClient }: { rouvrir: ActionsAccue
   )
 }
 
-/* Le bas de l'accueil : se déconnecter, ou couper l'accès partout. */
+/* Le bas de l'accueil : se déconnecter (sur ordinateur, dans la colonne de
+   navigation), ou couper l'accès partout. */
 export function PiedAccueil({
   role,
   prenomClient,
@@ -96,9 +97,9 @@ export function PiedAccueil({
   }
 
   return (
-    <footer className="mt-auto flex flex-col gap-2.5 border-t border-bordure px-5 pt-6 pb-7">
+    <footer className="mt-auto flex flex-col gap-2.5 border-t border-bordure px-5 pt-6 pb-7 lg:mt-10 lg:gap-1 lg:border-0 lg:p-0">
       <Message etat={etat} />
-      <form action={actions.deconnecter} className="flex flex-col">
+      <form action={actions.deconnecter} className="flex flex-col lg:hidden">
         <button
           type="submit"
           className="flex min-h-[50px] cursor-pointer items-center justify-center rounded-coin border border-bordure-champ bg-transparent text-base font-medium text-white"
@@ -110,11 +111,11 @@ export function PiedAccueil({
         type="button"
         onClick={couper}
         disabled={enCours}
-        className="min-h-12 cursor-pointer border-0 bg-transparent text-base font-medium text-[#f2a0a0] underline underline-offset-[3px] disabled:cursor-wait disabled:opacity-70"
+        className="min-h-12 cursor-pointer border-0 bg-transparent text-base font-medium text-[#f2a0a0] underline underline-offset-[3px] disabled:cursor-wait disabled:opacity-70 lg:min-h-10 lg:self-start lg:p-0"
       >
         Déconnecter tous les appareils
       </button>
-      <p className="m-0 text-center text-[13px] leading-[1.45] text-texte-2">
+      <p className="m-0 text-center text-[13px] leading-[1.45] text-texte-2 lg:text-left lg:text-sm">
         {role === 'developpeur'
           ? `Coupe toutes les sessions et bloque les liens de ${prenomClient}. Vous gardez votre accès.`
           : 'Téléphone perdu ou volé ? Coupe l’accès partout. Antonino vous le rouvrira.'}

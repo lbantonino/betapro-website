@@ -26,7 +26,7 @@ export function GrilleMesPhotos({
     )
   }
   return (
-    <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0">
+    <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0 lg:grid-cols-4 lg:gap-4 2xl:grid-cols-5">
       {photos.map((p) => {
         const petite = p.largeur < seuil
         return (
@@ -35,7 +35,7 @@ export function GrilleMesPhotos({
               type="button"
               disabled={petite || desactivee}
               onClick={() => onChoisir(p)}
-              className="flex min-h-11 w-full cursor-pointer flex-col gap-1.5 rounded-coin border border-bordure-champ bg-surface p-1.5 text-left text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-11 w-full cursor-pointer flex-col gap-1.5 rounded-coin border border-bordure-champ bg-surface p-1.5 text-left text-white lg:h-full lg:enabled:hover:border-texte-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- vignette Cloudinary de l'admin */}
               <img

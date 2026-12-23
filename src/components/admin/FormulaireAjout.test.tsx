@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { retourVers, type Vers } from '@/lib/admin/ecrans'
@@ -37,12 +37,74 @@ async function choisir(user: ReturnType<typeof userEvent.setup>, ...noms: string
   await user.upload(screen.getByLabelText('Choisir dans la galerie'), noms.map(photo))
 }
 
+/* Lâche des fichiers sur la page, comme depuis un dossier de l'ordinateur. */
+function deposer(fichiers: File[], types = ['Files']) {
+  const e = createEvent.drop(document.body, { dataTransfer: { files: fichiers, types } })
+  fireEvent(document.body, e)
+  return e
+}
+
 beforeEach(() => {
   let i = 0
   URL.createObjectURL = vi.fn(() => `blob:aperçu-${++i}`)
   URL.revokeObjectURL = vi.fn()
 })
 afterEach(() => vi.restoreAllMocks())
+
+describe('FormulaireAjout, par glisser-déposer', () => {
+  const rendre = (envoyer = faux()) => render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
+
+  it('ajoute les photos lâchées n’importe où sur la page', () => {
+    rendre()
+    deposer([photo('a.jpg'), photo('b.jpg')])
+    expect(screen.getAllByLabelText('Titre')).toHaveLength(2)
+    deposer([photo('c.jpg')])
+    expect(screen.getAllByLabelText('Titre')).toHaveLength(3)
+  })
+
+  it('accepte une photo d’iPhone que le navigateur ne reconnaît pas, à son nom', () => {
+    rendre()
+    deposer([new File(['x'], 'IMG_0042.HEIC', { type: '' })])
+    expect(screen.getAllByLabelText('Titre')).toHaveLength(1)
+  })
+
+  it('un fichier qui n’est pas une photo ne s’ouvre pas à la place de l’admin, et on le dit', () => {
+    rendre()
+    const e = deposer([new File(['x'], 'devis.pdf', { type: 'application/pdf' })])
+    expect(e.defaultPrevented).toBe(true)
+    expect(screen.getByRole('alert')).toHaveTextContent('Ce fichier n’est pas une photo.')
+    deposer([photo('a.jpg')])
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('laisse glisser du texte dans un champ', () => {
+    rendre()
+    expect(deposer([], ['text/plain']).defaultPrevented).toBe(false)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('garde la limite de 20 photos par envoi', () => {
+    rendre()
+    deposer(Array.from({ length: 21 }, (_, i) => photo(`${i}.jpg`)))
+    expect(screen.getByRole('alert')).toHaveTextContent('20 photos au plus par envoi.')
+    expect(screen.queryAllByLabelText('Titre')).toHaveLength(0)
+  })
+
+  it('pendant l’envoi, une photo lâchée n’est ni ajoutée ni ouverte', async () => {
+    const user = userEvent.setup()
+    let finir: (id: string) => void = () => {}
+    const envoyer = faux({ televerser: vi.fn(() => new Promise<string>((r) => (finir = r))) })
+    rendre(envoyer)
+    deposer([photo('a.jpg')])
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine ouverte')
+    await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+    await screen.findByText(/Envoi de la photo 1 sur 1/)
+    expect(deposer([photo('b.jpg')]).defaultPrevented).toBe(true)
+    finir('essai/betapro/realisations/x')
+    expect(await screen.findByText('1 photo publiée')).toBeVisible()
+    expect(envoyer.publier).toHaveBeenCalledWith([expect.objectContaining({ titreFr: 'Cuisine ouverte' })])
+  })
+})
 
 describe('FormulaireAjout', () => {
   async function publierUne(publier: Envoi['publier']) {

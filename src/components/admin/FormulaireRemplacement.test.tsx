@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CleImage } from '@/content/images'
@@ -57,6 +57,30 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
+describe('FormulaireRemplacement, par glisser-déposer', () => {
+  const deposer = (...fichiers: File[]) => {
+    const e = createEvent.drop(document.body, { dataTransfer: { files: fichiers, types: ['Files'] } })
+    fireEvent(document.body, e)
+    return e
+  }
+
+  it('prend la première photo lâchée sur la page', async () => {
+    const envoyer = faux()
+    rendre(envoyer)
+    const a = new File(['x'], 'a.jpg', { type: 'image/jpeg' })
+    deposer(new File(['x'], 'note.txt', { type: 'text/plain' }), a, new File(['x'], 'b.jpg', { type: 'image/jpeg' }))
+    expect(await screen.findByRole('button', { name: 'Point important' })).toBeVisible()
+    expect(envoyer.preparer).toHaveBeenCalledTimes(1)
+    expect(envoyer.preparer).toHaveBeenCalledWith(a)
+  })
+
+  it('un fichier qui n’est pas une photo ne s’ouvre pas à la place de l’admin, et on le dit', () => {
+    rendre(faux())
+    expect(deposer(new File(['x'], 'devis.pdf', { type: 'application/pdf' })).defaultPrevented).toBe(true)
+    expect(screen.getByRole('alert')).toHaveTextContent('Ce fichier n’est pas une photo.')
+  })
+})
+
 describe('FormulaireRemplacement', () => {
   it('« Annuler » ramène à la fiche, en gardant la page d’origine', () => {
     rendre(faux())
@@ -66,7 +90,7 @@ describe('FormulaireRemplacement', () => {
   it('avant le choix d’une photo, seule l’étape 1 est visible', () => {
     rendre(faux())
     expect(screen.getByRole('heading', { name: /Choisissez une photo/ })).toBeVisible()
-    expect(screen.queryByRole('heading', { name: /Touchez le point important/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /le point important/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull()
   })
 
@@ -321,7 +345,7 @@ describe('FormulaireRemplacement', () => {
       const e = faux()
       rendre(e, 'heros', false, [GRANDE, PETITE], true)
       await user.click(screen.getByRole('button', { name: /Cuisine ouverte/ }))
-      expect(await screen.findByRole('heading', { name: /Touchez le point important/ })).toBeVisible()
+      expect(await screen.findByRole('heading', { name: /le point important/ })).toBeVisible()
       expect(screen.getByLabelText('En une phrase')).toHaveValue('Cuisine ouverte')
       await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
       await waitFor(() =>
@@ -335,6 +359,18 @@ describe('FormulaireRemplacement', () => {
       expect(e.signer).not.toHaveBeenCalled()
       expect(e.televerser).not.toHaveBeenCalled()
       expect(e.preparer).not.toHaveBeenCalled()
+    })
+
+    it('après le choix dans une longue grille, la suite vient à l’écran', async () => {
+      const user = userEvent.setup()
+      const defiler = vi.fn()
+      Element.prototype.scrollIntoView = defiler
+      rendre(faux(), 'heros', false, [GRANDE, PETITE], true)
+      expect(defiler).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: /Cuisine ouverte/ }))
+      await waitFor(() => expect(defiler).toHaveBeenCalledTimes(1))
+      expect(within(defiler.mock.instances[0] as unknown as HTMLElement).getByRole('heading', { name: /le point important/ })).toBeVisible()
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
     })
 
     it('on peut passer à l’envoi d’un fichier, qui repart alors à neuf', async () => {

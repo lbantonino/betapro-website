@@ -62,6 +62,23 @@ test('les pages de l’admin portent leurs protections et ne restent dans aucun 
   expect(enTetes['strict-transport-security']).toBe('max-age=31536000')
 })
 
+test('la connexion montre la photo du site sur ordinateur ; un téléphone ne la charge pas', async ({ page, isMobile }) => {
+  const photos: string[] = []
+  page.on('request', (r) => {
+    if (r.url().startsWith('https://res.cloudinary.com/')) photos.push(r.url())
+  })
+  await page.goto('/admin/connexion')
+  await attendreTurnstile(page)
+  const photo = page.locator('img[src*="maison-contemporaine"]')
+  if (isMobile) {
+    await expect(photo).toBeHidden()
+    expect(photos).toEqual([])
+  } else {
+    await expect(photo).toBeVisible()
+    await expect.poll(() => photo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+  }
+})
+
 test('une adresse inconnue reçoit le même message qu’une adresse autorisée', async ({ page }) => {
   await page.goto('/admin/connexion')
   await page.getByLabel('Votre adresse e-mail').fill('inconnu@essai.test')
@@ -93,20 +110,22 @@ test('un vrai lien de connexion ouvre la session, sans message d’erreur', asyn
   await expect(page.getByText(PROBLEME)).toHaveCount(0)
 })
 
-test('avec une session : le menu par page, l’accueil et les services', async ({ page, context }) => {
+test('avec une session : le menu par page, l’accueil et les services', async ({ page, context, isMobile }) => {
   await ouvrirSession(context)
   await page.goto('/admin')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Bonjour ${CLIENT.prenom}`)
   const menu = page.getByRole('navigation', { name: "Menu de l'admin" })
-  for (const nom of [/Ajouter des réalisations/, /^Accueil/, /^Services/, /^Réalisations/, /^Contact/, /Mes coordonnées/]) {
+  for (const nom of [/^Accueil/, /^Services/, /^Réalisations/, /^Contact/, /Mes coordonnées/]) {
     await expect(menu.getByRole('link', { name: nom })).toBeVisible()
   }
+  /* Un seul bouton rouge « Ajouter » : dans le menu sur téléphone, dans la colonne sur ordinateur. */
+  await expect(page.getByRole('link', { name: /Ajouter des réalisations/ })).toHaveCount(1)
 
   /* Accueil : les 13 photos de la page, puis retour au menu. */
   await menu.getByRole('link', { name: /^Accueil/ }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accueil')
   await expect(page.locator('main a[href^="/admin/photos/"]')).toHaveCount(13)
-  await page.getByRole('link', { name: 'Menu', exact: true }).click()
+  await page.getByRole('link', { name: isMobile ? 'Menu' : 'Vue d’ensemble', exact: true }).click()
   await expect(page).toHaveURL(/\/admin$/)
 
   /* Services : les 8 services, puis la page Toiture. */
@@ -115,6 +134,107 @@ test('avec une session : le menu par page, l’accueil et les services', async (
   await expect(page.locator('main a[href^="/admin/site/services/"]')).toHaveCount(8)
   await page.locator('main a[href="/admin/site/services/toiture"]').click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Toiture')
+})
+
+/* Les écrans de l'admin, un de chaque sorte. */
+const ECRANS = [
+  '/admin',
+  '/admin/site/accueil',
+  '/admin/site/services',
+  '/admin/site/services/plafonnage-peinture-isolation',
+  '/admin/site/realisations',
+  '/admin/site/contact',
+  '/admin/photos/plafonnage?retour=services/plafonnage-peinture-isolation',
+  '/admin/photos/services/remplacer?depuis=mes-photos&retour=accueil',
+  '/admin/ajouter?vers=galerie',
+  '/admin/coordonnees',
+  '/admin/corbeille',
+  '/admin/photos/inconnue',
+]
+
+test('aucun écran ne déborde en largeur, du petit téléphone au grand écran', async ({ page, context, isMobile }) => {
+  test.setTimeout(90_000)
+  await ouvrirSession(context)
+  for (const ecran of ECRANS) {
+    await page.goto(ecran)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    for (const width of isMobile ? [320, 390, 768] : [1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 })
+      const deborde = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      expect(deborde, `${ecran} à ${width} px`).toBeLessThanOrEqual(0)
+    }
+  }
+})
+
+test('la colonne de navigation : toujours entière sur ordinateur, absente du téléphone', async ({ page, context, isMobile }) => {
+  await ouvrirSession(context)
+  await page.goto('/admin/site/services/toiture')
+  const colonne = page.getByRole('complementary')
+  if (isMobile) {
+    await expect(colonne).toHaveCount(0)
+    return
+  }
+  const lien = (name: string) => colonne.getByRole('link', { name, exact: true })
+  const toutVisible = async () => {
+    for (const nom of ['Ajouter des réalisations', 'Vue d’ensemble', 'Accueil', 'Services', 'Réalisations', 'Contact', 'Mes coordonnées', 'Corbeille']) {
+      await expect(lien(nom)).toBeInViewport({ ratio: 1 })
+    }
+    await expect(colonne.getByText(CLIENT.email)).toBeInViewport({ ratio: 1 })
+    await expect(colonne.getByRole('button', { name: 'Se déconnecter' })).toBeInViewport({ ratio: 1 })
+  }
+
+  /* Un petit portable : rien n'est caché, « Services » est marqué. */
+  await page.setViewportSize({ width: 1280, height: 690 })
+  await toutVisible()
+  await expect(lien('Services')).toHaveAttribute('aria-current', 'true')
+  await expect(lien('Toiture')).toBeHidden()
+  /* Elle suit quand on défile. */
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await toutVisible()
+
+  /* Une fenêtre haute : les 8 services se déplient, et rien ne disparaît. */
+  await page.setViewportSize({ width: 1440, height: 940 })
+  await toutVisible()
+  await expect(lien('Toiture')).toHaveAttribute('aria-current', 'page')
+
+  /* D'une page à l'autre, elle reste et marque la nouvelle page. */
+  await lien('Carrelage').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Carrelage')
+  await expect(lien('Carrelage')).toHaveAttribute('aria-current', 'page')
+  await lien('Corbeille').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Corbeille')
+  await expect(lien('Corbeille')).toHaveAttribute('aria-current', 'page')
+})
+
+test('une adresse inconnue de l’admin le dit en français, sans perdre la navigation', async ({ page, context, isMobile }) => {
+  await ouvrirSession(context)
+  const reponse = await page.goto('/admin/photos/inconnue')
+  expect(reponse?.status()).toBe(404)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText("Cette page n'existe pas.")
+  await expect(page.getByRole('complementary')).toHaveCount(isMobile ? 0 : 1)
+})
+
+test('sur ordinateur, on glisse une photo n’importe où dans la page pour l’ajouter', async ({ page, context, isMobile }) => {
+  test.skip(Boolean(isMobile), 'Glisser-déposer : sur ordinateur seulement.')
+  await ouvrirSession(context)
+  await page.goto('/admin/ajouter?vers=galerie')
+  await expect(page.getByText('Glissez vos photos ici, ou cliquez pour les choisir')).toBeVisible()
+  /* Une vraie photo, dessinée ici : rien n'est envoyé tant qu'on ne publie pas. */
+  const dataTransfer = await page.evaluateHandle(async () => {
+    const toile = document.createElement('canvas')
+    toile.width = 1600
+    toile.height = 1200
+    toile.getContext('2d')!.fillRect(0, 0, 1600, 1200)
+    const image = await new Promise<Blob>((r) => toile.toBlob((b) => r(b!), 'image/jpeg'))
+    const d = new DataTransfer()
+    d.items.add(new File([image], 'chantier.jpg', { type: 'image/jpeg' }))
+    return d
+  })
+  await page.dispatchEvent('body', 'dragover', { dataTransfer })
+  await expect(page.getByText(/^Lâchez/)).toBeVisible()
+  await page.dispatchEvent('body', 'drop', { dataTransfer })
+  await expect(page.getByText('1 photo choisie')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Publier la photo' })).toBeInViewport()
 })
 
 test('un nom de service long tient dans l’en-tête, sur un petit téléphone', async ({ page, context }) => {
@@ -188,6 +308,16 @@ test.describe('réalisations (Cloudinary)', () => {
     }
   })
 
+  test('choisir une photo dans la longue grille amène la suite à l’écran', async ({ page, context }) => {
+    test.skip(!configure, 'Cloudinary n’est pas configuré (clés absentes de .env.local).')
+    await ouvrirSession(context)
+    await page.goto('/admin/photos/services/remplacer?depuis=mes-photos&retour=accueil')
+    const photos = page.locator('main ul button:not([disabled])')
+    test.skip((await photos.count()) === 0, 'Aucune réalisation dans l’espace d’essai.')
+    await photos.first().click()
+    await expect(page.getByRole('heading', { level: 2, name: /le point important/ })).toBeInViewport()
+  })
+
   test('publier une photo, la supprimer, puis la restaurer', async ({ page, context, isMobile }) => {
     test.skip(!configure, 'Cloudinary n’est pas configuré (clés absentes de .env.local).')
     test.skip(!essai, 'L’admin construit n’écrit pas dans l’espace d’essai (ESPACE_ADMIN=production ?) : la photo de test irait sur le vrai site.')
@@ -243,7 +373,7 @@ test.describe('mes coordonnées', () => {
     await ouvrirSession(context)
     try {
       await page.goto('/admin')
-      await page.getByRole('link', { name: /Mes coordonnées/ }).click()
+      await page.getByRole('navigation', { name: "Menu de l'admin" }).getByRole('link', { name: /Mes coordonnées/ }).click()
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mes coordonnées')
 
       const telephone = page.getByLabel('Téléphone', { exact: true })

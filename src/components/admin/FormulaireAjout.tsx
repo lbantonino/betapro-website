@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { METIERS, type MetierId } from '@/content/metiers'
 import type { Retour, Vers } from '@/lib/admin/ecrans'
 import type { NlPublication, ResultatAdmin, SaisieRealisation } from '@/lib/admin/realisations'
@@ -11,7 +11,10 @@ import type { SignatureEnvoi } from '@/lib/photos/types'
 import { classeBoutonPlein } from './CadreAdmin'
 import { MESSAGE_DESTINATION } from './CasesDestination'
 import { CarteAjout, type ErreursPhoto, type SaisiePhoto } from './CarteAjout'
+import { ChoixPhotos } from './ChoixPhotos'
 import { EnteteAdmin } from './EnteteAdmin'
+import { classeEcran, classeMessage } from './gabarits'
+import { PAS_UNE_PHOTO, useDepotPhotos } from './useDepotPhotos'
 
 type Echec = { etat: 'session_expiree' | 'erreur_technique' }
 
@@ -75,9 +78,6 @@ function destinationDeVers(vers: Vers): { metier: MetierId; surRealisations: boo
   return { metier: METIERS[0].id, surRealisations: true, surService: false }
 }
 
-const classeChoix =
-  'flex min-h-[52px] cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-white items-center justify-center gap-2 rounded-coin border border-bordure-champ bg-surface text-base font-medium text-white'
-
 export function FormulaireAjout({
   traductionEpuisee,
   envoyer,
@@ -97,7 +97,7 @@ export function FormulaireAjout({
   const [erreurs, setErreurs] = useState<Record<number, ErreursPhoto>>({})
   const [phase, setPhase] = useState<'saisie' | 'envoi' | 'fini'>('saisie')
   const [progres, setProgres] = useState({ n: 0, total: 0, publication: false })
-  const [probleme, setProbleme] = useState<'session' | 'technique' | 'limite' | null>(null)
+  const [probleme, setProbleme] = useState<'session' | 'technique' | 'limite' | 'fichier' | null>(null)
   const [publiees, setPubliees] = useState(0)
   /* Ce que le serveur a fait du néerlandais : la phrase de fin n'affirme que ce qui a eu lieu. */
   const [nlPublie, setNlPublie] = useState<NlPublication | undefined>(undefined)
@@ -118,16 +118,12 @@ export function FormulaireAjout({
     apercus.current.delete(url)
   }
 
-  function choisir(e: ChangeEvent<HTMLInputElement>) {
-    const fichiers = Array.from(e.target.files ?? [])
-    /* Permet de rechoisir la même photo juste après l'avoir retirée. */
-    e.target.value = ''
-    if (fichiers.length === 0) return
+  function ajouter(fichiers: File[]) {
     if (photos.length + fichiers.length > LIMITE_PHOTOS) {
       setProbleme('limite')
       return
     }
-    setProbleme((p) => (p === 'limite' ? null : p))
+    setProbleme((p) => (p === 'limite' || p === 'fichier' ? null : p))
     const nouvelles = fichiers.map((fichier): SaisiePhoto => {
       const apercu = URL.createObjectURL(fichier)
       apercus.current.add(apercu)
@@ -144,6 +140,12 @@ export function FormulaireAjout({
     })
     setPhotos((avant) => [...avant, ...nouvelles])
   }
+
+  const survol = useDepotPhotos((deposees) => {
+    if (phase !== 'saisie') return
+    if (deposees.length === 0) setProbleme('fichier')
+    else ajouter(deposees)
+  })
 
   function retirer(p: SaisiePhoto) {
     liberer(p.apercu)
@@ -252,12 +254,12 @@ export function FormulaireAjout({
   const refuse = Object.values(erreurs).some((e) => e.photo || e.destination || e.titre || e.titreNl || e.legende || e.legendeNl)
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">
+    <div className={classeEcran}>
       <EnteteAdmin retour={retour} />
 
       {phase === 'envoi' && (
-        <main className="flex flex-col gap-[18px] px-6 pt-[120px]">
-          <h1 className="titre m-0 text-[30px] leading-[1.1]">Publication…</h1>
+        <main className={`flex flex-col gap-[18px] px-6 pt-[120px] ${classeMessage}`}>
+          <h1 className="titre m-0 text-[30px] leading-[1.1] lg:text-[36px]">Publication…</h1>
           <p role="status" className="m-0 text-base text-texte">
             {progres.publication
               ? 'Mise en ligne des photos. Gardez cette page ouverte.'
@@ -277,13 +279,13 @@ export function FormulaireAjout({
       )}
 
       {phase === 'fini' && (
-        <main className="flex flex-col gap-5 px-6 pt-24">
+        <main className={`flex flex-col gap-5 px-6 pt-24 ${classeMessage}`}>
           <span className="flex size-14 items-center justify-center rounded-coin bg-rouge">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m5 12.5 4.5 4.5L19 7.5" />
             </svg>
           </span>
-          <h1 className="titre m-0 text-[30px] leading-[1.1]">{pluriel(publiees)} publiée{publiees > 1 ? 's' : ''}</h1>
+          <h1 className="titre m-0 text-[30px] leading-[1.1] lg:text-[36px]">{pluriel(publiees)} publiée{publiees > 1 ? 's' : ''}</h1>
           <p className="m-0 text-base leading-normal text-texte">
             {publiees > 1 ? 'Elles sont sur le site, en premier dans leur liste.' : 'Elle est sur le site, en premier dans sa liste.'}
             {nlPublie === 'traduit' && ' Le néerlandais a été traduit tout seul.'}
@@ -304,10 +306,10 @@ export function FormulaireAjout({
 
       {phase === 'saisie' && (
         <>
-          <main className="flex flex-col gap-5 px-5 pt-6">
-            <div className="flex flex-col gap-1.5">
-              <h1 className="titre m-0 text-[32px] leading-[1.05]">Ajouter des réalisations</h1>
-              <p className="m-0 text-[15px] leading-normal text-texte">
+          <main className="flex flex-col gap-5 px-5 pt-6 lg:gap-6 lg:p-0">
+            <div className="flex flex-col gap-1.5 lg:mb-2">
+              <h1 className="titre m-0 text-[32px] leading-[1.05] lg:text-[44px]">Ajouter des réalisations</h1>
+              <p className="m-0 text-[15px] leading-normal text-texte lg:text-base">
                 {quota
                   ? 'Écrivez le texte en français et en néerlandais.'
                   : 'Écrivez en français : le néerlandais se fait tout seul.'}
@@ -334,9 +336,9 @@ export function FormulaireAjout({
                 </Link>
               </p>
             )}
-            {probleme === 'limite' && (
+            {(probleme === 'limite' || probleme === 'fichier') && (
               <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
-                {MESSAGE_LIMITE}
+                {probleme === 'limite' ? MESSAGE_LIMITE : PAS_UNE_PHOTO}
               </p>
             )}
             {probleme === 'technique' && (
@@ -345,25 +347,7 @@ export function FormulaireAjout({
               </p>
             )}
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <label className={classeChoix}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="16" rx="2" />
-                  <circle cx="9" cy="10" r="2" />
-                  <path d="m21 16-5-5-9 9" />
-                </svg>
-                Galerie
-                <input type="file" accept="image/*" multiple onChange={choisir} aria-label="Choisir dans la galerie" className="sr-only" />
-              </label>
-              <label className={classeChoix}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
-                  <circle cx="12" cy="13" r="3.5" />
-                </svg>
-                Appareil photo
-                <input type="file" accept="image/*" capture="environment" onChange={choisir} aria-label="Prendre une photo" className="sr-only" />
-              </label>
-            </div>
+            <ChoixPhotos plusieurs compact={photos.length > 0} survol={survol} onChoix={ajouter} />
 
             {photos.length > 0 && (
               <p className="m-0 text-sm font-medium tracking-[0.04em] text-texte-2 uppercase">
@@ -386,8 +370,8 @@ export function FormulaireAjout({
           </main>
 
           {photos.length > 0 && (
-            <div className="sticky bottom-0 mt-6 bg-gradient-to-t from-noir from-[78%] to-transparent px-5 pt-4 pb-6">
-              <button type="button" onClick={publier} className={classeBoutonPlein}>
+            <div className="sticky bottom-0 mt-6 bg-gradient-to-t from-noir from-[78%] to-transparent px-5 pt-4 pb-6 lg:flex lg:justify-end lg:px-0">
+              <button type="button" onClick={publier} className={`${classeBoutonPlein} lg:w-auto lg:min-w-[300px] lg:px-8`}>
                 {probleme === 'technique' && !refuse
                   ? 'Réessayer'
                   : `Publier ${photos.length > 1 ? `les ${photos.length} photos` : 'la photo'}`}

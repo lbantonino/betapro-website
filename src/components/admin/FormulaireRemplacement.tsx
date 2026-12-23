@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react'
 import type { CleImage } from '@/content/images'
 import type { Retour } from '@/lib/admin/ecrans'
 import { urlImage } from '@/lib/photos/url'
@@ -15,7 +15,11 @@ import { EMPLACEMENTS, SEUILS } from '@/lib/photosSite/emplacements'
 import { messageTropPetite } from '@/lib/photosSite/messages'
 import { ApercusRecadrage } from './ApercusRecadrage'
 import { classeBoutonPlein } from './CadreAdmin'
+import { ChoixPhotos } from './ChoixPhotos'
+import { classeEcran, classeEntete, classeRetour } from './gabarits'
 import { GrilleMesPhotos, type PhotoChoisissable } from './GrilleMesPhotos'
+import { Selon } from './Selon'
+import { PAS_UNE_PHOTO, useDepotPhotos } from './useDepotPhotos'
 
 export type { PhotoChoisissable }
 
@@ -50,28 +54,26 @@ function messageDeRefus(raison: string, cle: CleImage): string {
 /* fichier et envoi sont nuls quand la photo vient des réalisations : elle est déjà chez Cloudinary. */
 type Choisie = { fichier: File | null; apercu: string; envoi: Blob | null; largeur: number | null }
 
-const classeChoix =
-  'flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-coin border border-bordure-champ bg-surface text-base font-medium text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60'
 const classeChamp =
   'min-h-[50px] w-full rounded-coin border border-bordure-champ bg-[#0e0d0d] px-3.5 text-base text-white focus:border-white focus:outline-none'
 
-function Etape({ n, titre, children }: { n: number; titre: string; children: ReactNode }) {
+function Etape({ n, titre, children }: { n: number; titre: ReactNode; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="m-0 flex items-center gap-2.5 text-lg font-semibold text-white">
         <span className="flex size-7 items-center justify-center rounded-[4px] bg-rouge text-[15px]" aria-hidden="true">
           {n}
         </span>
-        {titre}
+        <span>{titre}</span>
       </h2>
       {children}
     </section>
   )
 }
 
-function Alerte({ children }: { children: ReactNode }) {
+function Alerte({ children, ref }: { children: ReactNode; ref?: Ref<HTMLDivElement> }) {
   return (
-    <div role="alert" className="flex gap-3 rounded-coin border border-[#f2a0a0] bg-surface px-4 py-3.5">
+    <div ref={ref} role="alert" className="flex gap-3 rounded-coin border border-[#f2a0a0] bg-surface px-4 py-3.5">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f2a0a0" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-px flex-none">
         <circle cx="12" cy="12" r="9" />
         <path d="M12 8v5M12 16.5v.5" />
@@ -123,11 +125,27 @@ export function FormulaireRemplacement({
   const seuil = SEUILS[cle]
   const tropPetite = choisie !== null && choisie.largeur !== null && choisie.largeur < seuil
 
-  async function choisir(e: ChangeEvent<HTMLInputElement>) {
-    const fichier = e.target.files?.[0]
-    /* Permet de rechoisir la même photo juste après. */
-    e.target.value = ''
-    if (!fichier) return
+  /* Un choix fait loin de la suite (dans une longue grille, ou une photo lâchée
+     en haut de la page) : la suite, ou le refus, vient à l'écran. */
+  const suite = useRef<HTMLDivElement>(null)
+  const refus = useRef<HTMLDivElement>(null)
+  const aMontrer = useRef(false)
+  useEffect(() => {
+    const cible = suite.current ?? refus.current
+    if (!aMontrer.current || !cible) return
+    aMontrer.current = false
+    const calme = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    cible.scrollIntoView?.({ behavior: calme ? 'auto' : 'smooth', block: suite.current ? 'start' : 'center' })
+  }, [choisie, lourde])
+
+  const survol = useDepotPhotos(([photo]) => {
+    if (enCours) return
+    if (!photo) return setErreur(PAS_UNE_PHOTO)
+    aMontrer.current = true
+    void choisir([photo])
+  })
+
+  async function choisir([fichier]: File[]) {
     const numero = ++numeroChoix.current
     setErreur(null)
     setEnregistre(false)
@@ -157,6 +175,7 @@ export function FormulaireRemplacement({
   /* Une réalisation : rien à envoyer, son identifiant est déjà celui de Cloudinary. */
   function choisirRealisation(p: PhotoChoisissable) {
     ++numeroChoix.current
+    aMontrer.current = true
     setErreur(null)
     setEnregistre(false)
     setLourde(false)
@@ -232,22 +251,22 @@ export function FormulaireRemplacement({
   const { x, y } = lirePoint(position)
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">
-      <header className="flex h-16 items-center justify-between border-b border-bordure pr-3 pl-2">
-        <Link href={`/admin/photos/${cle}?retour=${retour.cible}`} className="flex min-h-11 items-center gap-1.5 px-2 text-base text-texte-2 no-underline hover:text-white">
+    <div className={classeEcran}>
+      <header className={classeEntete}>
+        <Link href={`/admin/photos/${cle}?retour=${retour.cible}`} className={classeRetour}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
           Annuler
         </Link>
         {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-        <img src="/logo/nom.webp" alt="BetaPro" width={168} height={25} className="h-[22px] w-auto" />
+        <img src="/logo/nom.webp" alt="BetaPro" width={168} height={25} className="h-[22px] w-auto lg:hidden" />
       </header>
 
-      <main className="flex flex-col gap-7 px-5 pt-5 pb-8">
+      <main className="flex flex-col gap-7 px-5 pt-5 pb-8 lg:gap-10 lg:p-0">
         <div className="flex flex-col gap-1">
-          <h1 className="titre m-0 text-[32px] leading-[1.05]">Remplacer la photo</h1>
-          <p className="m-0 text-[15px] text-texte-2">{EMPLACEMENTS[cle].nom}</p>
+          <h1 className="titre m-0 text-[32px] leading-[1.05] lg:text-[44px]">Remplacer la photo</h1>
+          <p className="m-0 text-[15px] text-texte-2 lg:text-base">{EMPLACEMENTS[cle].nom}</p>
         </div>
 
         <Etape n={1} titre="Choisissez une photo">
@@ -259,46 +278,20 @@ export function FormulaireRemplacement({
               <GrilleMesPhotos photos={mesPhotos} seuil={seuil} desactivee={enCours} onChoisir={choisirRealisation} />
             </div>
           )}
-          <div className="grid grid-cols-2 gap-2.5">
-            <label className={classeChoix}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <circle cx="9" cy="10" r="2" />
-                <path d="m21 16-5-5-9 9" />
-              </svg>
-              Galerie
-              <input type="file" accept="image/*" onChange={choisir} disabled={enCours} aria-label="Choisir dans la galerie" className="sr-only" />
-            </label>
-            <label className={classeChoix}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
-                <circle cx="12" cy="13" r="3.5" />
-              </svg>
-              Appareil photo
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={choisir}
-                disabled={enCours}
-                aria-label="Prendre une photo"
-                className="sr-only"
-              />
-            </label>
-          </div>
+          <ChoixPhotos compact={choisie !== null || ouvrirMesPhotos} desactive={enCours} survol={survol} onChoix={choisir} />
           {choisie && !tropPetite && choisie.largeur !== null && (
             <p className="m-0 text-sm leading-[1.45] text-texte-2">
               Photo choisie : {choisie.largeur} px de large.
               {choisie.largeur > 3000 ? " Elle sera réduite à 3000 px avant l'envoi, sans perte visible." : ''}
             </p>
           )}
-          {tropPetite && <Alerte>{messageTropPetite(cle)}</Alerte>}
-          {lourde && <Alerte>{TROP_LOURDE}</Alerte>}
+          {tropPetite && <Alerte ref={refus}>{messageTropPetite(cle)}</Alerte>}
+          {lourde && <Alerte ref={refus}>{TROP_LOURDE}</Alerte>}
         </Etape>
 
         {choisie && !tropPetite && (
-          <>
-            <Etape n={2} titre="Touchez le point important">
+          <div ref={suite} className="flex scroll-mt-5 flex-col gap-7 lg:grid lg:scroll-mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-x-10 xl:gap-x-14">
+            <Etape n={2} titre={<><Selon telephone="Touchez" ordinateur="Cliquez sur" /> le point important</>}>
               <p className="m-0 -mt-1.5 text-sm leading-[1.45] text-texte-2">Il restera visible sur téléphone comme sur ordinateur.</p>
               {/* Toucher n'importe où place le point ; le repère, lui, est un vrai bouton pour le clavier.
                   La photo est montrée entière et la zone l'épouse exactement : le point se mesure donc
@@ -323,71 +316,73 @@ export function FormulaireRemplacement({
               </div>
             </Etape>
 
-            <Etape n={3} titre="Vérifiez les aperçus">
-              <ApercusRecadrage src={choisie.apercu} position={position} />
-            </Etape>
+            <div className="flex flex-col gap-7 lg:gap-9">
+              <Etape n={3} titre="Vérifiez les aperçus">
+                <ApercusRecadrage src={choisie.apercu} position={position} />
+              </Etape>
 
-            <Etape n={4} titre="Ce que montre la photo">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="alt-fr" className="text-[15px] font-medium text-white">
-                  En une phrase
-                </label>
-                <input
-                  id="alt-fr"
-                  type="text"
-                  value={altFr}
-                  onChange={(e) => setAltFr(e.target.value)}
-                  placeholder="Ex. : Maison neuve en briques, vue de la rue"
-                  className={classeChamp}
-                />
-              </div>
-              {nlRequis ? (
+              <Etape n={4} titre="Ce que montre la photo">
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="alt-nl" className="text-[15px] font-medium text-white">
-                    En néerlandais
+                  <label htmlFor="alt-fr" className="text-[15px] font-medium text-white">
+                    En une phrase
                   </label>
-                  <input id="alt-nl" type="text" value={altNl} onChange={(e) => setAltNl(e.target.value)} className={classeChamp} />
+                  <input
+                    id="alt-fr"
+                    type="text"
+                    value={altFr}
+                    onChange={(e) => setAltFr(e.target.value)}
+                    placeholder="Ex. : Maison neuve en briques, vue de la rue"
+                    className={classeChamp}
+                  />
+                </div>
+                {nlRequis ? (
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="alt-nl" className="text-[15px] font-medium text-white">
+                      En néerlandais
+                    </label>
+                    <input id="alt-nl" type="text" value={altNl} onChange={(e) => setAltNl(e.target.value)} className={classeChamp} />
+                    <p className="m-0 text-sm leading-[1.45] text-texte-2">
+                      La traduction automatique n&apos;est plus disponible : écrivez aussi le texte en néerlandais.
+                    </p>
+                  </div>
+                ) : (
                   <p className="m-0 text-sm leading-[1.45] text-texte-2">
-                    La traduction automatique n&apos;est plus disponible : écrivez aussi le texte en néerlandais.
+                    Le néerlandais se fait tout seul. Cette phrase sert aux personnes aveugles et à Google.
                   </p>
-                </div>
-              ) : (
-                <p className="m-0 text-sm leading-[1.45] text-texte-2">
-                  Le néerlandais se fait tout seul. Cette phrase sert aux personnes aveugles et à Google.
-                </p>
-              )}
-            </Etape>
+                )}
+              </Etape>
 
-            <div className="flex flex-col gap-3">
-              {erreur === 'session' && (
-                <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
-                  Votre session a expiré.{' '}
-                  <Link href="/admin/connexion" className="underline underline-offset-2">
-                    Reconnectez-vous.
-                  </Link>
-                </p>
-              )}
-              {erreur && erreur !== 'session' && (
-                <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
-                  {erreur}
-                </p>
-              )}
-              <button type="button" onClick={enregistrer} disabled={enCours} className={classeBoutonPlein}>
-                Enregistrer
-              </button>
-              {enregistre && (
-                <div role="status" className="flex flex-col items-center gap-2">
-                  <p className="m-0 text-[15px] text-white">Enregistré. Sur le site en moins d&apos;une minute.</p>
-                  <Link href={`/admin/photos/${cle}?retour=${retour.cible}`} className="flex min-h-11 items-center text-[15px] text-texte">
-                    Retour à la photo
-                  </Link>
-                </div>
-              )}
+              <div className="flex flex-col gap-3">
+                {erreur === 'session' && (
+                  <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
+                    Votre session a expiré.{' '}
+                    <Link href="/admin/connexion" className="underline underline-offset-2">
+                      Reconnectez-vous.
+                    </Link>
+                  </p>
+                )}
+                {erreur && erreur !== 'session' && (
+                  <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
+                    {erreur}
+                  </p>
+                )}
+                <button type="button" onClick={enregistrer} disabled={enCours} className={classeBoutonPlein}>
+                  Enregistrer
+                </button>
+                {enregistre && (
+                  <div role="status" className="flex flex-col items-center gap-2">
+                    <p className="m-0 text-[15px] text-white">Enregistré. Sur le site en moins d&apos;une minute.</p>
+                    <Link href={`/admin/photos/${cle}?retour=${retour.cible}`} className="flex min-h-11 items-center text-[15px] text-texte">
+                      Retour à la photo
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
-          </>
+          </div>
         )}
-        {/* Une erreur avant le choix d'une photo (préparation impossible). */}
-        {!choisie && erreur && erreur !== 'session' && (
+        {/* Une erreur sans photo à enregistrer (préparation impossible, fichier refusé). */}
+        {(!choisie || tropPetite) && erreur && erreur !== 'session' && (
           <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
             {erreur}
           </p>

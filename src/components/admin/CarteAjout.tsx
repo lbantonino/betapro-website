@@ -29,10 +29,10 @@ const classeChamp =
 const classeLabel = 'text-[15px] font-medium text-white'
 const classeFacultatif = 'font-normal text-[#969696]'
 
-function Erreur({ id, children }: { id: string; children?: string }) {
+function Erreur({ id, children, className = '' }: { id: string; children?: string; className?: string }) {
   if (!children) return null
   return (
-    <span id={id} role="alert" className="text-sm text-[#f2a0a0]">
+    <span id={id} role="alert" className={`text-sm text-[#f2a0a0] ${className}`}>
       {children}
     </span>
   )
@@ -58,8 +58,8 @@ export function CarteAjout({
   retirer: () => void
 }) {
   return (
-    <article className="flex flex-col gap-3.5 rounded-coin border border-bordure bg-surface px-3 pt-3 pb-4">
-      <div className="relative">
+    <article className="flex flex-col gap-3.5 rounded-coin border border-bordure bg-surface px-3 pt-3 pb-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-7 lg:gap-y-5 lg:p-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_minmax(0,5fr)]">
+      <div className="relative lg:row-span-2 xl:row-span-1">
         {/* eslint-disable-next-line @next/next/no-img-element -- aperçu local (blob:), pas une image du site */}
         <img src={p.apercu} alt={`Aperçu de la photo ${numero}`} className="block aspect-[4/3] w-full rounded-[4px] object-cover" />
         <button
@@ -77,103 +77,107 @@ export function CarteAjout({
         </span>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`titre-${p.id}`} className={classeLabel}>
-          Titre
-        </label>
-        <input
-          id={`titre-${p.id}`}
-          type="text"
-          value={p.titre}
-          onChange={(e) => modifier({ titre: e.target.value })}
-          aria-invalid={!!erreurs.titre}
-          aria-describedby={erreurs.titre ? `titre-${p.id}-erreur` : undefined}
-          placeholder="Ex. : Salle de bain rénovée à Dilbeek"
-          className={classeChamp}
-        />
-        <Erreur id={`titre-${p.id}-erreur`}>{erreurs.titre}</Erreur>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`legende-${p.id}`} className={classeLabel}>
-          Légende <span className={classeFacultatif}>(facultative)</span>
-        </label>
-        <textarea
-          id={`legende-${p.id}`}
-          value={p.legende}
-          onChange={(e) => modifier({ legende: e.target.value })}
-          aria-invalid={!!erreurs.legende}
-          aria-describedby={erreurs.legende ? `legende-${p.id}-erreur` : undefined}
-          placeholder="Ce qui a été fait, en une ou deux phrases"
-          className={`${classeChamp} min-h-[76px] resize-y py-3 leading-[1.4]`}
-        />
-        <Erreur id={`legende-${p.id}-erreur`}>{erreurs.legende}</Erreur>
-      </div>
-
-      {quota && (
-        <div className="flex flex-col gap-3.5 border-t border-bordure pt-3.5">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={`titre-nl-${p.id}`} className={classeLabel}>
-              Titre en néerlandais
-            </label>
-            <input
-              id={`titre-nl-${p.id}`}
-              type="text"
-              value={p.titreNl}
-              onChange={(e) => modifier({ titreNl: e.target.value })}
-              aria-invalid={!!erreurs.titreNl}
-              aria-describedby={erreurs.titreNl ? `titre-nl-${p.id}-erreur` : undefined}
-              placeholder="Ex. : Gerenoveerde badkamer in Dilbeek"
-              className={classeChamp}
-            />
-            <Erreur id={`titre-nl-${p.id}-erreur`}>{erreurs.titreNl}</Erreur>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={`legende-nl-${p.id}`} className={classeLabel}>
-              Légende en néerlandais{' '}
-              {!p.legende.trim() && <span className={classeFacultatif}>(facultative)</span>}
-            </label>
-            <textarea
-              id={`legende-nl-${p.id}`}
-              value={p.legendeNl}
-              onChange={(e) => modifier({ legendeNl: e.target.value })}
-              aria-invalid={!!erreurs.legendeNl}
-              aria-describedby={erreurs.legendeNl ? `legende-nl-${p.id}-erreur` : undefined}
-              className={`${classeChamp} min-h-[76px] resize-y py-3 leading-[1.4]`}
-            />
-            <Erreur id={`legende-nl-${p.id}-erreur`}>{erreurs.legendeNl}</Erreur>
-          </div>
+      <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`titre-${p.id}`} className={classeLabel}>
+            Titre
+          </label>
+          <input
+            id={`titre-${p.id}`}
+            type="text"
+            value={p.titre}
+            onChange={(e) => modifier({ titre: e.target.value })}
+            aria-invalid={!!erreurs.titre}
+            aria-describedby={erreurs.titre ? `titre-${p.id}-erreur` : undefined}
+            placeholder="Ex. : Salle de bain rénovée à Dilbeek"
+            className={classeChamp}
+          />
+          <Erreur id={`titre-${p.id}-erreur`}>{erreurs.titre}</Erreur>
         </div>
-      )}
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`metier-${p.id}`} className={classeLabel}>
-          Métier
-        </label>
-        <select
-          id={`metier-${p.id}`}
-          value={p.metier}
-          onChange={(e) => modifier({ metier: e.target.value as MetierId })}
-          className={`${classeChamp} cursor-pointer appearance-none bg-[url("data:image/svg+xml,%3Csvg_xmlns='http://www.w3.org/2000/svg'_width='14'_height='14'_viewBox='0_0_14_14'_fill='none'_stroke='%23ffffff'_stroke-width='1.8'_stroke-linecap='round'_stroke-linejoin='round'%3E%3Cpath_d='M3_5.25_7_9.25l4-4'/%3E%3C/svg%3E")] bg-[position:right_16px_center] bg-no-repeat pr-11`}
-        >
-          {METIERS.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.nom.fr}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`legende-${p.id}`} className={classeLabel}>
+            Légende <span className={classeFacultatif}>(facultative)</span>
+          </label>
+          <textarea
+            id={`legende-${p.id}`}
+            value={p.legende}
+            onChange={(e) => modifier({ legende: e.target.value })}
+            aria-invalid={!!erreurs.legende}
+            aria-describedby={erreurs.legende ? `legende-${p.id}-erreur` : undefined}
+            placeholder="Ce qui a été fait, en une ou deux phrases"
+            className={`${classeChamp} min-h-[76px] resize-y py-3 leading-[1.4]`}
+          />
+          <Erreur id={`legende-${p.id}-erreur`}>{erreurs.legende}</Erreur>
+        </div>
+
+        {quota && (
+          <div className="flex flex-col gap-3.5 border-t border-bordure pt-3.5">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`titre-nl-${p.id}`} className={classeLabel}>
+                Titre en néerlandais
+              </label>
+              <input
+                id={`titre-nl-${p.id}`}
+                type="text"
+                value={p.titreNl}
+                onChange={(e) => modifier({ titreNl: e.target.value })}
+                aria-invalid={!!erreurs.titreNl}
+                aria-describedby={erreurs.titreNl ? `titre-nl-${p.id}-erreur` : undefined}
+                placeholder="Ex. : Gerenoveerde badkamer in Dilbeek"
+                className={classeChamp}
+              />
+              <Erreur id={`titre-nl-${p.id}-erreur`}>{erreurs.titreNl}</Erreur>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`legende-nl-${p.id}`} className={classeLabel}>
+                Légende en néerlandais{' '}
+                {!p.legende.trim() && <span className={classeFacultatif}>(facultative)</span>}
+              </label>
+              <textarea
+                id={`legende-nl-${p.id}`}
+                value={p.legendeNl}
+                onChange={(e) => modifier({ legendeNl: e.target.value })}
+                aria-invalid={!!erreurs.legendeNl}
+                aria-describedby={erreurs.legendeNl ? `legende-nl-${p.id}-erreur` : undefined}
+                className={`${classeChamp} min-h-[76px] resize-y py-3 leading-[1.4]`}
+              />
+              <Erreur id={`legende-nl-${p.id}-erreur`}>{erreurs.legendeNl}</Erreur>
+            </div>
+          </div>
+        )}
       </div>
 
-      <CasesDestination
-        id={`destination-${p.id}`}
-        metier={p.metier}
-        surRealisations={p.surRealisations}
-        surService={p.surService}
-        onChange={modifier}
-        erreur={erreurs.destination}
-      />
+      <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`metier-${p.id}`} className={classeLabel}>
+            Métier
+          </label>
+          <select
+            id={`metier-${p.id}`}
+            value={p.metier}
+            onChange={(e) => modifier({ metier: e.target.value as MetierId })}
+            className={`${classeChamp} fleche`}
+          >
+            {METIERS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nom.fr}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <Erreur id={`photo-${p.id}-erreur`}>{erreurs.photo}</Erreur>
+        <CasesDestination
+          id={`destination-${p.id}`}
+          metier={p.metier}
+          surRealisations={p.surRealisations}
+          surService={p.surService}
+          onChange={modifier}
+          erreur={erreurs.destination}
+        />
+      </div>
+
+      <Erreur id={`photo-${p.id}-erreur`} className="lg:col-span-full">{erreurs.photo}</Erreur>
     </article>
   )
 }

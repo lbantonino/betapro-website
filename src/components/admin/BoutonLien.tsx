@@ -5,6 +5,7 @@ import { startTransition, useActionState, useMemo } from 'react'
 import { actionAdminSure } from './actionAdmin'
 import { useJetonDuLien } from './useJetonDuLien'
 import { classeBoutonPlein, Panneau, Titre } from './CadreAdmin'
+import { Selon } from './Selon'
 
 export type ResultatLien = { etat: 'expire' | 'erreur_technique' }
 
@@ -35,7 +36,9 @@ export function BoutonLien({ action }: Props) {
       <input type="hidden" name="jeton" value={jeton ?? ''} />
       <div className="flex flex-col gap-2">
         <Titre>Bonjour</Titre>
-        <p className="m-0 text-base leading-normal">Touchez le bouton pour entrer dans l&apos;admin de BetaPro.</p>
+        <p className="m-0 text-base leading-normal">
+          <Selon telephone="Touchez" ordinateur="Cliquez sur" /> le bouton pour entrer dans l&apos;admin de BetaPro.
+        </p>
       </div>
       {resultat?.etat === 'erreur_technique' && (
         <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
@@ -45,7 +48,9 @@ export function BoutonLien({ action }: Props) {
       <button type="submit" disabled={enCours || jeton === undefined} className={classeBoutonPlein}>
         {enCours ? 'Connexion…' : 'Me connecter'}
       </button>
-      <p className="m-0 text-[15px] leading-normal text-texte-2">Vous resterez connecté 30 jours sur ce téléphone.</p>
+      <p className="m-0 text-[15px] leading-normal text-texte-2">
+        Vous resterez connecté 30 jours sur <Selon telephone="ce téléphone" ordinateur="cet ordinateur" />.
+      </p>
     </form>
   )
 }

@@ -9,6 +9,7 @@ import { dansListe, photosVisibles, trierPhotos, type ListeOrdre } from '@/lib/p
 import type { Photo } from '@/lib/photos/types'
 import { urlImage } from '@/lib/photos/url'
 import { AlerteListe, useActionListe, type ReponseListe } from './actionListe'
+import { classeCartePhoto, classeTexteCarte } from './gabarits'
 
 export type { ReponseListe }
 type Deplacer = (nom: string, sens: -1 | 1, vue: ListeOrdre) => Promise<ReponseListe>
@@ -39,7 +40,8 @@ function Fleche({
   return (
     <form action={action} onSubmit={(e) => lancer(e, () => deplacer(nom, sens, vue))}>
       <button type="submit" disabled={desactivee} aria-label={`${haut ? 'Monter' : 'Descendre'} « ${titre} »`} className={classeFleche}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {/* En grille, sur ordinateur, la liste se lit de gauche à droite : les flèches aussi. */}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="lg:-rotate-90">
           <path d={haut ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6'} />
         </svg>
       </button>
@@ -82,27 +84,34 @@ export function LignesRealisations({
       {liste.length === 0 && (
         <p className="m-0 rounded-coin border border-dashed border-bordure-champ px-4 py-7 text-center text-[15px] text-texte">{vide}</p>
       )}
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0 lg:grid lg:grid-cols-3 lg:gap-4 min-[103.75rem]:grid-cols-4">
         {liste.map((p, i) => {
           const nom = nomDepuisPublicId(p.publicId)
           const visible = visibles.has(p.publicId)
           const ailleurs = aussiSur(p, vue)
           return (
-            <li key={p.publicId} className="flex items-stretch gap-1 rounded-coin border border-bordure bg-surface py-2 pr-1 pl-2">
-              <Link href={`/admin/realisations/${nom}?retour=${ecran}`} className="flex min-w-0 flex-1 items-center gap-3 text-white no-underline">
-                {/* eslint-disable-next-line @next/next/no-img-element -- vignette Cloudinary de l'admin */}
-                <img
-                  src={urlImage(p.publicId, { largeur: 144, hauteur: 144 })}
-                  alt=""
-                  width={72}
-                  height={72}
-                  className={`size-[72px] flex-none rounded-[4px] object-cover ${visible ? '' : 'opacity-50'}`}
-                />
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-base leading-tight font-semibold">{p.titre.fr}</span>
+            <li key={p.publicId} className={`flex items-stretch gap-1 rounded-coin border border-bordure bg-surface py-2 pr-1 pl-2 lg:relative ${classeCartePhoto}`}>
+              <Link href={`/admin/realisations/${nom}?retour=${ecran}`} className="flex min-w-0 flex-1 items-center gap-3 text-white no-underline lg:flex-col lg:items-stretch lg:gap-0 lg:focus-visible:-outline-offset-2">
+                <picture className="contents">
+                  <source
+                    className="hidden"
+                    media="(min-width: 1024px)"
+                    srcSet={`${urlImage(p.publicId, { largeur: 360, hauteur: 270 })} 1x, ${urlImage(p.publicId, { largeur: 720, hauteur: 540 })} 2x`}
+                  />
+                  <img
+                    src={urlImage(p.publicId, { largeur: 144, hauteur: 144 })}
+                    alt=""
+                    width={72}
+                    height={72}
+                    loading={i < 12 ? undefined : 'lazy'}
+                    className={`size-[72px] flex-none rounded-[4px] object-cover lg:aspect-[4/3] lg:h-auto lg:w-full lg:rounded-none ${visible ? '' : 'opacity-50'}`}
+                  />
+                </picture>
+                <span className={`flex min-w-0 flex-col gap-1 lg:flex-1 ${classeTexteCarte}`}>
+                  <span className="text-base leading-tight font-semibold lg:text-[17px]">{p.titre.fr}</span>
                   {vue.liste === 'galerie' && <span className="text-sm text-[#969696]">{metierParId(p.metier).nom.fr}</span>}
                   {ailleurs && <span className="text-sm text-[#969696]">{ailleurs}</span>}
-                  <span className="flex gap-1.5">
+                  <span className="flex gap-1.5 lg:mt-auto lg:pt-1">
                     <span
                       className={`rounded-[3px] border px-[7px] py-0.5 text-xs font-medium text-white ${visible ? 'border-bordure-champ' : 'border-[#5a5353] bg-bordure'}`}
                     >
@@ -112,7 +121,7 @@ export function LignesRealisations({
                   </span>
                 </span>
               </Link>
-              <span className="flex flex-none flex-col justify-center">
+              <span className="flex flex-none flex-col justify-center lg:absolute lg:right-1.5 lg:bottom-1 lg:flex-row">
                 <Fleche haut titre={p.titre.fr} nom={nom} vue={vue} desactivee={enCours || i === 0} deplacer={deplacer} lancer={lancer} />
                 <Fleche haut={false} titre={p.titre.fr} nom={nom} vue={vue} desactivee={enCours || i === liste.length - 1} deplacer={deplacer} lancer={lancer} />
               </span>
