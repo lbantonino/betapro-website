@@ -10,16 +10,8 @@ export type PageLegale = 'mentions' | 'confidentialite'
 export type SectionLegale = { titre: string; paragraphes: string[] }
 
 /* Les pages légales, partie d'un modèle rempli avec les données de
-   l'entreprise. À faire relire avant la mise en ligne : l'avertissement en
-   tête de page se retire après relecture. Les valeurs entre crochets sont
-   encore inconnues. */
-export const A_RELIRE: Record<Langue, string> = {
-  fr: 'Texte à faire relire avant la mise en ligne.',
-  nl: 'Tekst na te lezen vóór de publicatie.',
-}
-
-/* Les textes dépendent des coordonnées : ils se calculent à chaque rendu,
-   avec celles que la page a lues. */
+   l'entreprise. Les textes dépendent des coordonnées : ils se calculent à
+   chaque rendu, avec celles que la page a lues. */
 function modeles(
   c: Coordonnees,
 ): Record<PageLegale, Record<Langue, SectionLegale[]>> {

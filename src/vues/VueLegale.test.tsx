@@ -7,10 +7,10 @@ import { PageIntrouvable } from '@/components/PageIntrouvable'
 import { VueLegale } from './VueLegale'
 
 describe('VueLegale', () => {
-  it("affiche les mentions légales avec l'avertissement de relecture", () => {
+  it("affiche les mentions légales, sans avertissement de relecture", () => {
     render(<VueLegale langue="fr" page="mentions" images={IMAGES} coordonnees={COORDONNEES_PAR_DEFAUT} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mentions légales')
-    expect(screen.getByText('Texte à faire relire avant la mise en ligne.')).toBeVisible()
+    expect(screen.queryByText(/faire relire/)).toBeNull()
     expect(screen.getByText(/BE0734\.976\.621/)).toBeVisible()
     expect(screen.getByText(/Netlify, Inc\./)).toBeVisible()
   })
