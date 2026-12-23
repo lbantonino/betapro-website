@@ -57,6 +57,16 @@ test('la couleur de la barre suit quand on change de page', async ({ page, isMob
   await expect(menu.getByRole('link', { name: 'Contact' })).toHaveCSS('color', NOIR)
 })
 
+test('sur une tablette, la barre reste noire sur le fond noir', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'largeur tablette fixée sur le projet ordinateur')
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await page.goto('/fr/mentions-legales')
+  await expect(page.locator('[data-entete]')).toHaveAttribute('data-fond', 'rouge')
+  await expect(page.locator('[data-barre]')).toHaveCSS('background-color', NOIR)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.locator('[data-barre]')).toHaveCSS('background-color', ROUGE)
+})
+
 test('la photo du haut de page commence sous la barre', async ({ page, isMobile }) => {
   for (const adresse of ['/fr', '/fr/services']) {
     await page.goto(adresse)

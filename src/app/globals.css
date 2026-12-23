@@ -32,9 +32,10 @@
 }
 
 /* « barre-rouge: », ce qui change dans la barre quand elle devient rouge,
-   sur le fond noir de la page (CadreEntete). Jamais sur téléphone. */
+   sur le fond noir de la page (CadreEntete). Sur ordinateur seulement : la
+   barre reste noire sur téléphone et sur tablette. */
 @custom-variant barre-rouge {
-  @media (min-width: 48rem) {
+  @media (min-width: 64rem) {
     [data-entete][data-fond='rouge'] & {
       @slot;
     }

@@ -19,11 +19,11 @@ type Props = ContextePage & { galerieVisible: boolean; images: ImagesSite }
 
 /* L'en-tête : une barre sans contour, collée en haut de l'écran, d'un bord
    à l'autre, sur toutes les pages. Sur ordinateur et tablette : le logo,
-   Accueil, Services, Réalisations, Contact et FR / NL. Noire sur la photo du
-   haut, le mot de la page en cours en rouge ; rouge dès qu'elle arrive sur le
-   fond noir de la page, le logo en blanc et le mot de la page en cours en
-   noir (CadreEntete, variante « barre-rouge »). Sur téléphone : toujours
-   noire, le logo et le bouton ☰. « Services » déroule un panneau noir sur
+   Accueil, Services, Réalisations, Contact et FR / NL ; le mot de la page en
+   cours en rouge. Sur téléphone : le logo et le bouton ☰. La barre est noire ;
+   sur ordinateur seulement, elle devient rouge dès qu'elle arrive sur le fond
+   noir de la page, le logo en blanc et le mot de la page en cours en noir
+   (CadreEntete, variante « barre-rouge »). « Services » déroule un panneau noir sur
    toute la largeur de l'écran ; le bouton ☰ ouvre un menu noir plein écran
    (MenuPleinEcran). Les panneaux s'ouvrent derrière la barre (--barre : dans
    globals.css). */

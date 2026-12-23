@@ -6,8 +6,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
    (data-fond) : « noir » tant que la photo du haut de page passe derrière
    elle, « rouge » dès que la page n'a plus que du noir sous la barre. Les
    couleurs elles-mêmes sont dans EnTete, avec la variante « barre-rouge »
-   (globals.css), qui ne vaut qu'à partir de la tablette : sur téléphone, la
-   barre reste noire. Une page sans photo est rouge dès le départ, rendue
+   (globals.css), qui ne vaut que sur ordinateur : sur téléphone et tablette,
+   la barre reste noire. Une page sans photo est rouge dès le départ, rendue
    ainsi par le serveur. */
 export function CadreEntete({ sansPhoto, children }: { sansPhoto: boolean; children: ReactNode }) {
   const [rouge, setRouge] = useState(sansPhoto)
