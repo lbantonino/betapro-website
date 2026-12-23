@@ -40,6 +40,15 @@ describe.each(stockages)('stockage %s', (_, creer) => {
     await s.supprimer('demandes/absent')
   })
 
+  it('écrit une clé seulement si elle n’existe pas : à plusieurs au même instant, un seul gagne', async () => {
+    const s = creer()
+    const essais = await Promise.all([1, 2, 3, 4].map((n) => s.ecrireSiAbsent('jetons/x', n)))
+    expect(essais.filter(Boolean)).toHaveLength(1)
+    expect(await s.lire('jetons/x')).toBe(essais.indexOf(true) + 1)
+    expect(await s.ecrireSiAbsent('jetons/x', 9)).toBe(false)
+    expect(await s.lire('jetons/x')).toBe(essais.indexOf(true) + 1)
+  })
+
   it('range les demandes dans un dépôt', async () => {
     const depot = depotDemandes(creer())
     await depot.enregistrer(rappel)
@@ -75,6 +84,7 @@ describe('stockageBlobs, avec le fetch de Next', () => {
   const reseau = async (url: string | URL | Request, options?: RequestInit) => {
     const cle = new URL(String(url)).pathname
     if (options?.method === 'put') {
+      if (new Headers(options.headers).get('if-none-match') === '*' && contenu.has(cle)) return new Response(null, { status: 412 })
       contenu.set(cle, String(options.body))
       return new Response('ok')
     }
@@ -110,6 +120,13 @@ describe('stockageBlobs, avec le fetch de Next', () => {
     expect(await sansBloquer(s.lire('limites/a'))).toBe(1)
     await sansBloquer(s.ecrire('limites/a', 2))
     expect(await sansBloquer(s.lire('limites/a'))).toBe(2)
+  })
+
+  it('laisse à Netlify le soin de refuser une clé qui existe déjà', async () => {
+    const s = stockageBlobs('limites')
+    expect(await sansBloquer(s.ecrireSiAbsent('limites/b', 1))).toBe(true)
+    expect(await sansBloquer(s.ecrireSiAbsent('limites/b', 2))).toBe(false)
+    expect(await sansBloquer(s.lire('limites/b'))).toBe(1)
   })
 })
 

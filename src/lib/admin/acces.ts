@@ -14,6 +14,8 @@ const MINUTE = 60_000
 const DUREE_LIEN = 15 * MINUTE
 const DUREE_LIEN_COUPURE = 7 * 24 * 60 * MINUTE
 const DUREE_SESSION = 30 * 24 * 60 * MINUTE
+/* Plus long que l'envoi d'un e-mail par Brevo (environ une demi-seconde). */
+const DELAI_REPONSE = 1500
 
 export type DependancesAcces = {
   stockage: StockageJson
@@ -23,6 +25,7 @@ export type DependancesAcces = {
   limiteurEmail: Limiteur
   verifierJeton(jeton: string, ip: string | null): Promise<boolean> // Turnstile
   maintenant: () => Date
+  attendre(ms: number): Promise<void>
   urlAdmin: string
 }
 
@@ -43,18 +46,33 @@ async function creerJeton(usage: Jeton['usage'], email: string, duree: number, d
   return jeton
 }
 
-/* Lit un jeton du bon usage, l'efface aussitôt (il ne sert qu'une fois),
-   puis le rend seulement s'il n'a pas expiré. */
+/* Lit un jeton du bon usage, le note comme servi et l'efface (il ne sert
+   qu'une fois), puis le rend seulement s'il n'a pas expiré. Deux demandes au
+   même instant liraient toutes les deux le jeton : une seule peut le noter. */
 async function consommerJeton(jeton: string, usage: Jeton['usage'], d: DependancesAcces): Promise<Jeton | null> {
   const cle = `jetons/${empreinte(jeton)}`
   const valeur = await d.stockage.lire<Jeton>(cle)
   if (!valeur || valeur.usage !== usage) return null
+  const premier = await d.stockage.ecrireSiAbsent(`servis/${empreinte(jeton)}`, { expireLe: valeur.expireLe })
+  if (!premier) return null
   await d.stockage.supprimer(cle)
   return expire(valeur.expireLe, d) ? null : valeur
 }
 
 async function clientBloque(d: DependancesAcces): Promise<boolean> {
   return (await d.stockage.lire(CLE_BLOCAGE)) !== null
+}
+
+/* Envoie un lien à cette adresse si elle a le droit d'entrer, sinon rien. */
+async function envoyerLien(adresse: string, d: DependancesAcces): Promise<void> {
+  const personne = trouverPersonne(adresse, d.personnes)
+  if (!personne) return
+  if (personne.role === 'client' && (await clientBloque(d))) return
+
+  const jeton = await creerJeton('connexion', personne.email, DUREE_LIEN, d)
+  await d.expediteur.envoyer(
+    emailLienConnexion(personne.email, personne.prenom, `${d.urlAdmin}/admin/lien#${jeton}`, d.maintenant()),
+  )
 }
 
 export async function demanderLien(
@@ -68,16 +86,14 @@ export async function demanderLien(
   const adresse = normaliserEmail(email)
   if (!(await d.limiteurEmail.autoriser(adresse, d.maintenant()))) return 'trop_de_demandes'
 
-  /* Même réponse pour une adresse inconnue, autorisée ou bloquée : rien ne
-     révèle qui a le droit d'entrer. */
-  const personne = trouverPersonne(adresse, d.personnes)
-  if (!personne) return 'message'
-  if (personne.role === 'client' && (await clientBloque(d))) return 'message'
-
-  const jeton = await creerJeton('connexion', personne.email, DUREE_LIEN, d)
-  await d.expediteur.envoyer(
-    emailLienConnexion(personne.email, personne.prenom, `${d.urlAdmin}/admin/lien#${jeton}`, d.maintenant()),
-  )
+  /* Même réponse, et après le même délai, pour une adresse inconnue, autorisée
+     ou bloquée : ni le texte ni l'attente ne révèlent qui a le droit d'entrer. */
+  const delai = d.attendre(DELAI_REPONSE)
+  try {
+    await envoyerLien(adresse, d)
+  } finally {
+    await delai
+  }
   return 'message'
 }
 
@@ -106,6 +122,7 @@ export async function ouvrirSession(
     await d.expediteur.envoyer(
       emailAlerteConnexion(dev.email, {
         prenom: personne.prenom,
+        adresse: personne.email,
         quand: cree,
         appareil,
         lienCouper: `${d.urlAdmin}/admin/couper#${coupure}`,
@@ -154,10 +171,11 @@ export async function rouvrirAcces(s: Session, d: DependancesAcces): Promise<voi
   await d.stockage.supprimer(CLE_BLOCAGE)
 }
 
-/* Efface les jetons et les sessions expirés ; rend leur nombre. */
+/* Efface les jetons, les marques des jetons servis et les sessions, une fois
+   expirés ; rend leur nombre. */
 export async function nettoyerAcces(d: DependancesAcces): Promise<number> {
   let efface = 0
-  for (const prefixe of ['jetons/', 'sessions/']) {
+  for (const prefixe of ['jetons/', 'servis/', 'sessions/']) {
     for (const cle of await d.stockage.lister(prefixe)) {
       const v = await d.stockage.lire<{ expireLe: string }>(cle)
       if (v && !expire(v.expireLe, d)) continue

@@ -7,7 +7,9 @@ export interface Limiteur {
 }
 
 /* Au plus `maxParHeure` demandes par heure et par adresse IP. L'adresse
-   n'est jamais gardée en clair : seule une empreinte salée sert de clé. */
+   n'est jamais gardée en clair : seule une empreinte salée sert de clé.
+   Chaque demande prend une place numérotée, qu'un seul appel peut prendre :
+   cent demandes envoyées au même instant ne passent pas plus que cinq. */
 export function limiteur(s: StockageJson, sel: string, maxParHeure = 5): Limiteur {
   return {
     async autoriser(ip, maintenant) {
@@ -17,11 +19,10 @@ export function limiteur(s: StockageJson, sel: string, maxParHeure = 5): Limiteu
         .update(sel + (ip ?? 'inconnue'))
         .digest('hex')
         .slice(0, 16)
-      const cle = `limites/${heure}/${empreinte}`
-      const compte = (await s.lire<number>(cle)) ?? 0
-      if (compte >= maxParHeure) return false
-      await s.ecrire(cle, compte + 1)
-      return true
+      for (let place = 1; place <= maxParHeure; place++) {
+        if (await s.ecrireSiAbsent(`limites/${heure}/${empreinte}-${place}`, 1)) return true
+      }
+      return false
     },
   }
 }

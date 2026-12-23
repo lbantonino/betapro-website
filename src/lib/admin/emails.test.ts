@@ -23,6 +23,7 @@ describe('emailLienConnexion', () => {
 describe('emailAlerteConnexion', () => {
   const alerte = emailAlerteConnexion('dev@example.be', {
     prenom: '<b>Salvatore</b>',
+    adresse: 'salvatore<x>@example.be',
     quand: new Date('2026-12-18T13:32:00Z'),
     appareil: 'Safari sur <iPhone>',
     lienCouper: 'https://betapro.be/admin/couper#xyz',
@@ -30,10 +31,16 @@ describe('emailAlerteConnexion', () => {
 
   it('garde le sujet en texte brut et échappe le HTML', () => {
     expect(alerte.a).toBe('dev@example.be')
-    expect(alerte.sujet).toBe('Connexion à l’admin BetaPro : <b>Salvatore</b> (14:32)')
+    expect(alerte.sujet).toBe('Connexion à l’admin BetaPro : salvatore<x>@example.be (14:32)')
     expect(alerte.html).not.toContain('<b>Salvatore</b>')
+    expect(alerte.html).not.toContain('salvatore<x>')
     expect(alerte.html).not.toContain('<iPhone>')
     expect(alerte.html).toContain('href="https://betapro.be/admin/couper#xyz"')
+  })
+
+  it('dit qui s’est connecté, et avec quelle adresse e-mail', () => {
+    expect(alerte.texte).toContain('<b>Salvatore</b> vient de se connecter')
+    expect(alerte.texte).toContain('Adresse e-mail : salvatore<x>@example.be')
   })
 
   it('donne l’heure de Bruxelles, l’appareil et la durée du lien', () => {

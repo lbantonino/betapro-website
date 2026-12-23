@@ -53,6 +53,7 @@ export default async function entretien(): Promise<void> {
           limiteurEmail: limiteur(limites, 'entretien:admin-email'),
           verifierJeton: async () => false,
           maintenant: () => new Date(),
+          attendre: async () => undefined,
           urlAdmin: urlAdmin(),
         }),
     },

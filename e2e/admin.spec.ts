@@ -52,6 +52,16 @@ test('sans session, /admin renvoie vers la connexion et ne s’indexe pas', asyn
   expect(reponse?.headers()['x-robots-tag']).toBe('noindex, nofollow')
 })
 
+test('les pages de l’admin portent leurs protections et ne restent dans aucun cache', async ({ page, context }) => {
+  await ouvrirSession(context)
+  const enTetes = (await page.goto('/admin'))!.headers()
+  expect(enTetes['cache-control']).toContain('no-store')
+  expect(enTetes['x-frame-options']).toBe('DENY')
+  expect(enTetes['content-security-policy']).toContain("frame-ancestors 'none'")
+  expect(enTetes['cross-origin-opener-policy']).toBe('same-origin')
+  expect(enTetes['strict-transport-security']).toBe('max-age=31536000')
+})
+
 test('une adresse inconnue reçoit le même message qu’une adresse autorisée', async ({ page }) => {
   await page.goto('/admin/connexion')
   await page.getByLabel('Votre adresse e-mail').fill('inconnu@essai.test')

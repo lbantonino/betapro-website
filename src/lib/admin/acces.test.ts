@@ -36,6 +36,7 @@ function preparer(personnes: Personne[] = [CLIENT, DEV]): DependancesAcces {
     limiteurEmail: limiteur(l, ':admin-email', 3),
     verifierJeton: async () => true,
     maintenant: () => maintenant,
+    attendre: async () => undefined,
     urlAdmin: 'https://site.test',
   }
 }
@@ -77,6 +78,33 @@ describe('demanderLien', () => {
     expect(messages).toHaveLength(0)
   })
 
+  /* Sinon, le temps mis par l'envoi de l'e-mail dirait qui a le droit d'entrer. */
+  it.each([
+    ['autorisée', CLIENT.email, async () => undefined],
+    ['inconnue', 'inconnu@example.com', async () => undefined],
+    ['autorisée dont l’envoi échoue', CLIENT.email, async () => Promise.reject(new Error('Brevo en panne'))],
+  ])('une adresse %s reçoit sa réponse après le même délai', async (_, adresse, envoyer) => {
+    const delais: number[] = []
+    let finir = () => {}
+    const d: DependancesAcces = {
+      ...preparer(),
+      expediteur: { envoyer },
+      attendre: (ms) => new Promise((r) => {
+        delais.push(ms)
+        finir = r
+      }),
+    }
+    let repondu = false
+    const reponse = demanderLien(adresse, 'ok', '1.1.1.1', d)
+      .catch(() => 'échec')
+      .finally(() => (repondu = true))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(repondu).toBe(false)
+    finir()
+    await reponse
+    expect(delais).toEqual([1500])
+  })
+
   it('Turnstile refusé : anti_spam, aucun e-mail', async () => {
     const d = { ...preparer(), verifierJeton: async () => false }
     expect(await demanderLien(CLIENT.email, 'x', '1.1.1.1', d)).toBe('anti_spam')
@@ -110,6 +138,7 @@ describe('ouvrirSession et lireSession', () => {
     const alerte = messages[messages.length - 1]
     expect(alerte.a).toBe(DEV.email)
     expect(alerte.texte).toContain('iPhone, Safari')
+    expect(alerte.sujet).toContain(CLIENT.email)
     expect(alerte.texte).toMatch(/https:\/\/site\.test\/admin\/couper#[A-Za-z0-9_-]{43}/)
   })
 
@@ -118,6 +147,22 @@ describe('ouvrirSession et lireSession', () => {
     const jeton = await lienPour(CLIENT.email, d)
     expect((await ouvrirSession(jeton, 'x', d)).ok).toBe(true)
     expect((await ouvrirSession(jeton, 'x', d)).ok).toBe(false)
+  })
+
+  it('le même lien ouvert deux fois au même instant ne donne qu’une session', async () => {
+    const d = preparer()
+    const jeton = await lienPour(CLIENT.email, d)
+    const essais = await Promise.all([ouvrirSession(jeton, 'x', d), ouvrirSession(jeton, 'y', d)])
+    expect(essais.filter((r) => r.ok)).toHaveLength(1)
+    expect(await d.stockage.lister('sessions/')).toHaveLength(1)
+  })
+
+  it('la connexion du développeur est signalée elle aussi, avec son adresse', async () => {
+    const d = preparer()
+    await ouvrirSession(await lienPour(DEV.email, d), 'x', d)
+    const alerte = messages[messages.length - 1]
+    expect(alerte.a).toBe(DEV.email)
+    expect(alerte.sujet).toContain(DEV.email)
   })
 
   it('le lien après 15 minutes et 1 seconde est refusé', async () => {
@@ -275,5 +320,13 @@ describe('nettoyerAcces', () => {
     await d.stockage.ecrire('sessions/fraiche', { email: CLIENT.email, creeeLe: passe, expireLe: futur })
     expect(await nettoyerAcces(d)).toBe(2)
     expect(await d.stockage.lister('')).toEqual(['jetons/frais', 'sessions/fraiche'])
+  })
+
+  it('ne laisse rien d’un lien déjà servi, une fois sa durée passée', async () => {
+    const d = preparer([CLIENT])
+    await ouvrirSession(await lienPour(CLIENT.email, d), 'x', d)
+    maintenant = new Date(maintenant.getTime() + 31 * JOUR)
+    await nettoyerAcces(d)
+    expect(await d.stockage.lister('')).toEqual([])
   })
 })

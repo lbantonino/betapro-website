@@ -1,3 +1,5 @@
+import { surNetlify } from '@/lib/stockage'
+
 export type Message = { a: string; sujet: string; html: string; texte: string; repondreA?: string }
 
 export interface Expediteur {
@@ -42,8 +44,18 @@ export function expediteurConsole(): Expediteur {
   }
 }
 
+/* En ligne, sans clé Brevo : l'envoi échoue. Le message ne passe pas pour
+   envoyé, et un lien de connexion ne finit jamais dans les journaux. */
+function expediteurSansCle(): Expediteur {
+  return {
+    async envoyer() {
+      throw new Error("BREVO_API_KEY manque : l'e-mail n'est pas parti.")
+    },
+  }
+}
+
 export function expediteurParDefaut(): Expediteur {
   const cle = process.env.BREVO_API_KEY
-  if (!cle) return expediteurConsole()
+  if (!cle) return surNetlify() ? expediteurSansCle() : expediteurConsole()
   return expediteurBrevo(cle, { email: process.env.EMAIL_EXPEDITEUR ?? '', nom: 'BetaPro' })
 }

@@ -27,6 +27,7 @@ export function dependancesAcces(): DependancesAcces {
     limiteurEmail: limiteur(limites, `${sel()}:admin-email`, 3),
     verifierJeton: (jeton, ip) => verifierTurnstile(jeton, ip, secretTurnstile()),
     maintenant: () => new Date(),
+    attendre: (ms) => new Promise((r) => setTimeout(r, ms)),
     urlAdmin: urlAdmin(),
   }
 }

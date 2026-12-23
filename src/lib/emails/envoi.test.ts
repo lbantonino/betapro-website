@@ -42,4 +42,13 @@ describe('expediteurParDefaut', () => {
     expect(console).toHaveBeenCalled()
     console.mockRestore()
   })
+
+  it('en ligne sans clé Brevo : échoue, sans jamais écrire le message dans les journaux', async () => {
+    vi.stubEnv('BREVO_API_KEY', '')
+    vi.stubEnv('NETLIFY', 'true')
+    const console = vi.spyOn(globalThis.console, 'info').mockImplementation(() => {})
+    await expect(expediteurParDefaut().envoyer(m)).rejects.toThrow('BREVO_API_KEY')
+    expect(console).not.toHaveBeenCalled()
+    console.mockRestore()
+  })
 })
