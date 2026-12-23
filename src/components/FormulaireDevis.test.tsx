@@ -22,7 +22,9 @@ const photo = (nom: string, taille = 1) => new File([new Uint8Array(taille)], no
 
 function monter() {
   const action = vi.fn<(p: Resultat | null, fd: FormData) => Promise<Resultat>>(async () => ({ etat: 'succes' }))
-  const signer = vi.fn(async (id: string) => sig(id))
+  const signer = vi.fn(async (id: string, nombre: number) =>
+    Array.from({ length: nombre }, (_, i) => ({ ...sig(id), publicId: `nom-${i}` })),
+  )
   const televerser = vi.fn(async (f: File, s: SignatureEnvoi) => `${s.dossier}/${f.name.replace('.jpg', '')}`)
   render(<FormulaireDevis langue="fr" coordonnees={COORDONNEES_PAR_DEFAUT} action={action} signer={signer} televerser={televerser} />)
   return { action, signer, televerser }
@@ -58,18 +60,21 @@ describe('FormulaireDevis', () => {
     expect(screen.getAllByRole('button', { name: /^Retirer/ })).toHaveLength(4)
   })
 
-  it("téléverse les photos avec une seule signature, puis envoie leurs identifiants", async () => {
+  it('demande une signature par photo, puis envoie leurs identifiants', async () => {
     const user = userEvent.setup()
     const { action, signer, televerser } = monter()
     await remplir(user)
     await user.upload(screen.getByLabelText('Photos (facultatif)'), [photo('a.jpg'), photo('b.jpg')])
     await envoyer(user)
     expect(signer).toHaveBeenCalledTimes(1)
-    expect(televerser).toHaveBeenCalledTimes(2)
+    expect(televerser.mock.calls.map(([f, s]) => [f.name, s.publicId])).toEqual([
+      ['a.jpg', 'nom-0'],
+      ['b.jpg', 'nom-1'],
+    ])
     const fd = action.mock.calls[0][1]
     const id = String(fd.get('id'))
     expect(id).toMatch(/^[0-9a-f-]{36}$/)
-    expect(signer).toHaveBeenCalledWith(id)
+    expect(signer).toHaveBeenCalledWith(id, 2)
     expect(fd.getAll('photos')).toEqual([`betapro/demandes/${id}/a`, `betapro/demandes/${id}/b`])
     expect(fd.getAll('travaux')).toEqual(['toiture'])
     expect(fd.get('commune')).toBe('Dilbeek')
@@ -79,10 +84,10 @@ describe('FormulaireDevis', () => {
 
   it("garde le formulaire quand une photo n'a pas pu être envoyée", async () => {
     const user = userEvent.setup()
-    const { action, televerser } = monter()
-    televerser.mockRejectedValueOnce(new Error('réseau'))
+    const { action, signer, televerser } = monter()
+    televerser.mockResolvedValueOnce('betapro/demandes/x/a').mockRejectedValueOnce(new Error('réseau'))
     await remplir(user)
-    await user.upload(screen.getByLabelText('Photos (facultatif)'), [photo('a.jpg')])
+    await user.upload(screen.getByLabelText('Photos (facultatif)'), [photo('a.jpg'), photo('b.jpg')])
     await envoyer(user)
     expect(action).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent(TEXTES.fr.erreurs.envoi_photo_echoue)
@@ -90,6 +95,9 @@ describe('FormulaireDevis', () => {
     expect(screen.getByRole('checkbox', { name: 'Toiture' })).toBeChecked()
     await envoyer(user)
     expect(action).toHaveBeenCalledTimes(1)
+    /* Seule la photo qui manque repart, avec une nouvelle signature. */
+    expect(signer.mock.calls.map(([, nombre]) => nombre)).toEqual([2, 1])
+    expect(televerser.mock.calls.map(([f]) => f.name)).toEqual(['a.jpg', 'b.jpg', 'b.jpg'])
   })
 
   it("montre l'erreur du serveur sur les types de travaux", async () => {

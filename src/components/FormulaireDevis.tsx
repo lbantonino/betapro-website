@@ -19,7 +19,7 @@ type Props = {
   coordonnees: Coordonnees
   langue: Langue
   action: (precedent: Resultat | null, fd: FormData) => Promise<Resultat>
-  signer: (idDemande: string) => Promise<SignatureEnvoi>
+  signer: (idDemande: string, nombre: number) => Promise<SignatureEnvoi[]>
   televerser?: (fichier: File, s: SignatureEnvoi) => Promise<string>
 }
 
@@ -28,7 +28,7 @@ const FORMATS = 'image/jpeg,image/png,image/webp,image/heic,image/heif'
 
 /* La demande de devis : coordonnées, commune, types de travaux, description
    et jusqu'à 5 photos. Les photos partent directement du navigateur vers
-   Cloudinary (une signature pour toutes), puis la demande part avec leurs
+   Cloudinary (une signature chacune), puis la demande part avec leurs
    identifiants. */
 export function FormulaireDevis({ langue, coordonnees, action, signer, televerser = televerserPhoto }: Props) {
   const t = TEXTES[langue]
@@ -87,9 +87,9 @@ export function FormulaireDevis({ langue, coordonnees, action, signer, televerse
     if (aEnvoyer.length > 0) {
       setProgression({ fait: fichiers.length - aEnvoyer.length, total: fichiers.length })
       try {
-        const signature = await signer(idDemande.current)
-        for (const fichier of aEnvoyer) {
-          envoyees.current.set(fichier, await televerser(fichier, signature))
+        const signatures = await signer(idDemande.current, aEnvoyer.length)
+        for (const [i, fichier] of aEnvoyer.entries()) {
+          envoyees.current.set(fichier, await televerser(fichier, signatures[i]))
           setProgression((p) => (p ? { ...p, fait: p.fait + 1 } : p))
         }
       } catch {

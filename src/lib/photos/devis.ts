@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+import { MAX_PHOTOS } from '@/lib/demandes/validation'
 import { cloudinary, configurer } from './cloudinary'
 import type { SignatureEnvoi } from './types'
 
@@ -13,26 +15,43 @@ function dossierDemande(idDemande: string): string {
   return `betapro/demandes/${idDemande}`
 }
 
-export function signerEnvoiDevis(idDemande: string, maintenant: Date): SignatureEnvoi {
+/* Une signature par photo, avec son nom : réutilisée, elle ne dépose rien de
+   plus. Sans ce nom, elle laisserait envoyer des photos sans fin pendant une
+   heure, jusqu'à remplir le compte Cloudinary et éteindre les images du site. */
+export function signerEnvoiDevis(idDemande: string, nombre: number, maintenant: Date): SignatureEnvoi[] {
   const dossier = dossierDemande(idDemande)
+  if (!Number.isInteger(nombre) || nombre < 1 || nombre > MAX_PHOTOS) {
+    throw new Error(`Nombre de photos invalide : ${nombre}`)
+  }
   const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env
   if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
     throw new Error("Cloudinary n'est pas configuré")
   }
   const timestamp = Math.floor(maintenant.getTime() / 1000)
-  const signature = cloudinary.utils.api_sign_request(
-    { allowed_formats: FORMATS, folder: dossier, timestamp, type: 'authenticated' },
-    CLOUDINARY_API_SECRET,
-  )
-  return {
-    cloudName: CLOUDINARY_CLOUD_NAME,
-    apiKey: CLOUDINARY_API_KEY,
-    timestamp,
-    signature,
-    dossier,
-    type: 'authenticated',
-    formats: FORMATS,
-  }
+  return Array.from({ length: nombre }, () => {
+    const publicId = randomUUID()
+    const signature = cloudinary.utils.api_sign_request(
+      {
+        allowed_formats: FORMATS,
+        folder: dossier,
+        overwrite: 'false',
+        public_id: publicId,
+        timestamp,
+        type: 'authenticated',
+      },
+      CLOUDINARY_API_SECRET,
+    )
+    return {
+      cloudName: CLOUDINARY_CLOUD_NAME,
+      apiKey: CLOUDINARY_API_KEY,
+      timestamp,
+      signature,
+      dossier,
+      type: 'authenticated',
+      formats: FORMATS,
+      publicId,
+    }
+  })
 }
 
 export function urlPhotoDevis(publicId: string): string {

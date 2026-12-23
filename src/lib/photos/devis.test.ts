@@ -11,8 +11,8 @@ beforeEach(() => {
 })
 
 describe('signerEnvoiDevis', () => {
-  it('signe un envoi privé dans le dossier de la demande', () => {
-    const s = signerEnvoiDevis(id, new Date('2026-12-21T09:00:00Z'))
+  it('signe des envois privés dans le dossier de la demande', () => {
+    const [s] = signerEnvoiDevis(id, 1, new Date('2026-12-21T09:00:00Z'))
     expect(s).toMatchObject({
       cloudName: 'demo',
       apiKey: '123456',
@@ -20,16 +20,39 @@ describe('signerEnvoiDevis', () => {
       type: 'authenticated',
       timestamp: 1797843600,
     })
-    expect(s.signature).toBe(
-      cloudinary.utils.api_sign_request(
-        { allowed_formats: s.formats, folder: s.dossier, timestamp: s.timestamp, type: 'authenticated' },
-        'secret-de-test',
-      ),
-    )
+  })
+
+  it('donne une signature par photo, valable pour cette seule photo', () => {
+    const signatures = signerEnvoiDevis(id, 3, new Date('2026-12-21T09:00:00Z'))
+    expect(signatures).toHaveLength(3)
+    expect(new Set(signatures.map((s) => s.publicId)).size).toBe(3)
+    for (const s of signatures) {
+      expect(s.publicId).toMatch(/^[\w-]{20,}$/)
+      expect(s.signature).toBe(
+        cloudinary.utils.api_sign_request(
+          {
+            allowed_formats: s.formats,
+            folder: s.dossier,
+            overwrite: 'false',
+            public_id: s.publicId,
+            timestamp: s.timestamp,
+            type: 'authenticated',
+          },
+          'secret-de-test',
+        ),
+      )
+    }
   })
 
   it("refuse un identifiant qui n'est pas un UUID", () => {
-    expect(() => signerEnvoiDevis('../x', new Date())).toThrow()
+    expect(() => signerEnvoiDevis('../x', 1, new Date())).toThrow()
+  })
+
+  it('refuse un nombre de photos qui n’est pas entre 1 et 5', () => {
+    for (const nombre of [0, -1, 6, 1.5, NaN, Infinity, '3' as unknown as number]) {
+      expect(() => signerEnvoiDevis(id, nombre, new Date())).toThrow()
+    }
+    expect(signerEnvoiDevis(id, 5, new Date())).toHaveLength(5)
   })
 })
 

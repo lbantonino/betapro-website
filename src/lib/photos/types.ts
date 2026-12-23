@@ -35,4 +35,6 @@ export type SignatureEnvoi = {
   type: 'authenticated' | 'upload'
   /** Les formats acceptés, signés avec l'envoi : Cloudinary refuse le reste. */
   formats: string
+  /** Devis : le nom imposé, signé lui aussi. La signature ne vaut que pour cette photo. */
+  publicId?: string
 }

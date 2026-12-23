@@ -31,6 +31,14 @@ describe('televerserPhoto', () => {
     })
   })
 
+  it('envoie le nom imposé par la signature, sans jamais remplacer une photo', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ public_id: 'betapro/demandes/x/photo-1' }))
+    await televerserPhoto(f, { ...sig, publicId: 'photo-1' }, fetcher)
+    const corps = fetcher.mock.calls[0][1]!.body as FormData
+    expect(corps.get('public_id')).toBe('photo-1')
+    expect(corps.get('overwrite')).toBe('false')
+  })
+
   it('échoue quand Cloudinary refuse ou renvoie une photo hors du dossier', async () => {
     await expect(televerserPhoto(f, sig, async () => new Response('', { status: 400 }))).rejects.toThrow()
     await expect(

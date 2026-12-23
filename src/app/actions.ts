@@ -32,15 +32,15 @@ export async function envoyerDevis(_: Resultat | null, fd: FormData): Promise<Re
   return traiterDemandeDevis(formDataEnObjet(fd, ['travaux', 'photos']), await ipClient(), dependances())
 }
 
-/* Une signature par formulaire de devis, valable pour toutes ses photos.
-   Elle a son propre compteur par adresse IP, pour ne pas manger le quota
-   des demandes elles-mêmes. */
-export async function signerEnvoiPhotosDevis(idDemande: string): Promise<SignatureEnvoi> {
+/* Les signatures des photos d'un devis, une par photo. Elles ont leur propre
+   compteur par adresse IP, pour ne pas manger le quota des demandes
+   elles-mêmes. */
+export async function signerEnvoiPhotosDevis(idDemande: string, nombre: number): Promise<SignatureEnvoi[]> {
   const maintenant = new Date()
   const autorise = await limiteur(stockageParDefaut('limites'), `${sel()}:photos`).autoriser(
     await ipClient(),
     maintenant,
   )
   if (!autorise) throw new Error('trop_de_demandes')
-  return signerEnvoiDevis(idDemande, maintenant)
+  return signerEnvoiDevis(idDemande, nombre, maintenant)
 }
