@@ -61,7 +61,7 @@ function EnRoute() {
 type Courant = 'page' | 'true' | undefined
 
 const classeEntree =
-  'relative flex min-h-10 items-center gap-3 rounded-coin px-3 text-base no-underline focus-visible:-outline-offset-2 text-texte hover:text-white aria-[current]:bg-surface aria-[current]:text-white'
+  'relative flex min-h-10 items-center gap-3 rounded-coin px-3 text-base no-underline focus-visible:-outline-offset-2! text-texte hover:text-white aria-[current]:bg-surface aria-[current]:text-white'
 
 function Entree({ href, trace, courant, className = '', children }: { href: string; trace: keyof typeof TRACES; courant: Courant; className?: string; children: string }) {
   return (
@@ -154,7 +154,7 @@ export function BarreAdmin({ prenom, email, deconnecter }: { prenom: string; ema
                           href={href}
                           prefetch={false}
                           aria-current={courant(ecranDuService(m.id), href)}
-                          className="relative flex min-h-7 items-center rounded-coin px-3 py-0.5 text-[15px] leading-tight text-texte-2 no-underline hover:text-white focus-visible:-outline-offset-2 aria-[current]:bg-surface aria-[current]:text-white"
+                          className="relative flex min-h-7 items-center rounded-coin px-3 py-0.5 text-[15px] leading-tight text-texte-2 no-underline hover:text-white focus-visible:-outline-offset-2! aria-[current]:bg-surface aria-[current]:text-white"
                         >
                           {m.nom.fr}
                           <EnRoute />

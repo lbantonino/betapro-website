@@ -102,19 +102,20 @@ export function FicheRealisation({
   const tropTard = !!photo.corbeilleLe && conservationDepassee(photo.corbeilleLe, maintenant)
   const [probleme, setProbleme] = useState<string | 'session' | null>(null)
 
-  /* Après un enregistrement, le serveur renvoie le néerlandais retraduit :
-     les champs reprennent alors ce qu'il a gardé. */
+  /* Après une action, la page est relue : les champs reprennent ce que le
+     serveur a changé (le néerlandais retraduit, par exemple), et lui seul. Ce
+     qui est tapé et pas encore enregistré reste, après « Masquer du site ». */
   const [vue, setVue] = useState(photo)
   if (vue !== photo) {
     setVue(photo)
-    setMetier(photo.metier)
-    setTitreFr(photo.titre.fr)
-    setLegendeFr(photo.legende.fr)
-    setTitreNl(photo.titre.nl)
-    setLegendeNl(photo.legende.nl)
+    if (photo.metier !== vue.metier) setMetier(photo.metier)
+    if (photo.titre.fr !== vue.titre.fr) setTitreFr(photo.titre.fr)
+    if (photo.legende.fr !== vue.legende.fr) setLegendeFr(photo.legende.fr)
+    if (photo.titre.nl !== vue.titre.nl) setTitreNl(photo.titre.nl)
+    if (photo.legende.nl !== vue.legende.nl) setLegendeNl(photo.legende.nl)
+    if (photo.surRealisations !== vue.surRealisations) setSurRealisations(photo.surRealisations)
+    if (photo.surService !== vue.surService) setSurService(photo.surService)
     setPubliee(photo.publiee)
-    setSurRealisations(photo.surRealisations)
-    setSurService(photo.surService)
   }
 
   /* Un seul passage pour les trois actions : boutons bloqués pendant l'appel,

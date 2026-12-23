@@ -91,7 +91,7 @@ export function LignesRealisations({
           const ailleurs = aussiSur(p, vue)
           return (
             <li key={p.publicId} className={`flex items-stretch gap-1 rounded-coin border border-bordure bg-surface py-2 pr-1 pl-2 lg:relative ${classeCartePhoto}`}>
-              <Link href={`/admin/realisations/${nom}?retour=${ecran}`} className="flex min-w-0 flex-1 items-center gap-3 text-white no-underline lg:flex-col lg:items-stretch lg:gap-0 lg:focus-visible:-outline-offset-2">
+              <Link href={`/admin/realisations/${nom}?retour=${ecran}`} className="flex min-w-0 flex-1 items-center gap-3 text-white no-underline lg:flex-col lg:items-stretch lg:gap-0 lg:focus-visible:-outline-offset-2!">
                 <picture className="contents">
                   <source
                     className="hidden"

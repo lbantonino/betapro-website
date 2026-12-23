@@ -20,6 +20,11 @@ export function useDepotPhotos(surPhotos: (photos: File[]) => void): boolean {
   useEffect(() => {
     /* Du texte glissé d'un champ à l'autre reste l'affaire du navigateur. */
     const avecFichiers = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false
+    /* Une image de la page tirée par mégarde compte, dans Chrome, comme un
+       fichier : lâchée un peu plus loin, elle serait ajoutée une seconde fois. */
+    function tirer(e: DragEvent) {
+      if (avecFichiers(e) || e.target instanceof HTMLImageElement) e.preventDefault()
+    }
     function survoler(e: DragEvent) {
       if (!avecFichiers(e)) return
       e.preventDefault()
@@ -34,10 +39,12 @@ export function useDepotPhotos(surPhotos: (photos: File[]) => void): boolean {
       setSurvol(false)
       recevoir(Array.from(e.dataTransfer!.files).filter(estPhoto))
     }
+    window.addEventListener('dragstart', tirer)
     window.addEventListener('dragover', survoler)
     window.addEventListener('dragleave', quitter)
     window.addEventListener('drop', lacher)
     return () => {
+      window.removeEventListener('dragstart', tirer)
       window.removeEventListener('dragover', survoler)
       window.removeEventListener('dragleave', quitter)
       window.removeEventListener('drop', lacher)

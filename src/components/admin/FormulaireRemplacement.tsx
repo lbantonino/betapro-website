@@ -19,6 +19,7 @@ import { ChoixPhotos } from './ChoixPhotos'
 import { classeEcran, classeEntete, classeRetour } from './gabarits'
 import { GrilleMesPhotos, type PhotoChoisissable } from './GrilleMesPhotos'
 import { Selon } from './Selon'
+import { useAmener } from './useAmener'
 import { PAS_UNE_PHOTO, useDepotPhotos } from './useDepotPhotos'
 
 export type { PhotoChoisissable }
@@ -107,6 +108,9 @@ export function FormulaireRemplacement({
   const [nlRequis, setNlRequis] = useState(traductionEpuisee)
   const [erreur, setErreur] = useState<string | 'session' | null>(null)
   const [enCours, setEnCours] = useState(false)
+  /* Une nouvelle photo se prépare : l'écran montre encore la précédente.
+     « Enregistrer » attend, sinon on publierait l'une en montrant l'autre. */
+  const [enPreparation, setEnPreparation] = useState(false)
   const [enregistre, setEnregistre] = useState(false)
   const enCoursRef = useRef(false)
   /* Le dernier choix de photo : une préparation lente ne remplace pas un choix plus récent. */
@@ -129,33 +133,31 @@ export function FormulaireRemplacement({
      en haut de la page) : la suite, ou le refus, vient à l'écran. */
   const suite = useRef<HTMLDivElement>(null)
   const refus = useRef<HTMLDivElement>(null)
-  const aMontrer = useRef(false)
-  useEffect(() => {
-    const cible = suite.current ?? refus.current
-    if (!aMontrer.current || !cible) return
-    aMontrer.current = false
-    const calme = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    cible.scrollIntoView?.({ behavior: calme ? 'auto' : 'smooth', block: suite.current ? 'start' : 'center' })
-  }, [choisie, lourde])
-
-  const survol = useDepotPhotos(([photo]) => {
-    if (enCours) return
-    if (!photo) return setErreur(PAS_UNE_PHOTO)
-    aMontrer.current = true
-    void choisir([photo])
+  const alerte = useRef<HTMLParagraphElement>(null)
+  const amener = useAmener(() => {
+    const message = alerte.current ?? refus.current
+    return message ? { cible: message, block: 'center' } : { cible: suite.current, block: 'start' }
   })
 
-  async function choisir([fichier]: File[]) {
+  const survol = useDepotPhotos(([photo]) => {
+    if (enCoursRef.current) return
+    if (photo) return void choisir([photo], true)
+    setErreur(PAS_UNE_PHOTO)
+    amener()
+  })
+
+  async function choisir([fichier]: File[], loin = false) {
     const numero = ++numeroChoix.current
     setErreur(null)
     setEnregistre(false)
     setLourde(false)
-    envoyee.current = null
+    setEnPreparation(true)
     try {
       /* La photo est réduite tout de suite : sa largeur d'origine permet de refuser une photo
          trop petite avant tout envoi. Le serveur reste l'autorité. */
       const prete = await envoyer.preparer(fichier)
       if (numero !== numeroChoix.current) return
+      envoyee.current = null
       if (apercu.current) URL.revokeObjectURL(apercu.current)
       apercu.current = null
       if (prete.etat === 'trop_lourde') {
@@ -169,13 +171,19 @@ export function FormulaireRemplacement({
     } catch (err) {
       console.error('La photo choisie ne peut pas être préparée.', err)
       if (numero === numeroChoix.current) setErreur(RETENTER)
+    } finally {
+      if (numero === numeroChoix.current) {
+        setEnPreparation(false)
+        if (loin) amener()
+      }
     }
   }
 
   /* Une réalisation : rien à envoyer, son identifiant est déjà celui de Cloudinary. */
   function choisirRealisation(p: PhotoChoisissable) {
     ++numeroChoix.current
-    aMontrer.current = true
+    amener()
+    setEnPreparation(false)
     setErreur(null)
     setEnregistre(false)
     setLourde(false)
@@ -362,11 +370,11 @@ export function FormulaireRemplacement({
                   </p>
                 )}
                 {erreur && erreur !== 'session' && (
-                  <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
+                  <p ref={alerte} role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
                     {erreur}
                   </p>
                 )}
-                <button type="button" onClick={enregistrer} disabled={enCours} className={classeBoutonPlein}>
+                <button type="button" onClick={enregistrer} disabled={enCours || enPreparation} className={classeBoutonPlein}>
                   Enregistrer
                 </button>
                 {enregistre && (
@@ -383,7 +391,7 @@ export function FormulaireRemplacement({
         )}
         {/* Une erreur sans photo à enregistrer (préparation impossible, fichier refusé). */}
         {(!choisie || tropPetite) && erreur && erreur !== 'session' && (
-          <p role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
+          <p ref={alerte} role="alert" className="m-0 border-l-[3px] border-rouge pl-4 text-[15px] text-white">
             {erreur}
           </p>
         )}

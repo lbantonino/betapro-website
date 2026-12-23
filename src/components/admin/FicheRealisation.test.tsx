@@ -163,6 +163,26 @@ describe('FicheRealisation', () => {
     expect(screen.getByText('Masquée du site')).toBeTruthy()
   })
 
+  it('« Masquer du site » garde ce qui est tapé et pas encore enregistré, et reprend ce que le serveur a changé', async () => {
+    const user = userEvent.setup()
+    const actions = { modifier: vi.fn(), changerPublication: vi.fn(async () => ({ etat: 'ok' as const })), corbeille: vi.fn(), restaurer: vi.fn() }
+    const fiche = (photo: Photo) => (
+      <FicheRealisation retour={retourVers('realisations', 'menu')} photo={photo} nom="cuisine" traductionEpuisee={false} actions={actions} demoVisibles maintenant={MAINTENANT} fondDe={[]} gardee={false} />
+    )
+    const { rerender } = render(fiche(PHOTO))
+    await user.clear(screen.getByLabelText('Titre'))
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine neuve')
+    await user.selectOptions(screen.getByLabelText('Métier'), 'carrelage')
+    await user.click(screen.getByRole('button', { name: 'Masquer du site' }))
+
+    /* Le site relu par Next après l'action : la photo est masquée, et la traduction, corrigée ailleurs entre-temps. */
+    rerender(fiche({ ...PHOTO, publiee: false, titre: { fr: 'Cuisine ouverte', nl: 'Open leefkeuken' } }))
+    expect(screen.getByRole('button', { name: 'Publier sur le site' })).toBeVisible()
+    expect(screen.getByLabelText('Titre')).toHaveValue('Cuisine neuve')
+    expect(screen.getByLabelText('Métier')).toHaveValue('carrelage')
+    expect(screen.getByLabelText('Titre en néerlandais')).toHaveValue('Open leefkeuken')
+  })
+
   it('la confirmation de suppression se ferme avec « Annuler »', async () => {
     const user = userEvent.setup()
     const a = rendre()

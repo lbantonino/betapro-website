@@ -151,9 +151,9 @@ export function FormulaireCoordonnees({
                   setMeme(e.target.checked)
                   setEnregistre(false)
                 }}
-                className="size-5 accent-rouge"
+                className="size-5 flex-none accent-rouge"
               />
-              Même numéro que le téléphone
+              WhatsApp sur le même numéro
             </label>
 
             {!meme && (

@@ -17,6 +17,7 @@ const SIGNATURE: SignatureEnvoi = {
   dossier: 'essai/betapro/realisations',
   type: 'upload',
   formats: 'jpg',
+  transformation: 'fl_force_strip',
 }
 
 function faux(surcharge: Partial<Envoi> = {}) {
@@ -83,6 +84,20 @@ describe('FormulaireAjout, par glisser-déposer', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  /* Chrome compte une image de la page comme un fichier : lâchée un peu plus loin, elle serait ajoutée une seconde fois. */
+  it('une image de la page tirée par mégarde ne part pas ; le texte, lui, se glisse toujours', () => {
+    rendre()
+    deposer([photo('a.jpg')])
+    const tirer = (cible: Element, types: string[]) => {
+      const e = createEvent.dragStart(cible, { dataTransfer: { files: [], types } })
+      fireEvent(cible, e)
+      return e
+    }
+    expect(tirer(screen.getByAltText('Aperçu de la photo 1'), ['text/uri-list', 'text/html', 'Files']).defaultPrevented).toBe(true)
+    expect(tirer(screen.getByAltText('Aperçu de la photo 1'), ['text/html']).defaultPrevented).toBe(true)
+    expect(tirer(screen.getByLabelText('Titre'), ['text/plain']).defaultPrevented).toBe(false)
+  })
+
   it('garde la limite de 20 photos par envoi', () => {
     rendre()
     deposer(Array.from({ length: 21 }, (_, i) => photo(`${i}.jpg`)))
@@ -103,6 +118,137 @@ describe('FormulaireAjout, par glisser-déposer', () => {
     finir('essai/betapro/realisations/x')
     expect(await screen.findByText('1 photo publiée')).toBeVisible()
     expect(envoyer.publier).toHaveBeenCalledWith([expect.objectContaining({ titreFr: 'Cuisine ouverte' })])
+  })
+})
+
+/* Sur ordinateur, la colonne de gauche est toujours là : un clic et tout était perdu, sans un mot. */
+describe('FormulaireAjout, des photos choisies et pas encore publiées', () => {
+  const QUESTION = 'Quitter cette page ? Vos photos ne sont pas encore publiées.'
+
+  function rendre(reponse: boolean) {
+    const confirmer = vi.fn(() => reponse)
+    vi.stubGlobal('confirm', confirmer)
+    const parti = vi.fn((e: { preventDefault(): void }) => e.preventDefault())
+    render(
+      <>
+        <a href="/admin/site/accueil" onClick={parti}>
+          Accueil
+        </a>
+        <a href="/fr" target="_blank" rel="noopener" onClick={parti}>
+          Voir le site
+        </a>
+        <FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={faux()} />
+      </>,
+    )
+    return { confirmer, parti }
+  }
+  /* Fermer l'onglet ou recharger : le navigateur prévient quand la page le lui demande. */
+  const previent = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('sans photo choisie, on part librement', async () => {
+    const { confirmer, parti } = rendre(false)
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Accueil' }))
+    expect(confirmer).not.toHaveBeenCalled()
+    expect(parti).toHaveBeenCalledTimes(1)
+    expect(previent()).toBe(false)
+  })
+
+  it('un clic ailleurs demande d’abord ; « Annuler » garde les photos et les textes', async () => {
+    const user = userEvent.setup()
+    const { confirmer, parti } = rendre(false)
+    await choisir(user, 'a.jpg')
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine')
+    await user.click(screen.getByRole('link', { name: 'Accueil' }))
+    expect(confirmer).toHaveBeenCalledWith(QUESTION)
+    expect(parti).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Titre')).toHaveValue('Cuisine')
+    expect(previent()).toBe(true)
+  })
+
+  it('« OK » laisse partir', async () => {
+    const user = userEvent.setup()
+    const { confirmer, parti } = rendre(true)
+    await choisir(user, 'a.jpg')
+    await user.click(screen.getByRole('link', { name: 'Accueil' }))
+    expect(confirmer).toHaveBeenCalledTimes(1)
+    expect(parti).toHaveBeenCalledTimes(1)
+  })
+
+  it('« Voir le site » s’ouvre dans un autre onglet : rien à perdre, rien à demander', async () => {
+    const user = userEvent.setup()
+    const { confirmer, parti } = rendre(false)
+    await choisir(user, 'a.jpg')
+    await user.click(screen.getByRole('link', { name: 'Voir le site' }))
+    expect(confirmer).not.toHaveBeenCalled()
+    expect(parti).toHaveBeenCalledTimes(1)
+  })
+
+  it('une fois les photos publiées, plus de question', async () => {
+    const user = userEvent.setup()
+    const { confirmer, parti } = rendre(false)
+    await choisir(user, 'a.jpg')
+    await user.type(screen.getByLabelText('Titre'), 'Cuisine')
+    await user.click(screen.getByRole('button', { name: 'Publier la photo' }))
+    await screen.findByText('1 photo publiée')
+    await user.click(screen.getByRole('link', { name: 'Accueil' }))
+    expect(confirmer).not.toHaveBeenCalled()
+    expect(parti).toHaveBeenCalledTimes(1)
+    expect(previent()).toBe(false)
+  })
+})
+
+/* Avec plusieurs photos la page est longue : un refus affiché plus haut passait inaperçu. */
+describe('FormulaireAjout, le message d’un refus vient à l’écran', () => {
+  let vus: Element[]
+  beforeEach(() => {
+    vus = []
+    Element.prototype.scrollIntoView = function (this: Element) {
+      vus.push(this)
+    }
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+  const rendre = (envoyer = faux()) => render(<FormulaireAjout {...GALERIE} traductionEpuisee={false} envoyer={envoyer} />)
+
+  it('un fichier refusé en bas de page, à chaque fois', () => {
+    rendre()
+    deposer([photo('a.jpg')])
+    expect(vus).toHaveLength(0)
+    const pdf = () => new File(['x'], 'devis.pdf', { type: 'application/pdf' })
+    deposer([pdf()])
+    expect(vus.at(-1)).toHaveTextContent('Ce fichier n’est pas une photo.')
+    deposer([pdf()])
+    expect(vus).toHaveLength(2)
+  })
+
+  it('le premier champ à corriger quand « Publier » refuse', async () => {
+    const user = userEvent.setup()
+    rendre()
+    await choisir(user, 'a.jpg', 'b.jpg', 'c.jpg')
+    await user.type(screen.getAllByLabelText('Titre')[0], 'Cuisine')
+    await user.click(screen.getByRole('button', { name: 'Publier les 3 photos' }))
+    expect(vus.at(-1)).toHaveTextContent('Ajoutez un titre.')
+    expect(screen.getAllByRole('article')[1]).toContainElement(vus.at(-1) as HTMLElement)
+  })
+
+  it('le refus du serveur, au retour de l’envoi ; rien ne bouge quand tout est publié', async () => {
+    const user = userEvent.setup()
+    const publier = vi
+      .fn<Envoi['publier']>()
+      .mockResolvedValueOnce({ etat: 'refuse', raison: 'texte_trop_long', index: 1 })
+      .mockResolvedValueOnce({ etat: 'ok' })
+    rendre(faux({ publier }))
+    await choisir(user, 'a.jpg', 'b.jpg')
+    for (const c of screen.getAllByLabelText('Titre')) await user.type(c, 'Titre')
+    await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
+    await waitFor(() => expect(vus.at(-1)).toHaveTextContent('Ce texte est trop long.'))
+    expect(vus).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Publier les 2 photos' }))
+    await screen.findByText('2 photos publiées')
+    expect(vus).toHaveLength(1)
   })
 })
 

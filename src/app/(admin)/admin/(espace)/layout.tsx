@@ -12,7 +12,7 @@ export default async function LayoutEspace({ children }: { children: ReactNode }
   return (
     <div className="lg:grid lg:grid-cols-[264px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)]">
       <BarreAdmin prenom={personne.prenom} email={personne.email} deconnecter={deconnecterAction} />
-      <div id="contenu" tabIndex={-1} className="min-w-0 outline-none">
+      <div id="contenu" tabIndex={-1} className="min-w-0 outline-none!">
         {children}
       </div>
     </div>

@@ -14,7 +14,9 @@ import { CarteAjout, type ErreursPhoto, type SaisiePhoto } from './CarteAjout'
 import { ChoixPhotos } from './ChoixPhotos'
 import { EnteteAdmin } from './EnteteAdmin'
 import { classeEcran, classeMessage } from './gabarits'
+import { useAmener } from './useAmener'
 import { PAS_UNE_PHOTO, useDepotPhotos } from './useDepotPhotos'
+import { useGarderSaisie } from './useGarderSaisie'
 
 type Echec = { etat: 'session_expiree' | 'erreur_technique' }
 
@@ -34,6 +36,7 @@ const MANQUE_NL = 'Écrivez aussi le texte en néerlandais.'
 const LIMITE_PHOTOS = 20
 const MESSAGE_LIMITE = `${LIMITE_PHOTOS} photos au plus par envoi.`
 const RETENTER = 'Un problème est survenu. Réessayez dans un instant.'
+const QUITTER = 'Quitter cette page ? Vos photos ne sont pas encore publiées.'
 
 const pluriel = (n: number) => (n > 1 ? `${n} photos` : '1 photo')
 
@@ -113,6 +116,12 @@ export function FormulaireAjout({
     return () => ensemble.forEach((u) => URL.revokeObjectURL(u))
   }, [])
 
+  useGarderSaisie(photos.length > 0 && phase !== 'fini', QUITTER)
+
+  /* Avec plusieurs photos la page est longue : le premier message vient à l'écran. */
+  const ecran = useRef<HTMLDivElement>(null)
+  const amenerMessage = useAmener(() => ({ cible: ecran.current?.querySelector('[role="alert"]'), block: 'center' }))
+
   function liberer(url: string) {
     URL.revokeObjectURL(url)
     apercus.current.delete(url)
@@ -121,6 +130,7 @@ export function FormulaireAjout({
   function ajouter(fichiers: File[]) {
     if (photos.length + fichiers.length > LIMITE_PHOTOS) {
       setProbleme('limite')
+      amenerMessage()
       return
     }
     setProbleme((p) => (p === 'limite' || p === 'fichier' ? null : p))
@@ -143,8 +153,9 @@ export function FormulaireAjout({
 
   const survol = useDepotPhotos((deposees) => {
     if (phase !== 'saisie') return
-    if (deposees.length === 0) setProbleme('fichier')
-    else ajouter(deposees)
+    if (deposees.length > 0) return ajouter(deposees)
+    setProbleme('fichier')
+    amenerMessage()
   })
 
   function retirer(p: SaisiePhoto) {
@@ -183,7 +194,7 @@ export function FormulaireAjout({
     }
     const trouvees = Object.fromEntries(photos.map((p) => [p.id, verifier(p, quota)]))
     setErreurs(trouvees)
-    if (Object.values(trouvees).some((e) => Object.keys(e).length > 0)) return
+    if (Object.values(trouvees).some((e) => Object.keys(e).length > 0)) return amenerMessage()
 
     enCours.current = true
     const total = photos.length
@@ -248,13 +259,14 @@ export function FormulaireAjout({
       setPhase('saisie')
     } finally {
       enCours.current = false
+      amenerMessage()
     }
   }
 
   const refuse = Object.values(erreurs).some((e) => e.photo || e.destination || e.titre || e.titreNl || e.legende || e.legendeNl)
 
   return (
-    <div className={classeEcran}>
+    <div ref={ecran} className={classeEcran}>
       <EnteteAdmin retour={retour} />
 
       {phase === 'envoi' && (

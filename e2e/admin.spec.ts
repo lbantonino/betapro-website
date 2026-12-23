@@ -237,6 +237,31 @@ test('sur ordinateur, on glisse une photo n’importe où dans la page pour l’
   await expect(page.getByRole('button', { name: 'Publier la photo' })).toBeInViewport()
 })
 
+/* Next a ses propres liens : la question doit passer avant eux, dans un vrai navigateur. */
+test('des photos choisies ne se perdent pas d’un clic', async ({ page, context, isMobile }) => {
+  await ouvrirSession(context)
+  await page.goto('/admin/ajouter?vers=galerie')
+  await page.getByLabel('Choisir dans la galerie').setInputFiles({ name: 'chantier.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('photo') })
+  await page.getByLabel('Titre', { exact: true }).fill('Cuisine ouverte')
+
+  const questions: string[] = []
+  let partir = false
+  page.on('dialog', (d) => {
+    questions.push(d.message())
+    return partir ? d.accept() : d.dismiss()
+  })
+  const lien = isMobile ? page.locator('header').getByRole('link', { name: 'Réalisations' }) : page.getByRole('complementary').getByRole('link', { name: 'Accueil', exact: true })
+  await lien.click()
+  expect(questions).toEqual(['Quitter cette page ? Vos photos ne sont pas encore publiées.'])
+  await expect(page).toHaveURL(/\/admin\/ajouter\?vers=galerie$/)
+  await expect(page.getByLabel('Titre', { exact: true })).toHaveValue('Cuisine ouverte')
+
+  partir = true
+  await lien.click()
+  await expect(page).toHaveURL(isMobile ? /\/admin\/site\/realisations$/ : /\/admin\/site\/accueil$/)
+  expect(questions).toHaveLength(2)
+})
+
 test('un nom de service long tient dans l’en-tête, sur un petit téléphone', async ({ page, context }) => {
   await ouvrirSession(context)
   /* 320 px : les plus petits téléphones encore courants. */
@@ -345,6 +370,15 @@ test.describe('réalisations (Cloudinary)', () => {
     /* Fiche, puis corbeille : un écran, pas une page introuvable. */
     await premiere.getByRole('link').first().click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Modifier la réalisation')
+
+    /* « Masquer du site » relit la page : ce qui est tapé et pas enregistré reste. */
+    const legende = page.getByLabel('Légende', { exact: true })
+    await legende.fill('Pas encore enregistré')
+    await page.getByRole('button', { name: 'Masquer du site' }).click()
+    await expect(page.getByRole('button', { name: 'Publier sur le site' })).toBeEnabled()
+    await page.waitForLoadState('networkidle')
+    await expect(legende).toHaveValue('Pas encore enregistré')
+
     await page.getByRole('button', { name: 'Supprimer' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Photo mise à la corbeille')
