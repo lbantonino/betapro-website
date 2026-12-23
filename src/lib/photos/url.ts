@@ -7,12 +7,13 @@ const BASE_TRANSFORMATION = 'f_auto,q_auto'
 const RECADRAGE = 'c_fill,g_auto'
 
 /* sansRecadrage : la photo garde ses proportions, c'est le navigateur qui la
-   recadre (object-position). */
+   recadre (object-position). La hauteur est alors ignorée : avec elle,
+   Cloudinary écraserait la photo pour la faire entrer. */
 export function urlImage(
   publicId: string,
   o: { largeur: number; hauteur?: number; sansRecadrage?: boolean },
 ): string {
-  const taille = `w_${o.largeur}${o.hauteur ? `,h_${o.hauteur}` : ''}`
+  const taille = `w_${o.largeur}${o.hauteur && !o.sansRecadrage ? `,h_${o.hauteur}` : ''}`
   const base = o.sansRecadrage ? BASE_TRANSFORMATION : `${BASE_TRANSFORMATION},${RECADRAGE}`
   return `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/${base},${taille}/${publicId}`
 }

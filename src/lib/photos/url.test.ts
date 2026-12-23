@@ -12,6 +12,12 @@ describe('urlImage', () => {
       'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,w_480/x',
     )
   })
+
+  it('sans recadrage, ne demande jamais de hauteur : Cloudinary écraserait la photo', () => {
+    expect(urlImage('x', { largeur: 184, hauteur: 138, sansRecadrage: true })).toBe(
+      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_184/x',
+    )
+  })
 })
 
 describe('urlImagePartage', () => {
