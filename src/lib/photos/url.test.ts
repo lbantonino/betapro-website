@@ -15,10 +15,11 @@ describe('urlImage', () => {
 })
 
 describe('urlImagePartage', () => {
-  it('pose le calque du logo sur la photo recadrée en 1200 × 630, en JPEG', () => {
-    expect(urlImagePartage('betapro/site/maison')).toBe(
-      'https://res.cloudinary.com/demo/image/upload/c_fill,g_auto,w_1200,h_630/l_betapro:marque:calque-partage/fl_layer_apply,g_center/f_jpg,q_auto/betapro/site/maison',
+  it('pose le calque de la langue sur la photo recadrée en 1200 × 630, en JPEG', () => {
+    expect(urlImagePartage('betapro/site/maison', 'fr')).toBe(
+      'https://res.cloudinary.com/demo/image/upload/c_fill,g_auto,w_1200,h_630/l_betapro:marque:calque-partage-2-fr/fl_layer_apply,g_center/f_jpg,q_auto/betapro/site/maison',
     )
+    expect(urlImagePartage('betapro/site/maison', 'nl')).toContain('/l_betapro:marque:calque-partage-2-nl/')
   })
 })
 

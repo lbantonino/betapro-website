@@ -1,3 +1,5 @@
+import type { Langue } from '../i18n'
+
 /* Les adresses des images, servies et optimisées par Cloudinary : format
    et qualité automatiques, recadrage centré sur le sujet. Le nom du compte
    Cloudinary est public (il figure dans chaque adresse d'image). */
@@ -16,11 +18,15 @@ export function urlImage(
 }
 
 /* L'image des partages (WhatsApp, Facebook, etc.), en 1200 × 630 : la photo,
-   puis par-dessus le calque « betapro/marque/calque-partage », un voile sombre
-   avec le logo au centre (scripts/charger-calque-partage.mts). En JPEG, le
-   format que toutes les messageries lisent. */
-export function urlImagePartage(publicId: string): string {
-  return `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/${RECADRAGE},w_1200,h_630/l_betapro:marque:calque-partage/fl_layer_apply,g_center/f_jpg,q_auto/${publicId}`
+   puis par-dessus le calque de la langue, un filtre noir avec le logo à gauche
+   et une phrase à droite (scripts/charger-calque-partage.mts). En JPEG, le
+   format que toutes les messageries lisent. Le numéro du calque monte à chaque
+   nouvelle version : sous le même nom, l'ancienne image resterait en mémoire
+   chez Cloudinary et dans les messageries. */
+const CALQUE_PARTAGE = 'calque-partage-2'
+
+export function urlImagePartage(publicId: string, langue: Langue): string {
+  return `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/${RECADRAGE},w_1200,h_630/l_betapro:marque:${CALQUE_PARTAGE}-${langue}/fl_layer_apply,g_center/f_jpg,q_auto/${publicId}`
 }
 
 /* facteur : la photo demandée est plus large que la largeur annoncée au

@@ -33,7 +33,11 @@ const LEGALES: Record<Langue, { mentions: string; confidentialite: string }> = {
   },
 }
 
-const LOGO: Record<Langue, string> = { fr: 'Logo de BetaPro', nl: 'Logo van BetaPro' }
+/* Ce que dit l'image de partage, pour son texte alternatif. */
+const PARTAGE: Record<Langue, string> = {
+  fr: 'BetaPro, votre entrepreneur en construction et rénovation, partout en Belgique',
+  nl: 'BetaPro, uw aannemer voor bouw en renovatie, in heel België',
+}
 
 function titreEtDescription(page: PageCle, langue: Langue, metier?: MetierId): { titre: string; description: string } {
   const t = TEXTES[langue]
@@ -67,7 +71,7 @@ export function adressesParLangue(page: PageCle, metier?: MetierId): Record<'fr-
 }
 
 /* Le titre « <Page> · BetaPro », la description, l'adresse canonique, les
-   deux langues et l'aperçu de partage (le logo sur la photo du héros) d'une page. */
+   deux langues et l'aperçu de partage (le logo et une phrase sur la photo du héros) d'une page. */
 export function metadonnees(
   page: PageCle,
   langue: Langue,
@@ -90,10 +94,10 @@ export function metadonnees(
       description,
       images: [
         {
-          url: urlImagePartage(heros.publicId),
+          url: urlImagePartage(heros.publicId, langue),
           width: 1200,
           height: 630,
-          alt: `${LOGO[langue]}. ${heros.alt[langue]}`,
+          alt: `${PARTAGE[langue]}. ${heros.alt[langue]}`,
         },
       ],
     },
