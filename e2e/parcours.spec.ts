@@ -8,9 +8,11 @@ async function nombreDeDemandes(): Promise<number> {
   return (await readdir(DOSSIER_DEMANDES).catch(() => [])).filter((f) => f.endsWith('.json')).length
 }
 
-/** Le lien de langue visible (en-tête sur ordinateur, menu ou pied de page sur téléphone). */
-const lienLangue = (page: Page, nom: string) =>
-  page.getByRole('link', { name: nom, exact: true }).filter({ visible: true }).first()
+/** Passe à l'autre langue : FR / NL est dans la barre sur ordinateur, dans le menu ☰ sur téléphone. */
+async function changerDeLangue(page: Page, nom: string, isMobile: boolean) {
+  if (isMobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+  await page.getByRole('banner').getByRole('link', { name: nom, exact: true }).filter({ visible: true }).click()
+}
 
 /** Attend le jeton de Turnstile : sans lui, le serveur refuse la demande. */
 async function attendreTurnstile(page: Page, formulaire: string) {
@@ -19,18 +21,18 @@ async function attendreTurnstile(page: Page, formulaire: string) {
   })
 }
 
-test("l'accueil s'affiche, et le lien NL mène à /nl", async ({ page }) => {
+test("l'accueil s'affiche, et le lien NL mène à /nl", async ({ page, isMobile }) => {
   await page.goto('/fr')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Bâtir.')
-  await lienLangue(page, 'NL').click()
+  await changerDeLangue(page, 'NL', isMobile)
   await expect(page).toHaveURL(/\/nl$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Bouwen.')
 })
 
-test('sur un métier, le lien NL mène à la même page en néerlandais', async ({ page }) => {
+test('sur un métier, le lien NL mène à la même page en néerlandais', async ({ page, isMobile }) => {
   await page.goto('/fr/services/toiture')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Toiture')
-  await lienLangue(page, 'NL').click()
+  await changerDeLangue(page, 'NL', isMobile)
   await expect(page).toHaveURL(/\/nl\/diensten\/dakwerken$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dakwerken')
 })
@@ -43,7 +45,7 @@ test('le formulaire de rappel rempli s’envoie et la demande est enregistrée',
   await rappel.getByLabel('Téléphone').fill('0470 12 34 56')
   await attendreTurnstile(page, '#rappel')
   await rappel.getByRole('button', { name: 'Demander un rappel' }).click()
-  await expect(rappel.getByRole('status')).toContainText('Salvatore a bien reçu votre demande')
+  await expect(rappel.getByRole('status')).toContainText('BetaPro a bien reçu votre demande')
   await expect.poll(nombreDeDemandes).toBe(avant + 1)
 })
 
@@ -78,7 +80,8 @@ test('sur téléphone, la barre du bas est visible et le menu s’ouvre', async 
   await page.goto('/fr')
   await expect(page.getByRole('navigation', { name: 'Nous contacter' })).toBeVisible()
   await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
-  await expect(page.getByRole('link', { name: 'Services', exact: true }).filter({ visible: true })).toBeVisible()
+  const menu = page.getByRole('navigation', { name: 'Menu principal' }).filter({ visible: true })
+  await expect(menu.getByRole('link', { name: 'Services', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Ouvrir le menu' })).toBeVisible()
 })
@@ -87,7 +90,7 @@ const PAGES = [
   '/fr',
   '/fr/services',
   '/fr/services/renovation-complete',
-  '/fr/a-propos',
+  '/fr/realisations',
   '/fr/contact',
   '/fr/mentions-legales',
   '/fr/confidentialite',
